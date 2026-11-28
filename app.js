@@ -45,8 +45,8 @@ const ACCOUNT_BANKS = { "統潔": ["聯邦", "農會", "兆豐"], "信潔": ["�
 const BANK_PLACES = ["聯邦", "兆豐", "農會", "超商"];
 const PERSONAL_PEOPLE = ["趙文榮", "趙洪漳", "趙浩鈞", "趙文彬", "趙苡真", "趙海成、趙正賢", "趙貴美", "江秀霞", "黃思敏", "趙淑芬", "許喻涵"];
 const PERSONAL_ACCOUNTS = PERSONAL_PEOPLE.map(p => "個人戶·" + p);
-const APP_STAMP = "2026-11-28-22-20";
-const APP_EDIT_COUNT = 2612;
+const APP_STAMP = "2026-11-28-23-52";
+const APP_EDIT_COUNT = 2613;
 const APP_VERSION = APP_STAMP + "-" + String(APP_EDIT_COUNT);
 const FILE_VER = (function () {
   try {
@@ -530,6 +530,8 @@ function isDevPreview() { return !!(typeof ui !== "undefined" && ui && ui.devPre
 function isProspectPreview() { return !!(typeof ui !== "undefined" && ui && ui.prospectPreview && ui.role === "tenant"); }
 function isTenantLook() { return !!(typeof ui !== "undefined" && ui && ui.tenantLook && ui.role === "tenant"); }
 // 代操 / prospect / dev preview: the screen shows a tenant view, but the device is still the admin's — never push or banner as that tenant
+// 2613: 代操人員 (staff look) borrows the 7651 admin identity on the developer's own device: it must never subscribe push or raise banners as that admin
+function pushLookOnly() { return !!(tenantViewOnly() || isStaffLook()); }
 function tenantViewOnly() { return !!(isTenantLook() || isProspectPreview() || isDevPreview()); }
 function isStaffLook() { return !!(typeof ui !== "undefined" && ui && ui.staffLook && ui.role === "admin" && ui.lookBack && ui.lookBack.adminCode === "1240"); }
 function tenantPreviewBannerHtml() {
@@ -631,6 +633,10 @@ const STUDIO_FEE_VER = "20260831-2120";
 // ---------------------------------------------------------------------------
 const CHANGELOG = [
   { ver: APP_VERSION, items: [
+    { text: "修正「本月租金尚未繳納」提醒的判斷：現在一定要先確認租約有涵蓋本月才會提醒，租約下個月才開始、或已經結束的租客，即使有「首期應繳」也不會被提醒；管理員的「本月未繳租金」戶數用同一個規則，不會多算", head: "未繳提醒看租約期間", before: "changelog/2026-11-28-nudge-window-before.svg", after: "changelog/2026-11-28-nudge-window-after.svg", aud: ["開發者後台"] },
+    { text: "修正開發者用「代操人員」看管理員畫面的推播：代操期間這支手機不會被登記成 7651 管理員、也不跳出未繳和工作提醒，退出代操人員後立刻綁回開發者本人（1240）", head: "代操人員不綁推播", before: "changelog/2026-11-28-staff-look-before.svg", after: "changelog/2026-11-28-staff-look-after.svg", aud: ["開發者後台"] }
+  ] },
+  { ver: "2026-11-28-22-20-2612", items: [
     { text: "極黑主題下，畫面上的 PDF 預覽（開立發票總覽、押金設算息、發票放大、合約預覽）原本白色紙張太亮，現在調暗一些，看起來比較舒服；下載和列印出來的 PDF 還是純白，內容完全不變。其他主題完全不變", head: "極黑預覽不刺眼", before: "changelog/2026-11-28-void-preview-before.svg", after: "changelog/2026-11-28-void-preview-after.svg", aud: ["開發者後台", "管理員後台", "負責人後台"] }
   ] },
   { ver: "2026-11-28-20-37-2611", items: [
@@ -3697,6 +3703,8 @@ function notesAutoHead(text) {
     "極黑主題下，按住或點租客圖卡時不再閃白色，改成稍微亮一點的深灰，其他可點的卡片和按鈕也檢查過。其他主題完全不變": "極黑按壓不閃白",
     "極黑主題下，所有輸入框、下拉選單（租客詳情的現任、租金、押金、匯款銀行、實際匯款日、本月收款日、登入密碼等，其他頁面也一樣）平常不再有灰色外框，點下去要編輯時才出現灰色外框，大小和位置都不變。其他主題完全不變": "極黑輸入框無外框",
     "極黑主題下，下方選單列（總覽、資產、租客、行程）目前所在分頁的圓形底色調亮，和選單列的深灰明顯分得出來，圖示和文字仍是白色。其他主題完全不變": "極黑選單底色變亮",
+    "修正「本月租金尚未繳納」提醒的判斷：現在一定要先確認租約有涵蓋本月才會提醒，租約下個月才開始、或已經結束的租客，即使有「首期應繳」也不會被提醒；管理員的「本月未繳租金」戶數用同一個規則，不會多算": "未繳提醒看租約期間",
+    "修正開發者用「代操人員」看管理員畫面的推播：代操期間這支手機不會被登記成 7651 管理員、也不跳出未繳和工作提醒，退出代操人員後立刻綁回開發者本人（1240）": "代操人員不綁推播",
     "極黑主題下，畫面上的 PDF 預覽（開立發票總覽、押金設算息、發票放大、合約預覽）原本白色紙張太亮，現在調暗一些，看起來比較舒服；下載和列印出來的 PDF 還是純白，內容完全不變。其他主題完全不變": "極黑預覽不刺眼",
     "月底提前繳下個月房租，現在會記成下個月的「預繳」：這個月已經繳過的租客（套房、廠房都一樣），28 號以後又轉了下個月的房租，租客頁會顯示「12月租金已於 11/28 預繳」，12 月 1 號起直接顯示已繳、不會再被催繳，這個月的入帳日不會被蓋掉。官方 LINE 收到這種月底轉帳或回報時也會回覆「記為下個月的預繳房租」。管理員在已繳租客的入帳卡上，28 號起也能按「記下預繳」手動登記": "月底預繳記為下月",
     "官方 LINE 綁定更好認：租客傳「房號＋姓名」時，中間用空格、逗號、句點、橫線、加號、底線、全形數字、「7632號」都認得，姓名在前也可以；姓名真的對不上（例如珮／佩）仍然不會綁。對不上時回覆的文字更柔和（不提 App、不放網址），只有「？？」「?」時也會回一句簡短提示。匯款備註用同樣寬鬆的寫法": "LINE綁定更寬鬆",
@@ -22457,6 +22465,8 @@ function exitStaffLook() {
   persistUi();
   beatPresence();
   render();
+  // back as the real admin: bind this device to the admin again (staff look never subscribed, but be safe about older builds)
+  try { subscribePushOnly(); } catch {}
 }
 function exitTenantLook() {
   const back = ui.lookBack || {};
@@ -22728,7 +22738,7 @@ function bindNotifyGuide() {
   if (chip) chip.onclick = () => { ui.notifyGuide = true; try { sessionStorage.removeItem("tj-notify-snooze"); } catch {}; render(); };
 }
 function subscribePushOnly() {
-  if (tenantViewOnly()) return;
+  if (pushLookOnly()) return;
   if (!("serviceWorker" in navigator) || !("PushManager" in window)) return;
   navigator.serviceWorker.ready.then(async reg => {
     try {
@@ -23002,17 +23012,17 @@ function tenantShouldNudgeUnpaid(t, r) {
   if (!t || t.former || t.incoming || t.demo) return false;
   try {
     if (paidThisMonth(t) || signingRentCovered(t, r)) return false;
-    if (firstStudioPayDue(t, r)) return true;
-    if (t.paid !== false) return false;
+    // 2613: the lease must really run through this month (a lease that starts later, or already ended, is never "本月未繳")
     const ym = payYmNow();
-    if (leaseCoversYm(t, r, ym)) return true;
     // long factory leases only carry their first-year part, so also trust the contract start/end dates on the tenant
     const a = String(ymdOf(t.leaseStart) || "").slice(0, 7), z = String(ymdOf(t.leaseEnd) || "").slice(0, 7);
-    return !!(a && a <= ym && (!z || z >= ym));
+    if (!(leaseCoversYm(t, r, ym) || (a && a <= ym && (!z || z >= ym)))) return false;
+    if (firstStudioPayDue(t, r)) return true;
+    return t.paid === false;
   } catch { return false; }
 }
 function maybeNudgeNotifies() {
-  if (tenantViewOnly()) return;
+  if (pushLookOnly()) return;
   try { nudgeRenewAsk(); } catch {}
   if (!canOsNotify()) return;
   if (ui.role === "tenant" && ui.tenantId) {
