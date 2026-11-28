@@ -10489,3 +10489,10 @@ html[data-theme="void"] :is(input:not([type="checkbox"]):not([type="radio"]):not
 }
 /* ---- 2611: void theme — the round background behind the active tab (總覽/資產/租客/行程) is clearly lighter than the bar ---- */
 html[data-theme="void"] .tab-bg { background: #454545; }
+/* ---- 2612: void theme — dim the ON-SCREEN preview sheets only (invoice overview / 設算息 / invoice form zoom / lease & handover previews). Screen media only: PDFs are built from canvas JPEG pages and print/iframe documents never see this. ---- */
+@media screen {
+  html[data-theme="void"] .invoice-preview .invoice-preview-scroll > img,
+  html[data-theme="void"] .invoice-preview .inv-form-zoom-inner,
+  html[data-theme="void"] .lease-preview-scroll .lease-pg { filter: brightness(0.82); }
+  html[data-theme="void"] .lease-preview-scroll { background: #2a2a2a; }
+}
