@@ -792,31 +792,10 @@ input, textarea, select {
 }
 #bday-confetti {
   position: fixed;
-  inset: 0;
+  left: 0;
+  top: 0;
   z-index: 50;
-  overflow: hidden;
   pointer-events: none;
-}
-#bday-confetti i {
-  position: absolute;
-  width: var(--w);
-  height: var(--h);
-  margin-left: calc(var(--w) / -2);
-  margin-top: calc(var(--h) / -2);
-  background: var(--c);
-  border-radius: 2px;
-  animation: none;
-  will-change: transform;
-}
-#bday-confetti i.dot { border-radius: 50%; }
-#bday-confetti i.rib { border-radius: 4px; }
-#bday-confetti i.star { background: transparent; }
-#bday-confetti i.star::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: var(--c);
-  clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
 }
 @media (prefers-reduced-motion: reduce) {
   #bday-confetti { display: none; }
@@ -4034,11 +4013,15 @@ html:not([data-title-in]) .admin-title-row { transform: translate3d(-108%, 0, 0)
 .admin-title-row { display: flex; align-items: baseline; justify-content: flex-start; gap: 8px; }
 .admin-title-row .dev-bday-name { width: auto; flex: 0 0 auto; }
 .admin-who { flex: 0 0 auto; margin: 8px 0 0; font-size: 24px; font-weight: 700; line-height: 1.2; letter-spacing: 0; }
-.admin-id.is-bday { overflow: hidden; min-height: 72px; }
-.admin-id.is-bday .bday-mark { width: 168px; left: 58%; top: 62%; }
-.admin-id.is-bday .bday-mark img { opacity: 0.5; }
+/* 2614: birthday banner sits UNDER the title (in flow, fully visible, never behind the title or the logout button) */
+.admin-bar:has(> .admin-id.is-bday) { align-items: flex-start; }
+.admin-id.is-bday { overflow: visible; min-height: 0; display: flex; flex-direction: column; align-items: flex-start; }
+.admin-id.is-bday .admin-title-clip { align-self: stretch; }
+.admin-id.is-bday .bday-mark { order: 2; position: relative; left: auto; top: auto; transform: none; z-index: 1; width: clamp(104px, 30vw, 124px); margin: 4px 0 2px; }
+.admin-id.is-bday .bday-mark img { opacity: 0.92; }
 .admin-id.is-bday .eyebrow,
 .admin-id.is-bday .dev-bday-name { position: relative; z-index: 3; }
+html[data-theme="void"] .bday-hello { filter: invert(1); }
 .switch-pair { display: flex; gap: 8px; flex-shrink: 0; }
 .switch-tile {
   width: auto; min-width: 72px; margin: 0;
