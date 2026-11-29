@@ -45,8 +45,8 @@ const ACCOUNT_BANKS = { "統潔": ["聯邦", "農會", "兆豐"], "信潔": ["�
 const BANK_PLACES = ["聯邦", "兆豐", "農會", "超商"];
 const PERSONAL_PEOPLE = ["趙文榮", "趙洪漳", "趙浩鈞", "趙文彬", "趙苡真", "趙海成、趙正賢", "趙貴美", "江秀霞", "黃思敏", "趙淑芬", "許喻涵"];
 const PERSONAL_ACCOUNTS = PERSONAL_PEOPLE.map(p => "個人戶·" + p);
-const APP_STAMP = "2026-11-28-23-52";
-const APP_EDIT_COUNT = 2613;
+const APP_STAMP = "2026-11-29-10-53";
+const APP_EDIT_COUNT = 2614;
 const APP_VERSION = APP_STAMP + "-" + String(APP_EDIT_COUNT);
 const FILE_VER = (function () {
   try {
@@ -633,6 +633,10 @@ const STUDIO_FEE_VER = "20260831-2120";
 // ---------------------------------------------------------------------------
 const CHANGELOG = [
   { ver: APP_VERSION, items: [
+    { text: "生日當天，後台標題下方的生日圖案（蛋糕、蠟燭、禮物和 HAPPY BIRTHDAY 英文）原本被標題蓋住、蠟燭上端還被切掉，現在改放在標題正下方，整張圖完整顯示，手寫的 Birthday 字樣放在它右邊，不會再壓到標題或登出鈕；手機寬度 360 到 430 都檢查過，淺色和極黑主題都適用，極黑下的手寫字也改成白色看得清楚", head: "生日圖案完整顯示", before: "changelog/2026-11-29-bday-banner-before.svg", after: "changelog/2026-11-29-bday-banner-after.svg", aud: ["開發者後台"] },
+    { text: "點生日圖案或畫面噴出的彩帶改得更順：只用一張畫布一次畫完，同時最多 72 片（手機），連點會自動間隔、不會越疊越多，播完自動收掉，切到別的分頁或設定「減少動態效果」時不播放", head: "彩帶更順不卡", note: "無畫面變更", aud: ["開發者後台"] }
+  ] },
+  { ver: "2026-11-28-23-52-2613", items: [
     { text: "修正「本月租金尚未繳納」提醒的判斷：現在一定要先確認租約有涵蓋本月才會提醒，租約下個月才開始、或已經結束的租客，即使有「首期應繳」也不會被提醒；管理員的「本月未繳租金」戶數用同一個規則，不會多算", head: "未繳提醒看租約期間", before: "changelog/2026-11-28-nudge-window-before.svg", after: "changelog/2026-11-28-nudge-window-after.svg", aud: ["開發者後台"] },
     { text: "修正開發者用「代操人員」看管理員畫面的推播：代操期間這支手機不會被登記成 7651 管理員、也不跳出未繳和工作提醒，退出代操人員後立刻綁回開發者本人（1240）", head: "代操人員不綁推播", before: "changelog/2026-11-28-staff-look-before.svg", after: "changelog/2026-11-28-staff-look-after.svg", aud: ["開發者後台"] }
   ] },
@@ -3703,6 +3707,8 @@ function notesAutoHead(text) {
     "極黑主題下，按住或點租客圖卡時不再閃白色，改成稍微亮一點的深灰，其他可點的卡片和按鈕也檢查過。其他主題完全不變": "極黑按壓不閃白",
     "極黑主題下，所有輸入框、下拉選單（租客詳情的現任、租金、押金、匯款銀行、實際匯款日、本月收款日、登入密碼等，其他頁面也一樣）平常不再有灰色外框，點下去要編輯時才出現灰色外框，大小和位置都不變。其他主題完全不變": "極黑輸入框無外框",
     "極黑主題下，下方選單列（總覽、資產、租客、行程）目前所在分頁的圓形底色調亮，和選單列的深灰明顯分得出來，圖示和文字仍是白色。其他主題完全不變": "極黑選單底色變亮",
+    "生日當天，後台標題下方的生日圖案（蛋糕、蠟燭、禮物和 HAPPY BIRTHDAY 英文）原本被標題蓋住、蠟燭上端還被切掉，現在改放在標題正下方，整張圖完整顯示，手寫的 Birthday 字樣放在它右邊，不會再壓到標題或登出鈕；手機寬度 360 到 430 都檢查過，淺色和極黑主題都適用，極黑下的手寫字也改成白色看得清楚": "生日圖案完整顯示",
+    "點生日圖案或畫面噴出的彩帶改得更順：只用一張畫布一次畫完，同時最多 72 片（手機），連點會自動間隔、不會越疊越多，播完自動收掉，切到別的分頁或設定「減少動態效果」時不播放": "彩帶更順不卡",
     "修正「本月租金尚未繳納」提醒的判斷：現在一定要先確認租約有涵蓋本月才會提醒，租約下個月才開始、或已經結束的租客，即使有「首期應繳」也不會被提醒；管理員的「本月未繳租金」戶數用同一個規則，不會多算": "未繳提醒看租約期間",
     "修正開發者用「代操人員」看管理員畫面的推播：代操期間這支手機不會被登記成 7651 管理員、也不跳出未繳和工作提醒，退出代操人員後立刻綁回開發者本人（1240）": "代操人員不綁推播",
     "極黑主題下，畫面上的 PDF 預覽（開立發票總覽、押金設算息、發票放大、合約預覽）原本白色紙張太亮，現在調暗一些，看起來比較舒服；下載和列印出來的 PDF 還是純白，內容完全不變。其他主題完全不變": "極黑預覽不刺眼",
@@ -20491,14 +20497,57 @@ function devBirthdayMarkHtml() {
   if (!devBirthdayOn()) return "";
   return `<div class="bday-mark" aria-hidden="true"><img src="images/birthday-mark.png?v=${FILE_VER}" alt=""></div>`;
 }
+// 2614: confetti is ONE canvas drawn by ONE requestAnimationFrame loop (no per-piece DOM nodes); capped, throttled, torn down when finished
 const bdayBits = [];
+const BDAY_COLORS = ["#ef4d4d", "#f15b8a", "#4aa3e8", "#3dcdb8", "#7ed957", "#f2c14e", "#ff7a45", "#6ec6ff", "#ff8fbf"];
+const BDAY_KINDS = ["sq", "rect", "star", "rib", "dot", "star", "sq"];
+function bdayConfettiCap() {
+  const small = (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) || window.innerWidth <= 600;
+  return small ? 72 : 110;
+}
+function bdayReducedMotion() {
+  try { return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches); } catch { return false; }
+}
+function stopBirthdayConfetti() {
+  if (stepBirthdayBits.on) { cancelAnimationFrame(stepBirthdayBits.on); stepBirthdayBits.on = 0; }
+  stepBirthdayBits.last = 0;
+  bdayBits.length = 0;
+  const el = document.getElementById("bday-confetti");
+  if (el) el.remove();
+}
+function drawBirthdayBit(ctx, p, alpha) {
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = p.c;
+  ctx.setTransform(p.dpr, 0, 0, p.dpr, 0, 0);
+  ctx.translate(p.x, p.y);
+  ctx.rotate(p.rot * Math.PI / 180);
+  const w = p.w, h = p.h;
+  if (p.kind === "dot") {
+    ctx.beginPath(); ctx.arc(0, 0, w / 2, 0, Math.PI * 2); ctx.fill();
+  } else if (p.kind === "star") {
+    const R = w / 2, r = R * 0.45;
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const rad = i % 2 ? r : R, a = -Math.PI / 2 + i * Math.PI / 5;
+      ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+    }
+    ctx.closePath(); ctx.fill();
+  } else {
+    ctx.fillRect(-w / 2, -h / 2, w, h);
+  }
+}
 function stepBirthdayBits(now) {
   const el = document.getElementById("bday-confetti");
-  if (!el) { bdayBits.length = 0; stepBirthdayBits.on = 0; return; }
+  if (!el || document.hidden) { stopBirthdayConfetti(); return; }
+  const ctx = el.getContext("2d");
   const last = stepBirthdayBits.last || now;
   const dt = Math.max(0.5, Math.min(1.5, (now - last) / 16.67));
   stepBirthdayBits.last = now;
-  for (let i = bdayBits.length - 1; i >= 0; i--) {
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, el.width, el.height);
+  const H = window.innerHeight;
+  let w = 0;
+  for (let i = 0; i < bdayBits.length; i++) {
     const p = bdayBits[i];
     p.vy += 0.042 * dt;
     p.vx *= Math.pow(0.994, dt);
@@ -20507,45 +20556,44 @@ function stepBirthdayBits(now) {
     p.y += p.vy * dt;
     p.rot += p.vr * dt;
     p.age += dt;
-    p.node.style.transform = "translate3d(" + p.x + "px," + p.y + "px,0) rotate(" + p.rot + "deg)";
-    if (p.age > p.fadeAt) p.node.style.opacity = String(Math.max(0, 1 - (p.age - p.fadeAt) / 24));
-    if (p.age > p.fadeAt + 24 || p.y > window.innerHeight + 36) {
-      p.node.remove();
-      bdayBits.splice(i, 1);
-    }
+    if (p.age > p.fadeAt + 24 || p.y > H + 36) continue;
+    drawBirthdayBit(ctx, p, p.age > p.fadeAt ? Math.max(0, 1 - (p.age - p.fadeAt) / 24) : 1);
+    bdayBits[w++] = p;
   }
+  bdayBits.length = w;
   if (bdayBits.length) stepBirthdayBits.on = requestAnimationFrame(stepBirthdayBits);
-  else stepBirthdayBits.on = 0;
+  else stopBirthdayConfetti();
 }
 function burstBirthdayConfetti(x, y, fall) {
+  if (bdayReducedMotion() || document.hidden) return;
+  const nowMs = Date.now();
+  // repeated taps: ignore bursts that come faster than ~7 per second instead of stacking them
+  if (!fall && burstBirthdayConfetti.at && nowMs - burstBirthdayConfetti.at < 140) return;
+  burstBirthdayConfetti.at = nowMs;
   let el = document.getElementById("bday-confetti");
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const cw = Math.round(window.innerWidth * dpr), ch = Math.round(window.innerHeight * dpr);
   if (!el) {
-    el = document.createElement("div");
+    el = document.createElement("canvas");
     el.id = "bday-confetti";
     el.setAttribute("aria-hidden", "true");
     document.body.appendChild(el);
   }
-  const colors = ["#ef4d4d", "#f15b8a", "#4aa3e8", "#3dcdb8", "#7ed957", "#f2c14e", "#ff7a45", "#6ec6ff", "#ff8fbf"];
-  const kinds = ["sq", "rect", "star", "rib", "dot", "star", "sq"];
+  if (el.width !== cw || el.height !== ch) { el.width = cw; el.height = ch; }
+  el.style.width = window.innerWidth + "px";
+  el.style.height = window.innerHeight + "px";
   const count = fall ? 28 : 16;
+  const cap = bdayConfettiCap();
   for (let i = 0; i < count; i++) {
-    const piece = document.createElement("i");
-    const kind = kinds[i % kinds.length];
-    piece.className = kind;
+    const kind = BDAY_KINDS[i % BDAY_KINDS.length];
     const ang = Math.PI * 2 * i / count + (Math.random() - 0.5) * 0.35;
     const speed = (fall ? 2.2 : 1.8) + Math.random() * (fall ? 2.8 : 2.2);
     const w = kind === "rib" ? 5 : kind === "rect" ? 7 : kind === "dot" ? 8 : kind === "star" ? 14 : 10;
     const h = kind === "rib" ? 22 : kind === "rect" ? 12 : w;
-    piece.style.left = x + "px";
-    piece.style.top = y + "px";
-    piece.style.setProperty("--c", colors[i % colors.length]);
-    piece.style.setProperty("--w", w + "px");
-    piece.style.setProperty("--h", h + "px");
-    el.appendChild(piece);
+    if (bdayBits.length >= cap) bdayBits.shift(); // reuse the oldest slot, never grow past the cap
     bdayBits.push({
-      node: piece,
-      x: 0,
-      y: 0,
+      kind, w, h, dpr, c: BDAY_COLORS[i % BDAY_COLORS.length],
+      x, y,
       vx: Math.cos(ang) * speed,
       vy: Math.sin(ang) * speed * 0.75,
       rot: Math.random() * 40,
@@ -20572,16 +20620,24 @@ function syncBirthdayConfetti() {
   if (!birthdayConfettiOn()) {
     document.removeEventListener("pointerdown", onBirthdayTouch);
     syncBirthdayConfetti.bound = false;
-    const el = document.getElementById("bday-confetti");
-    if (el) el.remove();
-    bdayBits.length = 0;
+    stopBirthdayConfetti();
     return;
   }
   if (syncBirthdayConfetti.bound) return;
-  document.addEventListener("pointerdown", onBirthdayTouch);
+  document.addEventListener("pointerdown", onBirthdayTouch, { passive: true });
   syncBirthdayConfetti.bound = true;
 }
 function birthdayHelloTarget(hero) {
+  const markImg = hero.classList.contains("admin-id") ? hero.querySelector(".bday-mark img") : null;
+  if (markImg) {
+    // 2614: admin header — the banner sits under the title; the script "Birthday" goes right of it, never over the title
+    const hb = hero.getBoundingClientRect(), mb = markImg.getBoundingClientRect();
+    const roomW = hb.right - mb.right - 4;
+    if (!(mb.width > 8) || roomW < 52) return null;
+    const w = Math.min(120, roomW), h = w * 416 / 900;
+    const top = mb.top + (mb.height - h) / 2;
+    return { w, h, left: mb.right - hb.left + 4, top: top - hb.top, pageLeft: mb.right + 4, pageTop: top };
+  }
   const name = hero.querySelector(".room-name, .dev-bday-name");
   if (!name) return null;
   const heroBox = hero.getBoundingClientRect();
