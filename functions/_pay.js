@@ -42,9 +42,83 @@ export function publicBinds(data) {
   Object.keys((data && data.payProofs) || {}).forEach(no => {
     const p = data.payProofs[no];
     if (!p || typeof p !== "object") return;
-    payProofs[no] = { ym: p.ym || "", hasText: !!p.hasText, hasImage: !!p.hasImage, at: Number(p.at) || 0, early: !!p.early };
+    payProofs[no] = { ym: p.ym || "", hasText: !!p.hasText, hasImage: !!p.hasImage, at: Number(p.at) || 0, early: !!p.early, xferOn: /^\d{4}-\d{2}-\d{2}$/.test(String(p.xferOn || "")) ? String(p.xferOn) : "", amount: Number(p.receipt && p.receipt.amount) || 0 };
   });
-  return { byRoom, payProofs, payRooms };
+  return { byRoom, payProofs, payRooms, unmatched: unmatchedXfers(data) };
+}
+// A short opaque handle for a LINE user (the App never sees the real LINE user id).
+export function lineRef(userId) {
+  const s = String(userId || "");
+  let a = 0x811c9dc5, b = 0x9747b28c;
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i);
+    a = Math.imul(a ^ c, 16777619) >>> 0;
+    b = Math.imul(b ^ c, 2246822519) >>> 0;
+    b = (b ^ (b >>> 13)) >>> 0;
+  }
+  return a.toString(16).padStart(8, "0") + b.toString(16).padStart(8, "0");
+}
+// Transfers that could not be matched to a room (unbound LINE user): the admin picks the room in the App.
+function unmatchedXfers(data) {
+  const out = [];
+  const flags = (data && data.flags) || {};
+  Object.keys(flags).forEach(uid => {
+    const f = flags[uid];
+    const x = f && f.xfer;
+    if (!x || !(Number(x.amount) > 0)) return;
+    if (boundRoomOf(data, uid)) return;
+    const at = Number(x.at) || Number(f.at) || 0;
+    out.push({
+      ref: lineRef(uid), at, amount: Math.round(Number(x.amount) || 0),
+      toTail: String(x.toTail || ""), fromTail: String(x.fromTail || ""), toOk: x.toOk !== false,
+      on: xferAtMs(x) ? taipeiYmdOf(xferAtMs(x)) : (at ? taipeiYmdOf(at) : "")
+    });
+  });
+  return out.sort((a, b) => b.at - a.at);
+}
+function findFlagUser(data, ref) {
+  const flags = (data && data.flags) || {};
+  return Object.keys(flags).find(uid => lineRef(uid) === String(ref || "") && flags[uid] && flags[uid].xfer && !boundRoomOf(data, uid)) || "";
+}
+// Admin picked the room for an unmatched transfer: bind that LINE user to the room and count the transfer like any other
+// (normal or next-month prepay). Nothing is sent to the tenant here: they already got their one reply.
+export async function adminBindXfer(ref, no) {
+  no = String(no || "");
+  if (!roomOk(no)) return { ok: false, error: "room" };
+  const data = await getBinds();
+  const uid = findFlagUser(data, ref);
+  if (!uid) return { ok: false, error: "gone" };
+  const st = await loadRentState();
+  const list = lbBindTenants(st, no).filter(t => !t.incoming);
+  if (!list.length) return { ok: false, error: "tenant" };
+  const t = list[0];
+  const owner = roomUser(data.byRoom && data.byRoom[no]);
+  if (owner && owner !== uid) return { ok: false, error: "owned" };
+  const px = data.flags[uid].xfer;
+  const now = Date.now();
+  if (!data.byRoom) data.byRoom = {};
+  if (!data.byUser) data.byUser = {};
+  data.byUser[uid] = { room: no, name: t.name || "", at: now };
+  data.byRoom[no] = { userId: uid, name: t.name || "", at: now, via: "admin" };
+  if (data.pending) delete data.pending[uid];
+  rememberPayUser(data, uid, no, t.name || "");
+  let fy = "";
+  if (!xferDupOfProof(data, no, px)) {
+    fy = await earlyPayYm(no, px.amount, xferAtMs(px));
+    noteXferProof(data, no, px, fy);
+  }
+  dropFlag(data, uid);
+  await saveBinds(data);
+  try { await syncLineFaces([{ room: no, userId: uid }]); } catch {}
+  return { ok: true, room: no, name: t.name || "", fromTail: String(px.fromTail || ""), early: !!fy, ym: fy || payYmNow() };
+}
+export async function adminDismissXfer(ref) {
+  const data = await getBinds();
+  const uid = findFlagUser(data, ref);
+  if (!uid) return { ok: false, error: "gone" };
+  dropFlag(data, uid);
+  await saveBinds(data);
+  return { ok: true };
 }
 
 
@@ -149,7 +223,7 @@ function tenantsByName(state, name) {
   const want = normBindName(name);
   const hits = [];
   (state.tenants || []).forEach(t => {
-    if (!t || t.former || t.demo || t.cancelledApply || t.clearedApply || t.sessionEnded || lbNorm(t.name) !== lbNorm(want)) return;
+    if (!t || t.former || t.demo || t.cancelledApply || t.clearedApply || t.sessionEnded || !lbNameMatch(t.name, want)) return;
     const room = (state.rooms || []).find(r => r && r.id === t.roomId);
     if (!room || !roomOk(room.no)) return;
     hits.push({ room: String(room.no), name: t.name, checked: true });
@@ -207,7 +281,7 @@ function notePendingImage(data, userId, room) {
   if (!data.pendingPayImages) data.pendingPayImages = {};
   data.pendingPayImages[userId] = { ym: payYmNow(), room: String(room || ""), at: Date.now() };
 }
-function notePayProof(data, room, kind, forYm) {
+function notePayProof(data, room, kind, forYm, early) {
   const no = String(room || "");
   if (!/^\d{4}$/.test(no)) return null;
   const ym = /^\d{4}-\d{2}$/.test(String(forYm || "")) ? String(forYm) : payYmNow();
@@ -215,7 +289,7 @@ function notePayProof(data, room, kind, forYm) {
   const cur = (data.payProofs[no] && data.payProofs[no].ym === ym)
     ? data.payProofs[no]
     : { ym, hasText: false, hasImage: false };
-  if (ym !== payYmNow()) cur.early = true;
+  if (early || ym !== payYmNow()) cur.early = true;
   if (kind === "text") cur.hasText = true;
   if (kind === "image") cur.hasImage = true;
   cur.at = Date.now();
@@ -246,9 +320,10 @@ function lbNorm(s) {
   return x;
 }
 export function mergeBinds(...srcs) {
-  const out = { byRoom: {}, byUser: {}, payProofs: {}, payUsers: {}, pending: {}, flags: {}, pendingPayImages: {}, unbound: {} };
+  const out = { byRoom: {}, byUser: {}, payProofs: {}, payUsers: {}, pending: {}, flags: {}, pendingPayImages: {}, unbound: {}, flagsGone: {} };
   for (const s of srcs) {
     if (!s || typeof s !== "object") continue;
+    Object.keys(s.flagsGone || {}).forEach(k => { out.flagsGone[k] = Math.max(Number(out.flagsGone[k]) || 0, Number(s.flagsGone[k]) || 0); });
     Object.keys(s.unbound || {}).forEach(k => { out.unbound[k] = Math.max(Number(out.unbound[k]) || 0, Number(s.unbound[k]) || 0); });
     LB_MAPS.forEach(m => {
       const src = s[m];
@@ -272,6 +347,7 @@ export function mergeBinds(...srcs) {
         n.hasImage = !!(c.hasImage || p.hasImage);
         n.at = Math.max(Number(c.at) || 0, Number(p.at) || 0);
         if (c.toldYm || p.toldYm) n.toldYm = c.toldYm || p.toldYm;
+        if (c.xferOn || p.xferOn) n.xferOn = [c.xferOn, p.xferOn].filter(Boolean).sort()[0];
         out.payProofs[no] = n;
       }
     });
@@ -280,6 +356,7 @@ export function mergeBinds(...srcs) {
     const tomb = Number(out.unbound[no]) || 0;
     if (tomb && tomb >= lbAt(out.byRoom[no])) delete out.byRoom[no];
   });
+  Object.keys(out.flags).forEach(k => { const g = Number(out.flagsGone[k]) || 0; if (g && g >= lbAt(out.flags[k])) delete out.flags[k]; });
   const now = Date.now();
   Object.keys(out.pending).forEach(k => { if (now - lbAt(out.pending[k]) > 90 * 864e5) delete out.pending[k]; });
   Object.keys(out.flags).forEach(k => { if (now - lbAt(out.flags[k]) > 30 * 864e5) delete out.flags[k]; });
@@ -290,6 +367,21 @@ export function mergeBinds(...srcs) {
   });
   return out;
 }
+// Remove a user's flag for good (the merge with the worker copy would otherwise bring it back): remember how new the dropped flag was.
+function dropFlag(data, userId) {
+  const f = data && data.flags && data.flags[userId];
+  if (!f) return;
+  if (!data.flagsGone) data.flagsGone = {};
+  data.flagsGone[userId] = Math.max(Number(data.flagsGone[userId]) || 0, lbAt(f) || Date.now());
+  delete data.flags[userId];
+}
+// A room can be rented by several people ("甲、乙", "甲/乙", "甲 乙"): any ONE of the names (or the whole record) identifies the room.
+function lbNameMatch(recordName, want) {
+  const w = lbNorm(want);
+  if (!w) return false;
+  if (lbNorm(recordName) === w) return true;
+  return String(recordName || "").normalize("NFKC").split(/[\s\u3000、,，;；\/／&＆+＋・.。]+/).some(part => part && lbNorm(part) === w);
+}
 function lbBindTenants(state, no) {
   const room = (state && state.rooms || []).find(r => r && String(r.no) === String(no));
   if (!room || room.demo) return [];
@@ -299,7 +391,7 @@ function lbDecide(state, room, name) {
   if (!state || !Array.isArray(state.tenants)) return { kind: "pending" };
   const list = lbBindTenants(state, room);
   const want = lbNorm(name);
-  const t = want && list.find(x => lbNorm(x.name) === want);
+  const t = want && list.find(x => lbNameMatch(x.name, want));
   if (t) return { kind: "bind", t };
   if (list.length) return { kind: "mismatch" };
   return { kind: "pending" };
@@ -663,7 +755,7 @@ async function paintFacesIntoState(faces) {
 // template, so this is a tolerant keyword parser (success words + amount + account tails).
 const XFER_OK = "已收到轉帳資料，謝謝";
 const XFER_EARLY_OK = "已收到轉帳資料，這筆會記為下個月的預繳房租，謝謝";
-const XFER_ASK = "已收到轉帳資料，請再傳「房號 姓名」，方便我們對帳。";
+const XFER_ASK = "已收到轉帳資料，謝謝您";
 const XFER_COMPANY_ACCTS = ["04009039686", "00897210912150", "010100035909", "010100034775"];
 function xferNorm(text) {
   return String(text || "")
@@ -684,6 +776,17 @@ function xferCompanyTail(tail) {
   const t = String(tail || "");
   return t.length >= 4 && XFER_COMPANY_ACCTS.some(a => a.endsWith(t));
 }
+// The date/time printed on a bank slip or in a bank text ("2026/11/30 23:16:30"), as epoch ms; 0 unless it is within the last 3 days (a slip is sent right after paying).
+function xferWhenMs(s) {
+  const m = String(s || "").match(/(20\d{2})\s*[\/\-.年]\s*(\d{1,2})\s*[\/\-.月]\s*(\d{1,2})\s*日?[\s,，T]*(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+  if (!m) return 0;
+  const p2 = v => String(v).padStart(2, "0");
+  const ms = Date.parse(m[1] + "-" + p2(m[2]) + "-" + p2(m[3]) + "T" + p2(m[4]) + ":" + m[5] + ":" + p2(m[6] || 0) + "+08:00");
+  if (!ms || ms > Date.now() + 10 * 60 * 1000 || Date.now() - ms > 3 * 864e5) return 0;
+  return ms;
+}
+// when the money really moved: the slip's own time when we could read it, otherwise when the message arrived
+function xferAtMs(x) { return Number(x && x.when) || Number(x && x.at) || 0; }
 export function parseTransferText(text, opt) {
   const ocr = !!(opt && opt.ocr);
   const s = xferNorm(text);
@@ -730,7 +833,7 @@ export function parseTransferText(text, opt) {
     ? !!(success && amount && (companyHit || /^\d{5}$/.test(fromTail)))
     : (amount && (success || companyHit)) || (companyHit && success) || (success && !!said);
   if (!ok) return null;
-  return { amount, toTail, fromTail, companyHit, toOk: !toTail || xferCompanyTail(toTail) };
+  return { when: xferWhenMs(s), amount, toTail, fromTail, companyHit, toOk: !toTail || xferCompanyTail(toTail) };
 }
 function xferRentDue(t, r, ym) {
   const y = String(ym || "").slice(0, 7);
@@ -747,14 +850,18 @@ function xferPaidYm(t, ym) {
   const on = String(t.remitOn || "").slice(0, 10);
   return !!(on && on.slice(0, 7) === ym);
 }
-// Unique source-account tail + exact unpaid rent; never amount alone.
+// A tenant may have more than one account: bankLast5 holds one or several 5-digit tails separated by spaces / commas.
+function bankTails(t) {
+  return String((t && t.bankLast5) || "").split(/[^0-9]+/).filter(v => /^\d{5}$/.test(v));
+}
+// Unique source-account tail + exact unpaid rent (or, when this month is already paid, exactly next month's rent: 預繳); never amount alone.
 function xferAutoMatch(state, data, x) {
   if (!state || !x || !/^\d{5}$/.test(String(x.fromTail || "")) || !x.amount || !x.toOk) return null;
   const ym = payYmNow();
   const hits = [];
   (state.tenants || []).forEach(t => {
     if (!t || t.former || t.incoming || t.demo || t.prospect || t.applyPending) return;
-    if (String(t.bankLast5 || "").trim() !== x.fromTail) return;
+    if (!bankTails(t).includes(x.fromTail)) return;
     const room = (state.rooms || []).find(r => r && r.id === t.roomId);
     if (!room || room.demo || room.kind === "factory" || !roomOk(room.no)) return;
     hits.push({ t, room });
@@ -763,8 +870,9 @@ function xferAutoMatch(state, data, x) {
   const { t, room } = hits[0];
   const no = String(room.no);
   if (roomUser(data.byRoom && data.byRoom[no])) return null;
-  if (xferPaidYm(t, ym)) return null;
-  if (xferRentDue(t, room, ym) !== x.amount) return null;
+  if (xferPaidYm(t, ym)) {
+    if (!earlyPayFor(state, no, x.amount, taipeiYmdOf(xferAtMs(x) || Date.now()))) return null;
+  } else if (xferRentDue(t, room, ym) !== x.amount) return null;
   return { room: no, name: t.name || "" };
 }
 // Memo like "7632 王小明 11月房租", "7632-王小明", "王小明 7632": bind only when the name exactly matches that room's tenant.
@@ -794,11 +902,17 @@ function xferMemoBind(state, data, text, userId) {
   }
   return null;
 }
-// APP-32: a transfer/slip that arrives at month-end (day >= EARLY_PAY_DAY, Taipei) from a tenant whose current month is already paid is next month's rent paid early (預繳).
-const EARLY_PAY_DAY = 28;
+// APP-32 / 2616: a transfer/slip from a tenant whose CURRENT month is already paid (any source: App, LINE slip, LINE bank text, any day of the month)
+// is NEXT month's rent paid early (預繳), as long as the amount equals next month's rent. Paid date = the transfer date; the invoice is dated the 1st of that month (the App does that).
+const EARLY_PAY_DAY = 28; // only used when a message carries no amount at all (plain 「已繳費」): then we still need the late-month hint
+const XFER_DUP_MS = 2 * 3600 * 1000;
 function taipeiYmdNow() {
   try { return new Date().toLocaleString("sv-SE", { timeZone: "Asia/Taipei" }).slice(0, 10); }
   catch { return new Date().toISOString().slice(0, 10); }
+}
+function taipeiYmdOf(ms) {
+  try { return new Date(ms).toLocaleString("sv-SE", { timeZone: "Asia/Taipei" }).slice(0, 10); }
+  catch { return new Date(ms).toISOString().slice(0, 10); }
 }
 function nextYmStr(ym) {
   let y = Number(String(ym || "").slice(0, 4)), m = Number(String(ym || "").slice(5, 7)) + 1;
@@ -810,7 +924,6 @@ function nextYmStr(ym) {
 function earlyPayFor(state, no, amount, ymd) {
   const today = String(ymd || taipeiYmdNow());
   const ym = today.slice(0, 7);
-  if (Number(today.slice(8, 10)) < EARLY_PAY_DAY) return "";
   if (!state || !roomOk(no)) return "";
   const room = (state.rooms || []).find(r => r && String(r.no) === String(no));
   if (!room || room.demo || room.kind === "factory") return "";
@@ -822,28 +935,47 @@ function earlyPayFor(state, no, amount, ymd) {
   if (end && end < next) return "";
   const due = xferRentDue(t, room, next);
   const amt = Math.round(Number(amount) || 0);
-  if (amt && (!due || amt !== due)) return "";
-  return next;
+  if (amt) return due && amt === due ? next : "";
+  return Number(today.slice(8, 10)) >= EARLY_PAY_DAY ? next : "";
 }
-async function earlyPayYm(no, amount) {
-  try {
-    if (Number(taipeiYmdNow().slice(8, 10)) < EARLY_PAY_DAY) return "";
-    return earlyPayFor(await loadRentState(), no, amount);
-  } catch { return ""; }
+async function earlyPayYm(no, amount, atMs) {
+  try { return earlyPayFor(await loadRentState(), no, amount, atMs ? taipeiYmdOf(atMs) : ""); } catch { return ""; }
+}
+// The same transfer reported twice (slip photo AND bank text): same amount, compatible account tail, within a couple of hours.
+function xferSame(a, b) {
+  if (!a || !b) return false;
+  if (Math.round(Number(a.amount) || 0) !== Math.round(Number(b.amount) || 0) || !(Number(a.amount) > 0)) return false;
+  const fa = String(a.fromTail || ""), fb = String(b.fromTail || "");
+  return !fa || !fb || fa === fb;
+}
+function xferDupOfProof(data, room, x) {
+  const p = data && data.payProofs && data.payProofs[String(room || "")];
+  if (!p || !p.receipt) return false;
+  const at = Number(p.receiptAt) || Number(p.at) || 0;
+  return !!at && Date.now() - at < XFER_DUP_MS && xferSame(p.receipt, x);
+}
+function xferDupOfFlag(data, userId, x) {
+  const fl = data && data.flags && data.flags[userId];
+  const f = fl && fl.xfer;
+  return !!(f && Date.now() - (Number(f.at) || 0) < XFER_DUP_MS && xferSame(f, x));
 }
 function noteXferProof(data, room, x, forYm) {
-  const p = notePayProof(data, room, "text", forYm);
+  const p = notePayProof(data, room, "text", forYm, !!forYm);
   if (!p) return null;
   p.hasImage = true;
+  const xat = Number(x.at) || 0;
+  const same = p.receipt && xferSame(p.receipt, x) && Date.now() - (Number(p.receiptAt) || Number(p.at) || 0) < XFER_DUP_MS;
   p.receipt = { amount: x.amount || 0, toTail: x.toTail || "", fromTail: x.fromTail || "", toOk: x.toOk !== false };
+  if (!same || !p.receiptAt) p.receiptAt = xat || Date.now();
+  if (p.early && !p.xferOn) p.xferOn = taipeiYmdOf(Number(x.when) || p.receiptAt);
   return p;
 }
-async function xferAdminPush(title, body) {
+async function xferAdminPush(title, body, tag) {
   try {
     await fetch(STATE_HOOK + "/api/push", {
       method: "POST",
       headers: { "X-Tongjie-Key": STATE_KEY, "Content-Type": "application/json" },
-      body: JSON.stringify({ target: "admin", title, body, noLine: true })
+      body: JSON.stringify(Object.assign({ target: "admin", title, body, noLine: true }, tag ? { tag } : {}))
     });
   } catch {}
 }
@@ -1064,29 +1196,34 @@ export async function handleLineEvents(request, env) {
         dirty = true;
         justBound.push({ room, userId });
         const fl = data.flags[userId];
-        const px = fl && fl.xfer && fl.xfer.ym === payYmNow() ? fl.xfer : null;
+        if (fl && !fl.xfer) dropFlag(data, userId);
+        const px = fl && fl.xfer && (fl.xfer.ym === payYmNow() || Date.now() - (Number(fl.xfer.at) || 0) < 36 * 3600 * 1000) ? fl.xfer : null;
         if (px) {
           rememberPayUser(data, userId, room, d.t.name);
-          const fy = await earlyPayYm(room, px.amount);
+          const fy = await earlyPayYm(room, px.amount, xferAtMs(px));
           noteXferProof(data, room, px, fy);
-          delete data.flags[userId];
+          dropFlag(data, userId);
           await reply(replyToken, "已綁定 " + room + " " + d.t.name + "\n" + (fy ? XFER_EARLY_OK : XFER_OK));
         } else {
           await reply(replyToken, "已綁定 " + room + " " + d.t.name);
         }
       } else if (d.kind === "mismatch") {
         const keepX = data.flags[userId] && data.flags[userId].xfer;
-        data.flags[userId] = { room, name, at: now, reason: "mismatch" };
+        // the same pending item (same user, same room + name) is announced to the admin ONCE, however many times the tenant retries
+        const already = !!(data.flags[userId] && data.flags[userId].reason === "mismatch" && data.flags[userId].room === room && data.flags[userId].name === name && data.flags[userId].notified);
+        data.flags[userId] = { room, name, at: now, reason: "mismatch", notified: true };
         if (keepX) data.flags[userId].xfer = keepX;
         dirty = true;
         await reply(replyToken, LB_MISMATCH);
-        try {
-          await fetch(STATE_HOOK + "/api/push", {
-            method: "POST",
-            headers: { "X-Tongjie-Key": STATE_KEY, "Content-Type": "application/json" },
-            body: JSON.stringify({ target: "admin", title: "LINE綁定待確認", body: room + " " + name + "：姓名與租客資料不符", noLine: true })
-          });
-        } catch {}
+        if (!already) {
+          try {
+            await fetch(STATE_HOOK + "/api/push", {
+              method: "POST",
+              headers: { "X-Tongjie-Key": STATE_KEY, "Content-Type": "application/json" },
+              body: JSON.stringify({ target: "admin", title: "LINE綁定待確認", body: room + " " + name + "：姓名與租客資料不符", noLine: true, tag: "line-bind-" + room })
+            });
+          } catch {}
+        }
       } else {
         data.pending[userId] = { room, name, at: now };
         dirty = true;
@@ -1126,21 +1263,27 @@ export async function handleLineEvents(request, env) {
           justBound.push({ room: hit.room, userId });
         }
       }
+      if (room && xferDupOfProof(data, room, xfer)) {
+        // the same transfer sent twice (slip photo + bank text): already counted and answered once, stay silent
+        takePendingImage(data, userId);
+        return;
+      }
+      if (!room && userId && xferDupOfFlag(data, userId, xfer)) return;
       if (room) {
         rememberPayUser(data, userId, room, "");
-        const fy = await earlyPayYm(room, xfer.amount);
+        const fy = await earlyPayYm(room, xfer.amount, Number(xfer.when) || 0);
         noteXferProof(data, room, xfer, fy);
         takePendingImage(data, userId);
-        if (data.flags[userId] && data.flags[userId].xfer) delete data.flags[userId];
+        if (data.flags[userId] && data.flags[userId].xfer) dropFlag(data, userId);
         dirty = true;
         if (replyToken) await reply(replyToken, boundNow + (fy ? XFER_EARLY_OK : XFER_OK));
       } else if (userId) {
         const prev = data.flags[userId] || {};
         data.flags[userId] = Object.assign({}, prev, { at: Date.now(), reason: prev.reason || "xfer",
-          xfer: { ym: payYmNow(), amount: xfer.amount || 0, toTail: xfer.toTail || "", fromTail: xfer.fromTail || "", toOk: xfer.toOk !== false, at: Date.now() } });
+          xfer: { ym: payYmNow(), amount: xfer.amount || 0, toTail: xfer.toTail || "", fromTail: xfer.fromTail || "", toOk: xfer.toOk !== false, at: Date.now(), when: Number(xfer.when) || 0 } });
         dirty = true;
         if (replyToken) await reply(replyToken, XFER_ASK);
-        await xferAdminPush("LINE轉帳待對帳", "未綁定的 LINE 傳來轉帳資料：" + xferDesc(xfer) + "。已請對方傳房號姓名。");
+        await xferAdminPush("LINE轉帳待對帳", "未綁定的 LINE 傳來轉帳資料：" + xferDesc(xfer) + "。請在後台首頁指定是哪一間。", "line-xfer-" + lineRef(userId));
       }
     };
     if (xfer) {
@@ -1150,8 +1293,8 @@ export async function handleLineEvents(request, env) {
     if (isPayText && target) {
       rememberPayUser(data, userId, target, bound ? "" : nameFromPayText(text, target));
       const fy = await earlyPayYm(target, 0);
-      let proof = notePayProof(data, target, "text", fy);
-      if (takePendingImage(data, userId)) proof = notePayProof(data, target, "image", fy);
+      let proof = notePayProof(data, target, "text", fy, !!fy);
+      if (takePendingImage(data, userId)) proof = notePayProof(data, target, "image", fy, !!fy);
       dirty = true;
       if (!roomUser(data.byRoom && data.byRoom[target])) justBound.push({ room: target, userId });
       if (replyToken) await reply(replyToken, payProofReply(proof) || "已收到");
