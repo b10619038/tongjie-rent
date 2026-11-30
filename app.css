@@ -10479,3 +10479,14 @@ html[data-theme="void"] .tab-bg { background: #454545; }
   html[data-theme="void"] .lease-preview-scroll .lease-pg { filter: brightness(0.82); }
   html[data-theme="void"] .lease-preview-scroll { background: #2a2a2a; }
 }
+
+/* ---- 2615: void theme — dim the 資產平面圖 base map (the picture only). Roads/labels stay dark-on-grey, 已繳/未繳/空置 overlays are brightened so they stay clear. Other themes untouched. ---- */
+html[data-theme="void"] .asset-map-wrap { background: #242424; }
+html[data-theme="void"] .asset-map img { filter: brightness(0.5) contrast(1.15); }
+html[data-theme="void"] .map-hot.paid { background: rgba(112,160,98,.55); }
+html[data-theme="void"] .map-hot.unpaid { background: rgba(214,78,66,.58); }
+html[data-theme="void"] .map-hot.vacant { background: rgba(170,170,170,.34); }
+html[data-theme="void"] .map-hot.on { outline-color: #d9efd0; background: rgba(140,190,124,.72); }
+html[data-theme="void"] .map-dot.paid { background: rgba(112,160,98,.85); }
+html[data-theme="void"] .map-dot.unpaid { background: rgba(214,78,66,.85); }
+html[data-theme="void"] .map-dot.vacant { background: rgba(170,170,170,.6); }
