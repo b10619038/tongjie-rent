@@ -45,8 +45,8 @@ const ACCOUNT_BANKS = { "統潔": ["聯邦", "農會", "兆豐"], "信潔": ["�
 const BANK_PLACES = ["聯邦", "兆豐", "農會", "超商"];
 const PERSONAL_PEOPLE = ["趙文榮", "趙洪漳", "趙浩鈞", "趙文彬", "趙苡真", "趙海成、趙正賢", "趙貴美", "江秀霞", "黃思敏", "趙淑芬", "許喻涵"];
 const PERSONAL_ACCOUNTS = PERSONAL_PEOPLE.map(p => "個人戶·" + p);
-const APP_STAMP = "2026-12-01-00-05";
-const APP_EDIT_COUNT = 2616;
+const APP_STAMP = "2026-12-01-02-20";
+const APP_EDIT_COUNT = 2617;
 const APP_VERSION = APP_STAMP + "-" + String(APP_EDIT_COUNT);
 const FILE_VER = (function () {
   try {
@@ -633,6 +633,9 @@ const STUDIO_FEE_VER = "20260831-2120";
 // ---------------------------------------------------------------------------
 const CHANGELOG = [
   { ver: APP_VERSION, items: [
+    { text: "管理員後台首頁「LINE 轉帳待指定房號」卡片改得更不容易按錯：每個按鈕寫出「房號＋租客姓名」，本月已繳的房間會標「本月已繳」（會記成預繳），已經有同一天付款紀錄的房間會標「已有同日紀錄」並排在最前面；按下去後會先問「確定綁到 房號 姓名？」並列出警告（本月已繳、已有同日紀錄、轉出末碼和這間已記的帳號不同），按取消就什麼都不做；「其他房號」也一樣要確認，輸入沒有租客的房號會直接拒絕。另外 LINE 大頭貼只跟著綁定的 LINE：本機快取不再存、也不再還原 LINE 來源的頭貼（只還原管理員自己上傳的），管理員清掉某位租客的頭貼後，開著舊版畫面的電腦也不會再把舊頭貼合併回來；解除或改綁後頭貼會跟著正確的人", head: "指定房號先確認、頭貼不再回魂", before: "changelog/2026-12-01-xfer-confirm-before.svg", after: "changelog/2026-12-01-xfer-confirm-after.svg", aud: ["開發者後台"] }
+  ] },
+  { ver: "2026-12-01-00-05-2616", items: [
     { text: "官方 LINE 的預繳判斷放寬：只要系統已經知道某房客本月租金繳過（不管是 App、LINE 截圖或銀行文字），同一個月內他再用官方 LINE 轉一筆剛好等於下個月租金的錢，不論是幾號，都當成下個月的預繳房租，回覆「這筆會記為下個月的預繳房租」；繳費日記實際轉帳日，發票日自動開成下個月 1 號（例：11/30 轉的 12 月租金，繳費日 11/30、發票 12/1）。同一筆轉帳（截圖和銀行文字）只算一次、只回覆一次；金額對不上的照舊交給管理員。另外，過去「28 號以後匯款就自動算下個月已繳」的舊規則拿掉，改成只認明確的預繳紀錄", head: "第二筆轉帳算預繳", before: "changelog/2026-11-30-early-any-day-before.svg", after: "changelog/2026-11-30-early-any-day-after.svg", aud: ["開發者後台"] },
     { text: "一間房登記兩位以上租客（例如「甲、乙」）時，現在其中任何一人傳「房號 姓名」都能綁定成功，不用打整串名字（以前會一直回「房號和姓名還沒對上」）；官方 LINE 對同一件「待確認」事項只通知管理員一次，通知有固定標籤、再出現時不會再響，事項處理完（綁定成功或在首頁指定房號）後電腦上的通知會自動關掉。另外，銀行截圖上印的轉帳時間會被讀出來，跨過午夜才傳也會算在轉帳當天", head: "多人租客與通知只一次", before: "changelog/2026-12-01-bind-notice-before.svg", after: "changelog/2026-12-01-bind-notice-after.svg", aud: ["開發者後台"] },
     { text: "官方 LINE 認不出是哪一間的轉帳，現在只回「已收到轉帳資料，謝謝您」，不再要求補「房號 姓名」；管理員後台首頁會出現「LINE 轉帳待指定房號」卡片，列出金額、日期、轉出後五碼和金額相符的房間，點一下房號就綁定這個 LINE、記下這筆轉帳（可能是預繳），並把轉出後五碼記在租客資料裡，之後同一個帳戶的轉帳會自動對上；也可以輸入其他房號或標記「不是租客」", head: "認不出的轉帳點選房號", before: "changelog/2026-11-30-xfer-unmatched-before.svg", after: "changelog/2026-11-30-xfer-unmatched-after.svg", aud: ["開發者後台"] }
@@ -5358,21 +5361,46 @@ function rememberBankTail(t, tail) {
   t.editedAt = Date.now();
   return true;
 }
+function xferDupOn(t, u) {
+  // this tenant already has a payment recorded on the transfer's day for the same amount (the transfer may already be counted for them)
+  const on = u && u.on;
+  if (!t || !on) return false;
+  const days = [ymdOf(t.remitOn), ymdOf(t.paidAt)].concat(Object.values(t.prepaidOn || {}).map(v => ymdOf(v)), Object.values(t.prepaidCountOn || {}).map(v => ymdOf(v)));
+  return days.indexOf(on) >= 0;
+}
+function xferRoomTenant(no) {
+  const room = (state.rooms || []).find(r => r && String(r.no) === String(no) && !r.demo);
+  const t = room && (state.tenants || []).find(x => x && x.roomId === room.id && !x.former && !x.incoming && !x.demo && !x.prospect && !x.applyPending);
+  return { room, t };
+}
+// What the admin should know before binding a transfer to a room: the tenant's name and anything that looks off.
+function xferBindInfo(u, no) {
+  const { room, t } = xferRoomTenant(no);
+  const info = { no: String(no), name: t ? (t.name || "") : "", warns: [], paid: false, early: false, dup: false };
+  if (!t) return info;
+  const today = typeof todayYmd === "function" ? todayYmd() : "";
+  info.paid = !!paidThisMonth(t);
+  info.early = info.paid ? !!earlyPayNextYm(t, room, today, true) : false;
+  info.dup = xferDupOn(t, u);
+  if (info.paid) info.warns.push(info.early ? "這間本月已繳，這筆會記成下個月的預繳。" : "這間本月已繳過了。");
+  if (info.dup) info.warns.push("這間已經有 " + u.on + " 的付款紀錄，這筆可能已經記過了。");
+  const have = String(t.bankLast5 || "").split(/[^0-9]+/).filter(v => /^\d{5}$/.test(v));
+  if (u && u.fromTail && have.length && have.indexOf(String(u.fromTail)) < 0) info.warns.push("轉出末碼 " + u.fromTail + " 和這間已記的帳號（" + have.join("、") + "）不同。");
+  return info;
+}
 function xferCandidates(u) {
   const out = [];
-  const today = typeof todayYmd === "function" ? todayYmd() : "";
   (state.rooms || []).forEach(room => {
     if (!room || room.demo || room.kind === "factory" || room.kind === "store" || !/^\d{4}$/.test(String(room.no))) return;
-    const t = (state.tenants || []).find(x => x && x.roomId === room.id && !x.former && !x.incoming && !x.demo && !x.prospect && !x.applyPending);
+    const { t } = xferRoomTenant(room.no);
     if (!t) return;
     const rent = Number(studioContractRent(t, room)) || 0;
     if (!rent || rent !== u.amount) return;
     if (lineBindForRoom(room.no)) return;
-    const early = paidThisMonth(t) ? !!earlyPayNextYm(t, room, today, true) : false;
-    if (paidThisMonth(t) && !early) return;
-    out.push({ no: String(room.no), name: t.name || "", early, unpaid: !paidThisMonth(t) });
+    const info = xferBindInfo(u, room.no);
+    out.push({ no: String(room.no), name: info.name, early: info.early, paid: info.paid, dup: info.dup, unpaid: !info.paid });
   });
-  return out.sort((a, b) => (b.unpaid - a.unpaid) || a.no.localeCompare(b.no)).slice(0, 5);
+  return out.sort((a, b) => (b.dup - a.dup) || (b.unpaid - a.unpaid) || a.no.localeCompare(b.no)).slice(0, 8);
 }
 function lineUnmatchedHtml() {
   if (!ui || ui.role !== "admin" || pushLookOnly()) return "";
@@ -5381,7 +5409,7 @@ function lineUnmatchedHtml() {
   const rows = list.map(u => {
     const hhmm = u.at ? new Date(u.at + 8 * 3600 * 1000).toISOString().slice(11, 16) : "";
     const cands = xferCandidates(u);
-    const btns = cands.map(c => `<button type="button" class="ghost" data-xfer-bind="${escapeHtml(u.ref)}" data-xfer-room="${escapeHtml(c.no)}" style="margin:4px 6px 0 0">${escapeHtml(c.no)} ${escapeHtml(c.name)}${c.early ? "（預繳）" : ""}</button>`).join("");
+    const btns = cands.map(c => `<button type="button" class="ghost" data-xfer-bind="${escapeHtml(u.ref)}" data-xfer-room="${escapeHtml(c.no)}" style="margin:4px 6px 0 0">${escapeHtml(c.no)} ${escapeHtml(c.name)}${c.dup ? "（已有同日紀錄）" : c.early ? "（本月已繳→預繳）" : c.paid ? "（本月已繳）" : ""}</button>`).join("");
     return `<div class="xfer-unmatched" style="padding:8px 0;border-top:1px solid var(--line,#0001)">
       <div><b>${Number(u.amount).toLocaleString("zh-TW")} 元</b>　${escapeHtml(u.on)} ${escapeHtml(hhmm)}${u.fromTail ? "　轉出末碼 " + escapeHtml(u.fromTail) : ""}${u.toOk === false ? "　<span class=\"badge\">轉入不是公司帳戶</span>" : ""}</div>
       <div>${btns}<button type="button" class="ghost" data-xfer-other="${escapeHtml(u.ref)}" style="margin:4px 6px 0 0">其他房號…</button><button type="button" class="ghost" data-xfer-dismiss="${escapeHtml(u.ref)}" style="margin:4px 0 0 0">不是租客</button></div>
@@ -5416,6 +5444,9 @@ async function bindUnmatchedXfer(ref, no) {
   const u = lineUnmatchedList().find(x => x.ref === ref);
   if (!u || !no) return false;
   if (ui.xferBusy) return false;
+  const info = xferBindInfo(u, no);
+  if (!info.name) { toast("這間目前沒有租客"); return false; }
+  if (!window.confirm("確定綁到 " + no + " " + info.name + "？" + (info.warns.length ? "\n\n" + info.warns.join("\n") : ""))) return false;
   ui.xferBusy = true;
   try {
     const out = await postLineBindAction({ action: "bindXfer", ref, room: String(no) });
@@ -15268,8 +15299,9 @@ function persistAvatars(data) {
     if (!t || !t.id) return;
     if (t.former || t.demo || t.loginRevoked) return;
     const src = t.avatar && String(t.avatar).length > 40 ? t.avatar : "";
-    if (src) live[t.id] = { src, ts: Number(t.avatarAt || t.editedAt) || Date.now() };
-    else if (map[t.id] && map[t.id].src) live[t.id] = map[t.id];
+    // 2617: a LINE profile picture belongs to the bound LINE user, never to this device's cache (it would come back after the admin fixed a wrong bind)
+    if (src && t.avatarFrom !== "line") live[t.id] = { src, ts: Number(t.avatarAt || t.editedAt) || Date.now(), from: "upload" };
+    else if (!src && map[t.id] && map[t.id].src && map[t.id].from === "upload" && !(Number(t.avatarClearedAt) > Number(map[t.id].ts || 0))) live[t.id] = map[t.id];
   });
   try { localStorage.setItem(AVATAR_KEY, JSON.stringify(live)); } catch {}
 }
@@ -15284,7 +15316,8 @@ function applyAvatars(data) {
       return;
     }
     const hit = map[t.id];
-    if (!(t.avatar && String(t.avatar).length > 40) && hit && hit.src) {
+    // only a picture the admin uploaded on this device is restored; entries without a source (older versions) may be LINE pictures
+    if (!(t.avatar && String(t.avatar).length > 40) && hit && hit.src && hit.from === "upload" && !(Number(t.avatarClearedAt) > Number(hit.ts || 0))) {
       t.avatar = hit.src;
       t.avatarAt = Number(hit.ts) || t.avatarAt || 0;
     }
@@ -15303,6 +15336,9 @@ function clearTenantAvatar(t) {
   t.avatar = "";
   t.avatarFrom = "";
   t.avatarAt = 0;
+  t.avatarClearedAt = Date.now();
+  t.edited = true;
+  t.editedAt = t.avatarClearedAt;
   try {
     const map = loadAvatarMap();
     if (map[t.id]) {
@@ -15801,8 +15837,15 @@ function pickNewerEntity(a, b, keys) {
     if (a.former || b.former) {
       if (out.former) { out.avatar = ""; out.avatarAt = 0; }
     } else if (aAv || bAv) {
-      if (aAv && bAv) { out.avatar = aTs >= bTs ? aAv : bAv; out.avatarAt = Math.max(aTs, bTs); }
-      else { out.avatar = aAv || bAv; out.avatarAt = aAv ? aTs : bTs; }
+      const clr = Math.max(Number(a && a.avatarClearedAt) || 0, Number(b && b.avatarClearedAt) || 0);
+      out.avatarClearedAt = clr || out.avatarClearedAt;
+      if (aAv && bAv) { const w = aTs >= bTs ? a : b; out.avatar = w.avatar; out.avatarFrom = w.avatarFrom || out.avatarFrom; out.avatarAt = Math.max(aTs, bTs); }
+      else {
+        const w = aAv ? a : b, wTs = aAv ? aTs : bTs;
+        // 2617: the admin cleared this picture on one side after the LINE picture was set: a stale copy must not bring it back
+        if (w.avatarFrom === "line" && clr > wTs) { out.avatar = ""; out.avatarFrom = ""; out.avatarAt = 0; }
+        else { out.avatar = w.avatar; out.avatarFrom = w.avatarFrom || out.avatarFrom; out.avatarAt = wTs; }
+      }
     }
   }
   if (keys && keys.indexOf("leases") >= 0) {
