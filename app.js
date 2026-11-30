@@ -45,8 +45,8 @@ const ACCOUNT_BANKS = { "統潔": ["聯邦", "農會", "兆豐"], "信潔": ["�
 const BANK_PLACES = ["聯邦", "兆豐", "農會", "超商"];
 const PERSONAL_PEOPLE = ["趙文榮", "趙洪漳", "趙浩鈞", "趙文彬", "趙苡真", "趙海成、趙正賢", "趙貴美", "江秀霞", "黃思敏", "趙淑芬", "許喻涵"];
 const PERSONAL_ACCOUNTS = PERSONAL_PEOPLE.map(p => "個人戶·" + p);
-const APP_STAMP = "2026-11-30-18-17";
-const APP_EDIT_COUNT = 2615;
+const APP_STAMP = "2026-12-01-00-05";
+const APP_EDIT_COUNT = 2616;
 const APP_VERSION = APP_STAMP + "-" + String(APP_EDIT_COUNT);
 const FILE_VER = (function () {
   try {
@@ -633,6 +633,11 @@ const STUDIO_FEE_VER = "20260831-2120";
 // ---------------------------------------------------------------------------
 const CHANGELOG = [
   { ver: APP_VERSION, items: [
+    { text: "官方 LINE 的預繳判斷放寬：只要系統已經知道某房客本月租金繳過（不管是 App、LINE 截圖或銀行文字），同一個月內他再用官方 LINE 轉一筆剛好等於下個月租金的錢，不論是幾號，都當成下個月的預繳房租，回覆「這筆會記為下個月的預繳房租」；繳費日記實際轉帳日，發票日自動開成下個月 1 號（例：11/30 轉的 12 月租金，繳費日 11/30、發票 12/1）。同一筆轉帳（截圖和銀行文字）只算一次、只回覆一次；金額對不上的照舊交給管理員。另外，過去「28 號以後匯款就自動算下個月已繳」的舊規則拿掉，改成只認明確的預繳紀錄", head: "第二筆轉帳算預繳", before: "changelog/2026-11-30-early-any-day-before.svg", after: "changelog/2026-11-30-early-any-day-after.svg", aud: ["開發者後台"] },
+    { text: "一間房登記兩位以上租客（例如「甲、乙」）時，現在其中任何一人傳「房號 姓名」都能綁定成功，不用打整串名字（以前會一直回「房號和姓名還沒對上」）；官方 LINE 對同一件「待確認」事項只通知管理員一次，通知有固定標籤、再出現時不會再響，事項處理完（綁定成功或在首頁指定房號）後電腦上的通知會自動關掉。另外，銀行截圖上印的轉帳時間會被讀出來，跨過午夜才傳也會算在轉帳當天", head: "多人租客與通知只一次", before: "changelog/2026-12-01-bind-notice-before.svg", after: "changelog/2026-12-01-bind-notice-after.svg", aud: ["開發者後台"] },
+    { text: "官方 LINE 認不出是哪一間的轉帳，現在只回「已收到轉帳資料，謝謝您」，不再要求補「房號 姓名」；管理員後台首頁會出現「LINE 轉帳待指定房號」卡片，列出金額、日期、轉出後五碼和金額相符的房間，點一下房號就綁定這個 LINE、記下這筆轉帳（可能是預繳），並把轉出後五碼記在租客資料裡，之後同一個帳戶的轉帳會自動對上；也可以輸入其他房號或標記「不是租客」", head: "認不出的轉帳點選房號", before: "changelog/2026-11-30-xfer-unmatched-before.svg", after: "changelog/2026-11-30-xfer-unmatched-after.svg", aud: ["開發者後台"] }
+  ] },
+  { ver: "2026-11-30-18-17-2615", items: [
     { text: "極黑主題下，資產頁「資產平面圖」的地圖底色原本太亮，現在調暗成柔和的灰色；馬路、路名和已繳（綠）、未繳（紅）、空置（灰）的建物顏色仍然清楚，點建物、放大縮小、拖移和直式／橫式都照常。其他主題完全不變", head: "極黑平面圖不刺眼", before: "changelog/2026-11-30-void-map-before.svg", after: "changelog/2026-11-30-void-map-after.svg", aud: ["開發者後台"] }
   ] },
   { ver: "2026-11-29-10-53-2614", items: [
@@ -3710,6 +3715,9 @@ function notesAutoHead(text) {
     "極黑主題下，按住或點租客圖卡時不再閃白色，改成稍微亮一點的深灰，其他可點的卡片和按鈕也檢查過。其他主題完全不變": "極黑按壓不閃白",
     "極黑主題下，所有輸入框、下拉選單（租客詳情的現任、租金、押金、匯款銀行、實際匯款日、本月收款日、登入密碼等，其他頁面也一樣）平常不再有灰色外框，點下去要編輯時才出現灰色外框，大小和位置都不變。其他主題完全不變": "極黑輸入框無外框",
     "極黑主題下，下方選單列（總覽、資產、租客、行程）目前所在分頁的圓形底色調亮，和選單列的深灰明顯分得出來，圖示和文字仍是白色。其他主題完全不變": "極黑選單底色變亮",
+    "官方 LINE 的預繳判斷放寬：只要系統已經知道某房客本月租金繳過（不管是 App、LINE 截圖或銀行文字），同一個月內他再用官方 LINE 轉一筆剛好等於下個月租金的錢，不論是幾號，都當成下個月的預繳房租，回覆「這筆會記為下個月的預繳房租」；繳費日記實際轉帳日，發票日自動開成下個月 1 號（例：11/30 轉的 12 月租金，繳費日 11/30、發票 12/1）。同一筆轉帳（截圖和銀行文字）只算一次、只回覆一次；金額對不上的照舊交給管理員。另外，過去「28 號以後匯款就自動算下個月已繳」的舊規則拿掉，改成只認明確的預繳紀錄": "第二筆轉帳算預繳",
+    "一間房登記兩位以上租客（例如「甲、乙」）時，現在其中任何一人傳「房號 姓名」都能綁定成功，不用打整串名字（以前會一直回「房號和姓名還沒對上」）；官方 LINE 對同一件「待確認」事項只通知管理員一次，通知有固定標籤、再出現時不會再響，事項處理完（綁定成功或在首頁指定房號）後電腦上的通知會自動關掉。另外，銀行截圖上印的轉帳時間會被讀出來，跨過午夜才傳也會算在轉帳當天": "多人租客與通知只一次",
+    "官方 LINE 認不出是哪一間的轉帳，現在只回「已收到轉帳資料，謝謝您」，不再要求補「房號 姓名」；管理員後台首頁會出現「LINE 轉帳待指定房號」卡片，列出金額、日期、轉出後五碼和金額相符的房間，點一下房號就綁定這個 LINE、記下這筆轉帳（可能是預繳），並把轉出後五碼記在租客資料裡，之後同一個帳戶的轉帳會自動對上；也可以輸入其他房號或標記「不是租客」": "認不出的轉帳點選房號",
     "極黑主題下，資產頁「資產平面圖」的地圖底色原本太亮，現在調暗成柔和的灰色；馬路、路名和已繳（綠）、未繳（紅）、空置（灰）的建物顏色仍然清楚，點建物、放大縮小、拖移和直式／橫式都照常。其他主題完全不變": "極黑平面圖不刺眼",
     "生日當天，後台標題下方的生日圖案（蛋糕、蠟燭、禮物和 HAPPY BIRTHDAY 英文）原本被標題蓋住、蠟燭上端還被切掉，現在改放在標題正下方，整張圖完整顯示，手寫的 Birthday 字樣放在它右邊，不會再壓到標題或登出鈕；手機寬度 360 到 430 都檢查過，淺色和極黑主題都適用，極黑下的手寫字也改成白色看得清楚": "生日圖案完整顯示",
     "點生日圖案或畫面噴出的彩帶改得更順：只用一張畫布一次畫完，同時最多 72 片（手機），連點會自動間隔、不會越疊越多，播完自動收掉，切到別的分頁或設定「減少動態效果」時不播放": "彩帶更順不卡",
@@ -5297,8 +5305,13 @@ function publicLineBinds(data) {
     const p = data.payProofs[no];
     if (!p || typeof p !== "object") return;
     payProofs[no] = { ym: p.ym || "", hasText: !!p.hasText, hasImage: !!p.hasImage, at: Number(p.at) || 0 };
+    // 2616: the early-payment flag, the real transfer date and the amount must survive this copy (they decide the prepaid month and its pay date)
+    if (p.early) payProofs[no].early = true;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(String(p.xferOn || ""))) payProofs[no].xferOn = String(p.xferOn);
+    if (Number(p.amount) > 0) payProofs[no].amount = Number(p.amount);
   });
-  return { byRoom, payProofs, payRooms, workerVer: (data && data.workerVer) || "" };
+  const unmatched = data && Array.isArray(data.unmatched) ? data.unmatched.filter(u => u && u.ref).map(u => ({ ref: String(u.ref), at: Number(u.at) || 0, amount: Number(u.amount) || 0, fromTail: String(u.fromTail || ""), toTail: String(u.toTail || ""), toOk: u.toOk !== false, on: String(u.on || "") })) : null;
+  return { byRoom, payProofs, payRooms, unmatched, workerVer: (data && data.workerVer) || "" };
 }
 async function refreshLineBinds() {
   const merge = (a, b) => {
@@ -5307,6 +5320,7 @@ async function refreshLineBinds() {
       byRoom: Object.assign({}, a.byRoom, b.byRoom),
       payProofs: Object.assign({}, a.payProofs, b.payProofs),
       payRooms: Object.assign({}, a.payRooms, b.payRooms),
+      unmatched: b.unmatched || a.unmatched || null,
       workerVer: b.workerVer || a.workerVer || ""
     };
   };
@@ -5328,6 +5342,119 @@ async function refreshLineBinds() {
   if (state && state.lineBinds) ui.lineBinds = merge(ui.lineBinds, state.lineBinds);
   try { pullLineFaces(); } catch {}
 }
+// 2616: transfers the official LINE could not match to a room. The tenant only got 「已收到轉帳資料，謝謝您」; the admin picks the room here with one tap,
+// which binds that LINE user, counts the transfer, and remembers the sender's account tail on the tenant so the next transfer matches by itself.
+function lineUnmatchedList() {
+  const l = ui && ui.lineBinds && ui.lineBinds.unmatched;
+  return Array.isArray(l) ? l : [];
+}
+function rememberBankTail(t, tail) {
+  tail = String(tail || "").trim();
+  if (!t || !/^\d{5}$/.test(tail)) return false;
+  const have = String(t.bankLast5 || "").split(/[^0-9]+/).filter(v => /^\d{5}$/.test(v));
+  if (have.includes(tail)) return false;
+  t.bankLast5 = have.concat(tail).join(" ");
+  t.edited = true;
+  t.editedAt = Date.now();
+  return true;
+}
+function xferCandidates(u) {
+  const out = [];
+  const today = typeof todayYmd === "function" ? todayYmd() : "";
+  (state.rooms || []).forEach(room => {
+    if (!room || room.demo || room.kind === "factory" || room.kind === "store" || !/^\d{4}$/.test(String(room.no))) return;
+    const t = (state.tenants || []).find(x => x && x.roomId === room.id && !x.former && !x.incoming && !x.demo && !x.prospect && !x.applyPending);
+    if (!t) return;
+    const rent = Number(studioContractRent(t, room)) || 0;
+    if (!rent || rent !== u.amount) return;
+    if (lineBindForRoom(room.no)) return;
+    const early = paidThisMonth(t) ? !!earlyPayNextYm(t, room, today, true) : false;
+    if (paidThisMonth(t) && !early) return;
+    out.push({ no: String(room.no), name: t.name || "", early, unpaid: !paidThisMonth(t) });
+  });
+  return out.sort((a, b) => (b.unpaid - a.unpaid) || a.no.localeCompare(b.no)).slice(0, 5);
+}
+function lineUnmatchedHtml() {
+  if (!ui || ui.role !== "admin" || pushLookOnly()) return "";
+  const list = lineUnmatchedList();
+  if (!list.length) return "";
+  const rows = list.map(u => {
+    const hhmm = u.at ? new Date(u.at + 8 * 3600 * 1000).toISOString().slice(11, 16) : "";
+    const cands = xferCandidates(u);
+    const btns = cands.map(c => `<button type="button" class="ghost" data-xfer-bind="${escapeHtml(u.ref)}" data-xfer-room="${escapeHtml(c.no)}" style="margin:4px 6px 0 0">${escapeHtml(c.no)} ${escapeHtml(c.name)}${c.early ? "（預繳）" : ""}</button>`).join("");
+    return `<div class="xfer-unmatched" style="padding:8px 0;border-top:1px solid var(--line,#0001)">
+      <div><b>${Number(u.amount).toLocaleString("zh-TW")} 元</b>　${escapeHtml(u.on)} ${escapeHtml(hhmm)}${u.fromTail ? "　轉出末碼 " + escapeHtml(u.fromTail) : ""}${u.toOk === false ? "　<span class=\"badge\">轉入不是公司帳戶</span>" : ""}</div>
+      <div>${btns}<button type="button" class="ghost" data-xfer-other="${escapeHtml(u.ref)}" style="margin:4px 6px 0 0">其他房號…</button><button type="button" class="ghost" data-xfer-dismiss="${escapeHtml(u.ref)}" style="margin:4px 0 0 0">不是租客</button></div>
+    </div>`;
+  }).join("");
+  return `<div class="card card-body" id="xfer-unmatched-card" style="margin:0 0 12px"><h2 class="dash-h" style="margin:0 0 4px">LINE 轉帳待指定房號</h2><div class="muted" style="font-size:13px">這些轉帳官方 LINE 認不出是哪一間，對方只收到「已收到轉帳資料，謝謝您」。點房號就會綁定這個 LINE 並記下這筆。</div>${rows}</div>`;
+}
+// Banners for a pending LINE item (tag line-bind-<room> / line-xfer-<ref>) go away by themselves once the item is resolved.
+async function closeResolvedLineNotes() {
+  try {
+    if (!("Notification" in window) || Notification.permission !== "granted" || !navigator.serviceWorker) return 0;
+    const reg = await navigator.serviceWorker.getRegistration();
+    if (!reg || !reg.getNotifications) return 0;
+    const open = new Set(lineUnmatchedList().map(u => u.ref));
+    const known = !!(ui.lineBinds && Array.isArray(ui.lineBinds.unmatched));
+    let n = 0;
+    (await reg.getNotifications()).forEach(x => {
+      const tag = String((x && x.tag) || "");
+      let m = tag.match(/^line-bind-(\d{4})$/);
+      if (m && lineBindForRoom(m[1])) { x.close(); n += 1; return; }
+      m = tag.match(/^line-xfer-([0-9a-f]{16})$/);
+      if (m && known && !open.has(m[1])) { x.close(); n += 1; }
+    });
+    return n;
+  } catch { return 0; }
+}
+async function postLineBindAction(body) {
+  const res = await fetch(location.origin + "/line-binds", { method: "POST", cache: "no-store", headers: { "Content-Type": "application/json", "X-Tongjie-Key": SYNC_KEY }, body: JSON.stringify(body) });
+  try { return await res.json(); } catch { return { ok: false, error: "net" }; }
+}
+async function bindUnmatchedXfer(ref, no) {
+  const u = lineUnmatchedList().find(x => x.ref === ref);
+  if (!u || !no) return false;
+  if (ui.xferBusy) return false;
+  ui.xferBusy = true;
+  try {
+    const out = await postLineBindAction({ action: "bindXfer", ref, room: String(no) });
+    if (!out || !out.ok) {
+      toast(out && out.error === "owned" ? "這間已綁定別的 LINE，請先解除綁定" : out && out.error === "gone" ? "這筆已處理過了" : out && out.error === "tenant" ? "這間目前沒有租客" : "綁定失敗，請再試一次");
+      await refreshLineBinds();
+      return false;
+    }
+    const room = (state.rooms || []).find(r => r && String(r.no) === String(no));
+    const t = room && (state.tenants || []).find(x => x && x.roomId === room.id && !x.former && !x.incoming && !x.demo);
+    if (t && rememberBankTail(t, out.fromTail)) {
+      save();
+      clearTimeout(saveTimer);
+      try { pushCloud(); } catch {}
+    }
+    if (ui.lineBinds && Array.isArray(ui.lineBinds.unmatched)) ui.lineBinds.unmatched = ui.lineBinds.unmatched.filter(x => x.ref !== ref);
+    try { await refreshLineBinds(); } catch {}
+    try { applySeenPayProofs(); } catch {}
+    toast("已綁定 " + no + " 並記下這筆轉帳" + (out.early ? "（預繳）" : ""));
+    return true;
+  } finally { ui.xferBusy = false; }
+}
+async function dismissUnmatchedXfer(ref) {
+  const out = await postLineBindAction({ action: "dismissXfer", ref });
+  if (ui.lineBinds && Array.isArray(ui.lineBinds.unmatched)) ui.lineBinds.unmatched = ui.lineBinds.unmatched.filter(x => x.ref !== ref);
+  try { await refreshLineBinds(); } catch {}
+  toast(out && out.ok ? "已移除這筆" : "這筆已處理過了");
+}
+document.addEventListener("click", e => {
+  const el = e.target && e.target.closest && e.target.closest("[data-xfer-bind],[data-xfer-other],[data-xfer-dismiss]");
+  if (!el) return;
+  e.preventDefault();
+  e.stopPropagation();
+  if (el.dataset.xferBind) bindUnmatchedXfer(el.dataset.xferBind, el.dataset.xferRoom);
+  else if (el.dataset.xferOther) {
+    const no = String(window.prompt("這筆轉帳是哪一間？請輸入房號（4 碼）", "") || "").trim();
+    if (/^\d{4}$/.test(no)) bindUnmatchedXfer(el.dataset.xferOther, no);
+  } else if (el.dataset.xferDismiss) dismissUnmatchedXfer(el.dataset.xferDismiss);
+}, true);
 function applyLineFaces(faces) {
   let changed = false;
   Object.keys(faces || {}).forEach(no => {
@@ -7746,7 +7873,7 @@ const TENANT_INFO = {
   "7042": { name: "周佳瑩", phone: "0968-634-876", leaseStart: "2026-07-01", leaseEnd: "2027-06-30", deposit: 14000, payBank: "兆豐", note: "新客。每月1日繳租，匯兆豐。1押1租。115/9 先繳 10,000，餘 4,000 併入 115/10。發票本月先開 14,000、先不交付，10月連同10月發票一併給。" },
   "7051": { rent: 7000, deposit: 14000, note: "空房。月租 NT$ 7,000。不可申請租屋補助。楊旻憲已換至 7032。" },
   "7221": { name: "鍾敏甄", phone: "0901-007-118", idNo: "F230987938", address: "新北市蘆洲區仁復里4鄰三民路77號7樓", emergencyName: "王雅鈴", emergencyPhone: "0913-170-899", leaseStart: "2026-11-20", leaseEnd: "2027-11-30", deposit: 14000, rent: 7000, payBank: "兆豐", waterYear: 1800, residents: 1, hasAgent: true, note: "仲介代印合約，115/11/14 現場簽約，租客未登入 App。起租 115/11/20。不足月 11/20–11/30 日拆 2,563。一年約 115/12/1–116/11/30，月租 7,000，押金 14,000。轉帳兆豐。水費年 1,800。身分證 F230987938。女。民國93年7月17日生。出生地臺灣省臺北縣。父鍾明利、母王雅鈴。戶籍新北市蘆洲區仁復里4鄰三民路77號7樓。105年8月8日新北市初發。緊急聯絡人王雅鈴 0913-170-899。" },
-  "7222": { name: "林呈澔、廖晉億", phone: "0911-800-717／0983-656-181", leaseStart: "2025-12-01", leaseEnd: "2026-11-30", deposit: 14000, payBank: "農會", note: "2押1租 21,000；水費年 3,600（2人）；電儲值 1,000；仲介 7,000" },
+  "7222": { name: "廖晉億", phone: "0911-800-717／0983-656-181", leaseStart: "2025-12-01", leaseEnd: "2026-11-30", deposit: 14000, payBank: "農會", note: "2押1租 21,000；水費年 3,600（2人）；電儲值 1,000；仲介 7,000" },
   "7223": { name: "許芸慈", phone: "0983-874-467", leaseStart: "2026-07-01", leaseEnd: "2027-06-30", deposit: 20000, payBank: "兆豐", note: "新客。每月1日繳租，匯兆豐。" },
   "7231": { name: "林安安", leaseStart: "2026-09-13", leaseEnd: "2027-09-30", deposit: 18000, rent: 9000, payBank: "兆豐", hasAgent: true, agentFee: 9000, payCash: 30000, payMega: 5200, note: "仲介。115/9/8 房間現場簽約。2押1租 27,000＋不足月 9/13–9/30 5,400＋水費年 1,800＋電儲值 1,000＝35,200（現金 30,000＋兆豐 5,200）。仲介費 9,000 現金含稅。仲介代印合約蓋章，租客未登入 App。" },
   "7232": { name: "林紜亦", phone: "0981-248-775", leaseStart: "2025-11-01", leaseEnd: "2026-10-31", deposit: 28000, payBank: "農會", note: "無仲介；2押1租 42,000；水費年 1,800；電儲值 1,000" },
@@ -21788,9 +21915,8 @@ function remitCoversPayYm(t, ym) {
   const on = ymdOf(t && t.remitOn);
   if (!on) return false;
   const y = String(ym || payYmNow()).slice(0, 7);
-  if (on.slice(0, 7) === y) return true;
-  const prev = prevYmOf(y);
-  return !!(prev && on.slice(0, 7) === prev && Number(on.slice(8, 10)) >= 28);
+  // 2616: a remit in the previous month no longer silently covers this month; early payments are recorded explicitly in prepaidYm/prepaidOn
+  return on.slice(0, 7) === y;
 }
 function markPaidFromRemit(data, t, onRaw) {
   if (!data || !t) return;
@@ -23947,8 +24073,11 @@ function invoiceYmdFromRemit(remitYmd, billYm, invoiceOn) {
 }
 function invoicePrintYmd(t, r) {
   const paid = paidThisMonth(t);
-  const remit = paid ? (ymdOf(t && t.remitOn) || ymdOf(t && t.paidAt) || "") : "";
-  const billYm = (paid && t && t.paidYm) || payYmNow();
+  // 2616: a month that was paid in advance is invoiced on the 1st of that month (the transfer date is kept as the pay date only)
+  const nowYm = payYmNow();
+  const prepaidNow = !!(t && (t.prepaidYm || []).some(y => String(y).slice(0, 7) === nowYm));
+  const remit = paid ? (prepaidNow ? (ymdOf(t.prepaidOn && t.prepaidOn[nowYm]) || ymdOf(t.remitOn) || "") : (ymdOf(t && t.remitOn) || ymdOf(t && t.paidAt) || "")) : "";
+  const billYm = prepaidNow ? nowYm : ((paid && t && t.paidYm) || nowYm);
   const raw = invoiceYmdFromRemit(remit, billYm, t && t.invoiceOn) || (String(billYm || payYmNow()).slice(0, 7) + "-01");
   const start = ymdOf(t && t.leaseStart) || (typeof tenantOccupancyStart === "function" ? tenantOccupancyStart(t, r) : "") || "";
   if (start && raw && start > raw) return start;
@@ -24042,9 +24171,7 @@ function rentPayDateFor(t, r, ym) {
   const remit = ymdOf(t && t.remitOn);
   const covers = d => {
     if (!d) return false;
-    if (d.slice(0, 7) === ym) return true;
-    const prev = prevYmOf(ym);
-    return !!(prev && d.slice(0, 7) === prev && Number(d.slice(8, 10)) >= 28);
+    return d.slice(0, 7) === ym;
   };
   if (String(t && t.paidYm || "").slice(0, 7) === ym && covers(paidAt)) return paidAt;
   if (covers(remit)) return remit;
@@ -35473,7 +35600,18 @@ function startAdminPayWatch() {
   if (startAdminPayWatch.timer) return;
   startAdminPayWatch.timer = setInterval(() => {
     if (!ui || ui.role !== "admin" || document.visibilityState === "hidden") return;
-    refreshLineBinds().then(() => { try { applySeenPayProofs(); } catch {} }).catch(() => {});
+    refreshLineBinds().then(() => {
+      try { applySeenPayProofs(); } catch {}
+      try { closeResolvedLineNotes(); } catch {}
+      try {
+        const sig = lineUnmatchedList().map(u => u.ref).join(",");
+        if (sig !== ui.xferSig) {
+          const had = ui.xferSig !== undefined;
+          ui.xferSig = sig;
+          if (had && (ui.page === "dash" || ui.page === "home" || !ui.page)) { ui.keepScroll = true; render(); }
+        }
+      } catch {}
+    }).catch(() => {});
   }, 3000);
 }
 function payToldKey(no) { return "tj-pay-told-" + payYmNow() + "-" + String(no || ""); }
@@ -35490,14 +35628,15 @@ function rememberPayTold(t, no) {
   }
   try { localStorage.setItem(payToldKey(no), "1"); } catch {}
 }
-// APP-32: rent paid at month-end (day >= EARLY_PAY_DAY) by a tenant whose current month is already paid is next month's rent paid early (預繳).
+// APP-32 / 2616: rent paid by a tenant whose current month is already paid is next month's rent paid early (預繳).
+// A LINE transfer counts on ANY day of the month (anyDay); the admin 「記下預繳」 button is still only offered from EARLY_PAY_DAY.
 // Generic for studio and factory tenants and any due day; never touches this month's paid/remit fields.
 const EARLY_PAY_DAY = 28;
-function earlyPayNextYm(t, room, onYmd) {
+function earlyPayNextYm(t, room, onYmd, anyDay) {
   if (!t || t.former || t.incoming || t.demo || isDemoTenant(t) || !room || room.demo || room.status === "office") return "";
   const on = ymdOf(onYmd) || todayYmd();
   const ym = payYmNow();
-  if (on.slice(0, 7) !== ym || Number(on.slice(8, 10)) < EARLY_PAY_DAY) return "";
+  if (on.slice(0, 7) !== ym || (!anyDay && Number(on.slice(8, 10)) < EARLY_PAY_DAY)) return "";
   if (!paidThisMonth(t)) return "";
   const next = nextYmOf(ym);
   if (!next) return "";
@@ -35506,9 +35645,12 @@ function earlyPayNextYm(t, room, onYmd) {
   if (end && end.slice(0, 7) < next) return "";
   return next;
 }
-function notePrepaidNext(data, t, room, onYmd, via) {
-  const next = earlyPayNextYm(t, room, onYmd);
+function notePrepaidNext(data, t, room, onYmd, via, anyDay) {
+  const next = earlyPayNextYm(t, room, onYmd, anyDay);
   if (!next) return "";
+  return notePrepaidYm(data, t, next, onYmd);
+}
+function notePrepaidYm(data, t, next, onYmd) {
   const on = ymdOf(onYmd) || todayYmd();
   const group = (typeof factoryGroupTenants === "function" ? factoryGroupTenants(t, data) : null) || [t];
   (group.length ? group : [t]).forEach(x => {
@@ -35529,8 +35671,21 @@ function applyEarlyPayProof(no, p) {
   const t = (state.tenants || []).find(x => x && x.roomId === room.id && !x.former && !x.incoming && !x.demo);
   if (!t) return 0;
   const at = Number(p && p.at) || Date.now();
-  const on = new Date(at + 8 * 3600 * 1000).toISOString().slice(0, 10);
-  const next = notePrepaidNext(state, t, room, on, "line");
+  // paid date = the actual transfer date (xferOn from the LINE function), never the day the App happened to open
+  const on = ymdOf(p && p.xferOn) || new Date(at + 8 * 3600 * 1000).toISOString().slice(0, 10);
+  const cur = payYmNow();
+  let next = "";
+  if (p && p.early && String(p.ym) === cur && on.slice(0, 7) < cur) {
+    // the month already started (App opened after midnight): the proof's month is now the current month
+    const done = (t.prepaidYm || []).some(y => String(y).slice(0, 7) === cur);
+    const end = ymdOf(t.leaseEnd);
+    if (!done && !(end && end.slice(0, 7) < cur)) {
+      next = notePrepaidYm(state, t, cur, on);
+      // the month roll-over already ran without knowing about this prepay: leave the tenant in the same state applyMonthlyUnpaid gives a prepaid tenant
+      t.paid = true; t.paidYm = cur; t.paidTouched = true;
+      try { mirrorPaidFromTenant(state, t); } catch {}
+    }
+  } else next = notePrepaidNext(state, t, room, on, "line", true);
   if (!next) return 0;
   pushPhoneNotify("預繳回報", `${no} ${t.name || ""} 已預繳 ${Number(next.slice(5, 7))} 月租金（官方 LINE）`, "admin");
   return 1;
@@ -35544,6 +35699,7 @@ function applySeenPayProofs() {
   Object.keys(proofs).forEach(no => {
     const p = proofs[no];
     if (p && nextYm && String(p.ym) === nextYm && p.hasText && p.hasImage) { n += applyEarlyPayProof(no, p); return; }
+    if (p && p.early && String(p.ym) === ym && p.xferOn && String(p.xferOn).slice(0, 7) < ym && p.hasText && p.hasImage) { n += applyEarlyPayProof(no, p); return; }
     if (!p || String(p.ym) !== ym || !p.hasText || !p.hasImage) return;
     const room = (state.rooms || []).find(r => r && String(r.no) === String(no));
     if (!room || room.demo || room.kind === "factory") return;
@@ -41612,7 +41768,7 @@ function bindDashViewBody() {
 }
 function adminDash() {
   const books = ui.dashView === "report";
-  return `<div class="dash">${dashSwitchHtml()}<div id="dash-view-body">${dashOverviewHtml(books ? "books" : "glance")}</div></div>`;
+  return `<div class="dash">${dashSwitchHtml()}${lineUnmatchedHtml()}<div id="dash-view-body">${dashOverviewHtml(books ? "books" : "glance")}</div></div>`;
 }
 function netAssetSeries() {
   const FROM = "2026-07-01";
