@@ -45,8 +45,8 @@ const ACCOUNT_BANKS = { "統潔": ["聯邦", "農會", "兆豐"], "信潔": ["�
 const BANK_PLACES = ["聯邦", "兆豐", "農會", "超商"];
 const PERSONAL_PEOPLE = ["趙文榮", "趙洪漳", "趙浩鈞", "趙文彬", "趙苡真", "趙海成、趙正賢", "趙貴美", "江秀霞", "黃思敏", "趙淑芬", "許喻涵"];
 const PERSONAL_ACCOUNTS = PERSONAL_PEOPLE.map(p => "個人戶·" + p);
-const APP_STAMP = "2026-12-01-10-50";
-const APP_EDIT_COUNT = 2618;
+const APP_STAMP = "2026-12-01-11-40";
+const APP_EDIT_COUNT = 2619;
 const APP_VERSION = APP_STAMP + "-" + String(APP_EDIT_COUNT);
 const FILE_VER = (function () {
   try {
@@ -633,6 +633,9 @@ const STUDIO_FEE_VER = "20260831-2120";
 // ---------------------------------------------------------------------------
 const CHANGELOG = [
   { ver: APP_VERSION, items: [
+    { text: "管理員按「改回未繳」現在真的會改回未繳：以前只把已繳旗標關掉，但「本月的匯款日」和「本月在預繳清單裡」兩筆紀錄還在，所以卡片仍顯示已繳、也沒有任何提示。現在會一併清掉這兩筆（上一次的付款日期保留當匯款日），並跳出「已改回未繳」；清完還是已繳時會明說「沒改成功」。管理員改回未繳後，同一筆舊的 LINE 回報不會再被自動算回已繳，只有更新的回報才算。官方 LINE 後端也修正：預繳（跨月）或已作廢的轉帳回報，不再被當成「本月已繳」直接寫進租客資料、也不會再補發一則「繳費回報」通知；App 也看不到作廢的回報紀錄", head: "改回未繳要真的生效", before: "changelog/2026-12-01-unpay-before.svg", after: "changelog/2026-12-01-unpay-after.svg", aud: ["開發者後台"] }
+  ] },
+  { ver: "2026-12-01-10-50-2618", items: [
     { text: "補上 LINE 頭貼不再被當成「這位租客被改過」：以前 App（和雲端）補頭貼時會順便把這位租客的編輯時間改成現在，開著舊畫面的電腦只要補了頭貼，整筆舊資料（例如已改回未繳的繳費狀態）就變成「最新」，會把剛改好的資料蓋回去；現在補頭貼只動頭貼、頭貼來源、頭貼時間三個欄位，編輯時間不變，頭貼本身另外用頭貼時間合併，所以頭貼照樣補得上，別的資料不會再被舊視窗蓋掉。管理員自己上傳或清除頭貼仍算一次編輯。另外修正「同一筆預繳回報被重複套用」：官方 LINE 的預繳回報每個租客只會套用一次，管理員把這筆預繳拿掉以後，重開 App 不會再被自動加回來，也不會再重複跳「預繳回報」通知；雲端的回報紀錄也可以標記作廢（作廢後 App 看不到，之後有新的轉帳就會重新生效）", head: "補頭貼不蓋掉新資料、預繳回報只套用一次", before: "changelog/2026-12-01-avatar-paint-before.svg", after: "changelog/2026-12-01-avatar-paint-after.svg", aud: ["開發者後台"] }
   ] },
   { ver: "2026-12-01-02-20-2617", items: [
@@ -5310,6 +5313,7 @@ function publicLineBinds(data) {
   Object.keys((data && data.payProofs) || {}).forEach(no => {
     const p = data.payProofs[no];
     if (!p || typeof p !== "object") return;
+    if (Number(p.voidAt) > 0 && Number(p.voidAt) >= (Number(p.at) || 0)) return;
     payProofs[no] = { ym: p.ym || "", hasText: !!p.hasText, hasImage: !!p.hasImage, at: Number(p.at) || 0 };
     // 2616: the early-payment flag, the real transfer date and the amount must survive this copy (they decide the prepaid month and its pay date)
     if (p.early) payProofs[no].early = true;
@@ -11374,14 +11378,17 @@ function apply7222OctPaid(data) {
   if (t.prepaidYm.indexOf(ym) < 0) t.prepaidYm.push(ym);
   if (!t.prepaidOn || typeof t.prepaidOn !== "object") t.prepaidOn = {};
   if (t.prepaidOn[ym] !== on) t.prepaidOn[ym] = on;
-  if (t.paidYm !== ym || !t.paid) {
-    t.paid = true;
-    t.paidYm = ym;
-    t.paidTouched = true;
-    t.paidVia = t.paidVia || "nonghui";
+  // 2619: the October paid flag / pay date / remit date are written once (flag oct26Paid7222). Re-writing them on every load pushed 7222's remit date back to 9/30 after it had moved on.
+  if (t.oct26Paid7222 !== on) {
+    if (t.paidYm !== ym || !t.paid) {
+      t.paid = true;
+      t.paidYm = ym;
+      t.paidTouched = true;
+      t.paidVia = t.paidVia || "nonghui";
+    }
+    if (ymdOf(t.paidAt) !== on) t.paidAt = on + " 18:00";
+    if (ymdOf(t.remitOn) !== on) t.remitOn = on;
   }
-  if (ymdOf(t.paidAt) !== on) t.paidAt = on + " 18:00";
-  if (ymdOf(t.remitOn) !== on) t.remitOn = on;
   if (!Array.isArray(data.books)) data.books = [];
   const id = "bk-7222-202610-paid";
   const gone = data.ledgerGone || [];
@@ -22248,6 +22255,16 @@ function setTenantPaidMeta(id, paid, opts) {
       x.lineProofYm = "";
       x.paidAt = "";
       x.paidAmt = 0;
+      // 2618: turning a month back to unpaid must remove every record that says it is paid, or the card keeps showing 已繳:
+      // a remit dated this month, and this month in the prepaid list. The earlier payment date stays as the remit date.
+      const early = Object.keys(x.prepaidOn || {}).filter(k => String(k).slice(0, 7) < ym).map(k => ymdOf(x.prepaidOn[k])).filter(Boolean).sort().pop() || "";
+      if (String(ymdOf(x.remitOn) || "").slice(0, 7) === ym) x.remitOn = early;
+      if (Array.isArray(x.prepaidYm)) x.prepaidYm = x.prepaidYm.filter(y => String(y).slice(0, 7) !== ym);
+      if (x.prepaidOn && typeof x.prepaidOn === "object") Object.keys(x.prepaidOn).forEach(k => { if (String(k).slice(0, 7) === ym) delete x.prepaidOn[k]; });
+      if (x.prepaidCountOn && typeof x.prepaidCountOn === "object") Object.keys(x.prepaidCountOn).forEach(k => { if (String(k).slice(0, 7) === ym) delete x.prepaidCountOn[k]; });
+      // and remember that the admin did this on purpose, so a LINE report that was already counted is not applied again
+      x.payUndoYm = ym;
+      x.payUndoAt = Date.now();
       upsertRentShort(x, ym, 0, true);
       stampPaidMark(state, x);
       dropRentAutoBookOn(state, x);
@@ -22305,7 +22322,7 @@ function onTogglePayEvent(e) {
   btn.classList.remove("is-press");
   btn.classList.add("is-pop");
   ui.keepScroll = true;
-  toast(t.paid ? ("已標為" + pay.text) : ("已標為" + pay.text));
+  toast(t.paid ? ("已標為" + pay.text) : (paidThisMonth(t) ? "沒改成功：這位還有本月入帳紀錄" : "已改回未繳"));
   if (t.paid && !isDemoTenant(t)) {
     const stub = isStubMonthNow(t, room);
     try { pushPhoneNotify(stub ? "不足月租金已入帳" : "本月租金已入帳", `${room ? room.no : ""} ${t.name || ""} ${stub ? "不足月租金" : "本月租金"}已入帳`, room ? room.no : "tenants"); } catch {}
@@ -35756,6 +35773,8 @@ function applySeenPayProofs() {
     if (!room || room.demo || room.kind === "factory") return;
     const t = (state.tenants || []).find(x => x && x.roomId === room.id && !x.former && !x.incoming && !x.demo);
     if (!t || t.former || t.incoming || t.demo) return;
+    // 2618: the admin turned this month back to unpaid on purpose: only a LINE report newer than that counts again
+    if (t.payUndoYm === ym && Number(t.payUndoAt) >= (Number(p.at) || 0)) return;
     if (payToldAlready(t, no)) {
       if (!paidThisMonth(t) && noteLinePaidTenant(t, room)) n += 1;
       return;
@@ -45205,7 +45224,7 @@ function bindTenantFold() {
       const t = setTenantPaidMeta(id, false, {});
       if (!t) { toast("找不到這位租客"); return; }
       if (ui.payOpen) ui.payOpen[id] = false;
-      toast("已標為" + payLabel(t, (state.rooms || []).find(r => r && r.id === t.roomId), { admin: true }).text);
+      toast(paidThisMonth(t) ? "沒改成功：這位還有本月入帳紀錄" : "已改回未繳");
       closeSheetThen(btn.closest(".sheet-drop"), refreshTenantList);
     };
   });
