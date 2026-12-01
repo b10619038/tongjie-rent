@@ -45,8 +45,8 @@ const ACCOUNT_BANKS = { "統潔": ["聯邦", "農會", "兆豐"], "信潔": ["�
 const BANK_PLACES = ["聯邦", "兆豐", "農會", "超商"];
 const PERSONAL_PEOPLE = ["趙文榮", "趙洪漳", "趙浩鈞", "趙文彬", "趙苡真", "趙海成、趙正賢", "趙貴美", "江秀霞", "黃思敏", "趙淑芬", "許喻涵"];
 const PERSONAL_ACCOUNTS = PERSONAL_PEOPLE.map(p => "個人戶·" + p);
-const APP_STAMP = "2026-12-01-02-20";
-const APP_EDIT_COUNT = 2617;
+const APP_STAMP = "2026-12-01-10-50";
+const APP_EDIT_COUNT = 2618;
 const APP_VERSION = APP_STAMP + "-" + String(APP_EDIT_COUNT);
 const FILE_VER = (function () {
   try {
@@ -633,6 +633,9 @@ const STUDIO_FEE_VER = "20260831-2120";
 // ---------------------------------------------------------------------------
 const CHANGELOG = [
   { ver: APP_VERSION, items: [
+    { text: "補上 LINE 頭貼不再被當成「這位租客被改過」：以前 App（和雲端）補頭貼時會順便把這位租客的編輯時間改成現在，開著舊畫面的電腦只要補了頭貼，整筆舊資料（例如已改回未繳的繳費狀態）就變成「最新」，會把剛改好的資料蓋回去；現在補頭貼只動頭貼、頭貼來源、頭貼時間三個欄位，編輯時間不變，頭貼本身另外用頭貼時間合併，所以頭貼照樣補得上，別的資料不會再被舊視窗蓋掉。管理員自己上傳或清除頭貼仍算一次編輯。另外修正「同一筆預繳回報被重複套用」：官方 LINE 的預繳回報每個租客只會套用一次，管理員把這筆預繳拿掉以後，重開 App 不會再被自動加回來，也不會再重複跳「預繳回報」通知；雲端的回報紀錄也可以標記作廢（作廢後 App 看不到，之後有新的轉帳就會重新生效）", head: "補頭貼不蓋掉新資料、預繳回報只套用一次", before: "changelog/2026-12-01-avatar-paint-before.svg", after: "changelog/2026-12-01-avatar-paint-after.svg", aud: ["開發者後台"] }
+  ] },
+  { ver: "2026-12-01-02-20-2617", items: [
     { text: "管理員後台首頁「LINE 轉帳待指定房號」卡片改得更不容易按錯：每個按鈕寫出「房號＋租客姓名」，本月已繳的房間會標「本月已繳」（會記成預繳），已經有同一天付款紀錄的房間會標「已有同日紀錄」並排在最前面；按下去後會先問「確定綁到 房號 姓名？」並列出警告（本月已繳、已有同日紀錄、轉出末碼和這間已記的帳號不同），按取消就什麼都不做；「其他房號」也一樣要確認，輸入沒有租客的房號會直接拒絕。另外 LINE 大頭貼只跟著綁定的 LINE：本機快取不再存、也不再還原 LINE 來源的頭貼（只還原管理員自己上傳的），管理員清掉某位租客的頭貼後，開著舊版畫面的電腦也不會再把舊頭貼合併回來；解除或改綁後頭貼會跟著正確的人", head: "指定房號先確認、頭貼不再回魂", before: "changelog/2026-12-01-xfer-confirm-before.svg", after: "changelog/2026-12-01-xfer-confirm-after.svg", aud: ["開發者後台"] }
   ] },
   { ver: "2026-12-01-00-05-2616", items: [
@@ -5499,9 +5502,8 @@ function applyLineFaces(faces) {
     if (t.avatar === src) return;
     t.avatar = src;
     t.avatarFrom = "line";
+    // 2618: painting a LINE picture is not an edit of the tenant: leave edited/editedAt alone (a stale copy of the record must not become the newest one just because a face was filled in); the picture itself merges on avatarAt
     t.avatarAt = Date.now();
-    t.edited = true;
-    t.editedAt = t.avatarAt;
     changed = true;
   });
   return changed;
@@ -35713,6 +35715,9 @@ function applyEarlyPayProof(no, p) {
   if (!room || room.demo || room.kind === "factory") return 0;
   const t = (state.tenants || []).find(x => x && x.roomId === room.id && !x.former && !x.incoming && !x.demo);
   if (!t) return 0;
+  // 2618: a proof is applied once per tenant. Without this the same stored proof was re-applied every time the App opened, bringing back a prepay the admin had just taken away.
+  const sig = [p && p.ym, p && p.xferOn, p && p.amount].map(v => String(v || "")).join("|");
+  if (Array.isArray(t.lineProofDone) && t.lineProofDone.indexOf(sig) >= 0) return 0;
   const at = Number(p && p.at) || Date.now();
   // paid date = the actual transfer date (xferOn from the LINE function), never the day the App happened to open
   const on = ymdOf(p && p.xferOn) || new Date(at + 8 * 3600 * 1000).toISOString().slice(0, 10);
@@ -35730,6 +35735,9 @@ function applyEarlyPayProof(no, p) {
     }
   } else next = notePrepaidNext(state, t, room, on, "line", true);
   if (!next) return 0;
+  t.lineProofDone = (Array.isArray(t.lineProofDone) ? t.lineProofDone : []).concat(sig).slice(-8);
+  t.edited = true;
+  t.editedAt = Date.now();
   pushPhoneNotify("預繳回報", `${no} ${t.name || ""} 已預繳 ${Number(next.slice(5, 7))} 月租金（官方 LINE）`, "admin");
   return 1;
 }
