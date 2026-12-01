@@ -1,7 +1,22 @@
-const CACHE = "tongjie-app-v2488";
+const CACHE = "tongjie-app-v2489";
 const MEDIA = "tongjie-media-v1";
 const BUILD = "20261003-1398";
 const FILES = ["/", "/index.html", "/app.css", "/app.js", "/html2canvas.min.js", "/fonts/iansui-tc.woff2", "/fonts/iansui-latin.woff2", "/i18n.js", "/i18n-pack.js", "/birthday.js", "/name-7021.js", "/repair-sync.js", "/work-scroll.css", "/work-enhance.js", "/manifest.json", "/icon-192.png", "/icon-512.png", "/icon-maskable-512.png", "/images/notify-badge.png", "/images/asset-map.webp", "/images/chop-company.png", "/images/chop-zhao.png", "/images/splash-house.png"];
+// 2620: version gate. The App tags every cloud write with ?cv=<its build number>. A window older than MIN_CLIENT (including every window that
+// predates this gate and sends no tag) is not allowed to write the shared data: an old window re-applying stale payments over newer edits is
+// what kept undoing manual fixes. The request is answered here with 426, and the window is reloaded onto the current version.
+const MIN_CLIENT = 2620;
+const GATE_HOST = "tongjie-line.b10619038.workers.dev";
+const gateNavAt = {};
+function gateBlocks(rawUrl, method) {
+  let u;
+  try { u = new URL(rawUrl); } catch { return false; }
+  if (u.hostname !== GATE_HOST) return false;
+  if (u.pathname !== "/api/state" && u.pathname !== "/api/state/__gate") return false;
+  const m = String(method || "GET").toUpperCase();
+  if (m === "GET" || m === "HEAD" || m === "OPTIONS") return false;
+  return !(Number(u.searchParams.get("cv")) >= MIN_CLIENT);
+}
 self.addEventListener("install", e => {
   self.skipWaiting();
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES).catch(() => {})));
@@ -17,6 +32,15 @@ self.addEventListener("message", e => {
   if (e.data === "SKIP_WAITING") self.skipWaiting();
 });
 self.addEventListener("fetch", e => {
+  if (gateBlocks(e.request.url, e.request.method)) {
+    const id = e.clientId;
+    if (id && (!gateNavAt[id] || Date.now() - gateNavAt[id] > 30000)) {
+      gateNavAt[id] = Date.now();
+      e.waitUntil(self.clients.get(id).then(c => { if (c && c.navigate) return c.navigate(self.location.origin + "/?upd=" + Date.now()); }).catch(() => {}));
+    }
+    e.respondWith(new Response(JSON.stringify({ error: "client-too-old", min: MIN_CLIENT }), { status: 426, headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" } }));
+    return;
+  }
   if (e.request.method !== "GET") return;
   const url = new URL(e.request.url);
   if (url.origin !== self.location.origin) return;

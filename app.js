@@ -45,8 +45,8 @@ const ACCOUNT_BANKS = { "統潔": ["聯邦", "農會", "兆豐"], "信潔": ["�
 const BANK_PLACES = ["聯邦", "兆豐", "農會", "超商"];
 const PERSONAL_PEOPLE = ["趙文榮", "趙洪漳", "趙浩鈞", "趙文彬", "趙苡真", "趙海成、趙正賢", "趙貴美", "江秀霞", "黃思敏", "趙淑芬", "許喻涵"];
 const PERSONAL_ACCOUNTS = PERSONAL_PEOPLE.map(p => "個人戶·" + p);
-const APP_STAMP = "2026-12-01-11-40";
-const APP_EDIT_COUNT = 2619;
+const APP_STAMP = "2026-12-01-15-40";
+const APP_EDIT_COUNT = 2620;
 const APP_VERSION = APP_STAMP + "-" + String(APP_EDIT_COUNT);
 const FILE_VER = (function () {
   try {
@@ -633,6 +633,9 @@ const STUDIO_FEE_VER = "20260831-2120";
 // ---------------------------------------------------------------------------
 const CHANGELOG = [
   { ver: APP_VERSION, items: [
+    { text: "舊版畫面不能再把舊資料寫回雲端：之前有一個沒更新到的視窗（舊版）重新套用舊的繳費紀錄，把管理員手動改好的資料又蓋回去。現在每次寫入雲端都帶版本號，低於 2620 的視窗（包含沒有版本號的更舊視窗）會被擋下，並自動重新載入最新版；新版畫面若發現自己過舊，會停止同步並顯示「請更新」，按下後載入最新版、先讀最新資料再同步。目前只擋寫入，讀取、LINE、繳費回報、備忘等一般功能不受影響", head: "舊版畫面不能寫回雲端", before: "changelog/2026-12-01-gate-before.svg", after: "changelog/2026-12-01-gate-after.svg", aud: ["開發者後台"] }
+  ] },
+  { ver: "2026-12-01-11-40-2619", items: [
     { text: "管理員按「改回未繳」現在真的會改回未繳：以前只把已繳旗標關掉，但「本月的匯款日」和「本月在預繳清單裡」兩筆紀錄還在，所以卡片仍顯示已繳、也沒有任何提示。現在會一併清掉這兩筆（上一次的付款日期保留當匯款日），並跳出「已改回未繳」；清完還是已繳時會明說「沒改成功」。管理員改回未繳後，同一筆舊的 LINE 回報不會再被自動算回已繳，只有更新的回報才算。官方 LINE 後端也修正：預繳（跨月）或已作廢的轉帳回報，不再被當成「本月已繳」直接寫進租客資料、也不會再補發一則「繳費回報」通知；App 也看不到作廢的回報紀錄", head: "改回未繳要真的生效", before: "changelog/2026-12-01-unpay-before.svg", after: "changelog/2026-12-01-unpay-after.svg", aud: ["開發者後台"] }
   ] },
   { ver: "2026-12-01-10-50-2618", items: [
@@ -4735,6 +4738,7 @@ function applyAppUpdate() {
 }
 async function pollRemoteBuild() {
   if (EMBED_PAGE) return;
+  try { checkMinClient(); } catch {}
   if (typeof __reloading !== "undefined" && __reloading) return;
   try {
     const txt = await fetch("/?nocache=1&t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text() : "");
@@ -18711,7 +18715,34 @@ let lastCloudHash = "";
 let pushBusy = false;
 let pushAgain = false;
 function markCloudDirty() { cloudDirty = true; }
+// 2620: version gate (client side). min-client.json holds the oldest build allowed to write the shared data; the service worker
+// refuses cloud writes from anything older. A window that finds itself too old stops pushing and shows 「請更新」, then reloads onto the latest.
+function showTooOld() {
+  window.__tooOld = true;
+  if (document.getElementById("too-old-cover")) return;
+  const d = document.createElement("div");
+  d.id = "too-old-cover";
+  d.style.cssText = "position:fixed;inset:0;z-index:2147483000;background:rgba(20,24,32,.94);display:flex;align-items:center;justify-content:center;padding:24px;font-family:inherit";
+  d.innerHTML = '<div style="background:#fff;color:#223;border-radius:16px;max-width:340px;width:100%;padding:24px;text-align:center"><div style="font-size:20px;font-weight:700;margin-bottom:10px">請更新</div><div style="font-size:15px;line-height:1.6;margin-bottom:16px">這個畫面是舊版，已暫停同步，避免把舊資料寫回雲端。按下更新會載入最新版並先讀取最新資料。</div><button type="button" id="too-old-go" style="font-size:16px;padding:10px 24px;border:0;border-radius:10px;background:#2f6f4f;color:#fff">立即更新</button></div>';
+  document.body.appendChild(d);
+  const go = () => { try { location.replace(location.pathname.replace(/\/?$/, "/") + "?upd=" + Date.now()); } catch { location.reload(); } };
+  const b = d.querySelector("#too-old-go");
+  if (b) b.addEventListener("click", go);
+  setTimeout(go, 4000);
+}
+async function checkMinClient() {
+  if (checkMinClient.at && Date.now() - checkMinClient.at < 60000) return false;
+  checkMinClient.at = Date.now();
+  try {
+    const r = await fetch("/min-client.json?t=" + Date.now(), { cache: "no-store" });
+    if (!r.ok) return false;
+    const o = await r.json();
+    if (Number(o && o.min) > APP_EDIT_COUNT) { showTooOld(); return true; }
+  } catch {}
+  return false;
+}
 async function pushCloud() {
+  if (window.__tooOld) return false;
   try { applyZhong7221(state); } catch {}
   if (!pushBusy && ui && ui.adminNavAt && Date.now() - ui.adminNavAt < 2500 && (cloudDirty || pushAgain)) {
     clearTimeout(pushCloud.navWait);
@@ -18971,12 +19002,13 @@ async function pushCloud() {
     } catch {
       body = JSON.stringify(payload);
     }
-    const put = async blob => fetch(DATA_API, {
+    const put = async blob => fetch(DATA_API + "?cv=" + APP_EDIT_COUNT, {
       method: "PUT",
       headers: { "X-Tongjie-Key": SYNC_KEY, "Content-Type": "application/json" },
       body: blob
     });
     let res = await put(body);
+    if (res && res.status === 426) { try { showTooOld(); } catch {} throw new Error("client-too-old"); }
     if (!res.ok && remote) {
       const slim = Object.assign({}, remote, {
         updatedAt: Date.now(),
