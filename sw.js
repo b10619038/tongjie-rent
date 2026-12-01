@@ -1,11 +1,11 @@
-const CACHE = "tongjie-app-v2489";
+const CACHE = "tongjie-app-v2490";
 const MEDIA = "tongjie-media-v1";
 const BUILD = "20261003-1398";
 const FILES = ["/", "/index.html", "/app.css", "/app.js", "/html2canvas.min.js", "/fonts/iansui-tc.woff2", "/fonts/iansui-latin.woff2", "/i18n.js", "/i18n-pack.js", "/birthday.js", "/name-7021.js", "/repair-sync.js", "/work-scroll.css", "/work-enhance.js", "/manifest.json", "/icon-192.png", "/icon-512.png", "/icon-maskable-512.png", "/images/notify-badge.png", "/images/asset-map.webp", "/images/chop-company.png", "/images/chop-zhao.png", "/images/splash-house.png"];
-// 2620: version gate. The App tags every cloud write with ?cv=<its build number>. A window older than MIN_CLIENT (including every window that
+// 2620/2621: version gate. The App tags every cloud write with ?cv=<its build number>. A window older than MIN_CLIENT (including every window that
 // predates this gate and sends no tag) is not allowed to write the shared data: an old window re-applying stale payments over newer edits is
 // what kept undoing manual fixes. The request is answered here with 426, and the window is reloaded onto the current version.
-const MIN_CLIENT = 2620;
+const MIN_CLIENT = 2621;
 const GATE_HOST = "tongjie-line.b10619038.workers.dev";
 const gateNavAt = {};
 function gateBlocks(rawUrl, method) {

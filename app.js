@@ -45,8 +45,8 @@ const ACCOUNT_BANKS = { "統潔": ["聯邦", "農會", "兆豐"], "信潔": ["�
 const BANK_PLACES = ["聯邦", "兆豐", "農會", "超商"];
 const PERSONAL_PEOPLE = ["趙文榮", "趙洪漳", "趙浩鈞", "趙文彬", "趙苡真", "趙海成、趙正賢", "趙貴美", "江秀霞", "黃思敏", "趙淑芬", "許喻涵"];
 const PERSONAL_ACCOUNTS = PERSONAL_PEOPLE.map(p => "個人戶·" + p);
-const APP_STAMP = "2026-12-01-15-40";
-const APP_EDIT_COUNT = 2620;
+const APP_STAMP = "2026-12-01-16-40";
+const APP_EDIT_COUNT = 2621;
 const APP_VERSION = APP_STAMP + "-" + String(APP_EDIT_COUNT);
 const FILE_VER = (function () {
   try {
@@ -633,6 +633,9 @@ const STUDIO_FEE_VER = "20260831-2120";
 // ---------------------------------------------------------------------------
 const CHANGELOG = [
   { ver: APP_VERSION, items: [
+    { text: "改好的繳費資料不再被舊紀錄蓋回去，而且每次寫入都查得到是誰寫的：(1) 公共中繼站（跨裝置同步用）留著的舊繳費紀錄，不能再把管理員已改回未繳的狀態改回已繳，只有比較新的紀錄才會套用；(2) 官方 LINE 後端收到沒有變動的資料時，不再把整份資料重寫一遍（之前每收到一則 LINE 都整份重寫，讀到一分鐘前的舊資料時會把剛改好的紀錄蓋回去）；(3) 每次寫入雲端（App 或 LINE 後端）都在資料裡留一筆紀錄（最近 30 筆）：時間、版本、角色、裝置、帶了幾筆比雲端新的租客紀錄，以及動到哪幾間的繳費欄位。最低版本同步提高到 2621，舊視窗會自動重新載入", head: "改好的資料蓋不回去、寫入可追查", before: "changelog/2026-12-01-trace-before.svg", after: "changelog/2026-12-01-trace-after.svg", aud: ["開發者後台"] }
+  ] },
+  { ver: "2026-12-01-15-40-2620", items: [
     { text: "舊版畫面不能再把舊資料寫回雲端：之前有一個沒更新到的視窗（舊版）重新套用舊的繳費紀錄，把管理員手動改好的資料又蓋回去。現在每次寫入雲端都帶版本號，低於 2620 的視窗（包含沒有版本號的更舊視窗）會被擋下，並自動重新載入最新版；新版畫面若發現自己過舊，會停止同步並顯示「請更新」，按下後載入最新版、先讀最新資料再同步。目前只擋寫入，讀取、LINE、繳費回報、備忘等一般功能不受影響", head: "舊版畫面不能寫回雲端", before: "changelog/2026-12-01-gate-before.svg", after: "changelog/2026-12-01-gate-after.svg", aud: ["開發者後台"] }
   ] },
   { ver: "2026-12-01-11-40-2619", items: [
@@ -16708,6 +16711,9 @@ function ingestPaidCloud(raw) {
             return;
           }
         }
+        // 2621: the retained broker copy only carries pay fields and is never rewritten by the cloud fixes. It must not put back a pay state the admin has
+        // since undone, nor override a record whose own edit time is not older than this copy.
+        if (src.paid && t.payUndoYm === payYmNow() && Number(t.payUndoAt) >= (Number(src.editedAt) || 0)) return;
         if ("paid" in src) t.paid = !!src.paid;
         t.paidTouched = true;
         if (src.paidYm) t.paidYm = src.paidYm || payYmNow();
@@ -18741,6 +18747,28 @@ async function checkMinClient() {
   } catch {}
   return false;
 }
+// 2621: every cloud write leaves a small trace in the shared data (state.writeLog, last 30): when, build number, role, device, how many
+// tenant records it carried newer than the cloud's, and which rooms' pay fields it changed. A revert can then be traced to the exact writer.
+function buildWriteLog(remote, payload) {
+  const prev = Array.isArray(remote && remote.writeLog) ? remote.writeLog : (Array.isArray(state.writeLog) ? state.writeLog : []);
+  const rt = new Map(((remote && remote.tenants) || []).filter(t => t && t.id).map(t => [t.id, t]));
+  const roomNo = t => { const r = (payload.rooms || []).find(x => x && x.id === t.roomId); return r ? String(r.no) : ""; };
+  let newer = 0;
+  const pay = [];
+  (payload.tenants || []).forEach(t => {
+    if (!t || !t.id) return;
+    const o = rt.get(t.id);
+    if (!o) return;
+    if (Number(t.editedAt || 0) > Number(o.editedAt || 0)) newer++;
+    if (t.paid !== o.paid || (t.remitOn || "") !== (o.remitOn || "") || (t.paidVia || "") !== (o.paidVia || "") || (t.bankLast5 || "") !== (o.bankLast5 || "")) pay.push(roomNo(t));
+  });
+  let dev = "";
+  try { dev = liveDeviceId().slice(-6); } catch {}
+  let ua = "";
+  try { const d = deviceInfo(); ua = String((d && (d.label || d.text || d.device)) || (typeof d === "string" ? d : "")).slice(0, 60); } catch {}
+  const entry = { at: Date.now(), cv: APP_EDIT_COUNT, role: (ui && ui.role) || "", dev, ua, remoteAt: Number(remote && remote.updatedAt) || 0, hadRemote: !!remote, newer, pay: pay.slice(0, 8) };
+  return prev.concat([entry]).slice(-30);
+}
 async function pushCloud() {
   if (window.__tooOld) return false;
   try { applyZhong7221(state); } catch {}
@@ -18994,6 +19022,7 @@ async function pushCloud() {
     try { restoreStartedRenewalLeases(payload); } catch {}
     state.repairs = payload.repairs;
     state.repairPins = payload.repairPins;
+    try { payload.writeLog = buildWriteLog(remote, payload); state.writeLog = payload.writeLog; } catch {}
     let body;
     try {
       const upload = JSON.parse(JSON.stringify(payload));
