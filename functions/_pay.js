@@ -437,6 +437,11 @@ export async function getBinds() {
   scrubBindNames(data);
   return data;
 }
+// 2621: every server-side write of the shared data leaves a trace (state.writeLog, last 30), like the App's own writes do
+function stampWrite(state, src, extra) {
+  const log = Array.isArray(state.writeLog) ? state.writeLog : [];
+  state.writeLog = log.concat([Object.assign({ at: Date.now(), src }, extra || {})]).slice(-30);
+}
 export async function saveBinds(data) {
   const body = JSON.stringify(data || {});
   await caches.default.put(BIND_URL, new Response(body, {
@@ -447,10 +452,12 @@ export async function saveBinds(data) {
     if (!res.ok) return;
     const state = await res.json();
     if (!state || typeof state !== "object") return;
+    const lbBefore = JSON.stringify(state.lineBinds || null);
     state.lineBinds = mergeBinds(state.lineBinds, data);
     const ym = payYmNow();
     const noted = [];
     let toldDirty = false;
+    let tenantDirty = false;
     Object.keys((data && data.payProofs) || {}).forEach(no => {
       const p = data.payProofs[no];
       if (!p || p.ym !== ym || !p.hasText || !p.hasImage) return;
@@ -464,6 +471,7 @@ export async function saveBinds(data) {
       const already = (t.paid && String(t.paidYm || "").slice(0, 7) === ym) || t.payToldYm === ym || (t.payUndoYm === ym && Number(t.payUndoAt) >= (Number(p.at) || 0));
       p.toldYm = ym;
       toldDirty = true;
+      tenantDirty = true;
       t.payToldYm = ym;
       if (already) return;
       const when = new Date(p.at || Date.now()).toLocaleString("sv-SE", { timeZone: "Asia/Taipei" }).slice(0, 16);
@@ -497,7 +505,11 @@ export async function saveBinds(data) {
         headers: { "Cache-Control": "max-age=31536000", "Content-Type": "application/json" }
       }));
     }
+    // 2621: nothing changed for tenants or the binds copy: do not rewrite the whole shared data (a read that is a minute old would put old records back)
+    const lbDirty = JSON.stringify(state.lineBinds || null) !== lbBefore;
+    if (!tenantDirty && !lbDirty && !noted.length) return;
     state.updatedAt = Date.now();
+    stampWrite(state, "saveBinds", { noted: noted.length, lb: lbDirty, told: tenantDirty });
     await fetch(STATE_HOOK + "/api/state", {
       method: "PUT",
       headers: { "X-Tongjie-Key": STATE_KEY, "Content-Type": "application/json" },
@@ -746,6 +758,7 @@ async function paintFacesIntoState(faces) {
   });
   if (!changed) return;
   state.updatedAt = now;
+  stampWrite(state, "faces");
   await fetch(STATE_HOOK + "/api/state", {
     method: "PUT",
     headers: { "X-Tongjie-Key": STATE_KEY, "Content-Type": "application/json" },
