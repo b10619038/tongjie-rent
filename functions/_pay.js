@@ -455,11 +455,13 @@ export async function saveBinds(data) {
       const p = data.payProofs[no];
       if (!p || p.ym !== ym || !p.hasText || !p.hasImage) return;
       if (p.toldYm === ym) return;
+      // 2618: an early (next-month) proof is a prepay the App records itself, and a voided one counts for nothing: neither is a payment for this month
+      if (p.early || (Number(p.voidAt) > 0 && Number(p.voidAt) >= (Number(p.at) || 0))) return;
       const room = (state.rooms || []).find(r => r && String(r.no) === String(no));
       if (!room || room.kind === "factory" || room.demo) return;
       const t = (state.tenants || []).find(x => x && x.roomId === room.id && !x.former && !x.incoming && !x.demo);
       if (!t) return;
-      const already = (t.paid && String(t.paidYm || "").slice(0, 7) === ym) || t.payToldYm === ym;
+      const already = (t.paid && String(t.paidYm || "").slice(0, 7) === ym) || t.payToldYm === ym || (t.payUndoYm === ym && Number(t.payUndoAt) >= (Number(p.at) || 0));
       p.toldYm = ym;
       toldDirty = true;
       t.payToldYm = ym;
