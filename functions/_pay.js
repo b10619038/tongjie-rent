@@ -42,6 +42,8 @@ export function publicBinds(data) {
   Object.keys((data && data.payProofs) || {}).forEach(no => {
     const p = data.payProofs[no];
     if (!p || typeof p !== "object") return;
+    // a proof the admin voided (voidAt >= its last update) is not shown to the App; a newer message from the tenant makes it live again
+    if (Number(p.voidAt) > 0 && Number(p.voidAt) >= (Number(p.at) || 0)) return;
     payProofs[no] = { ym: p.ym || "", hasText: !!p.hasText, hasImage: !!p.hasImage, at: Number(p.at) || 0, early: !!p.early, xferOn: /^\d{4}-\d{2}-\d{2}$/.test(String(p.xferOn || "")) ? String(p.xferOn) : "", amount: Number(p.receipt && p.receipt.amount) || 0 };
   });
   return { byRoom, payProofs, payRooms, unmatched: unmatchedXfers(data) };
@@ -736,9 +738,8 @@ async function paintFacesIntoState(faces) {
     if (t.avatar === src) return;
     t.avatar = src;
     t.avatarFrom = "line";
+    // painting a LINE picture is not an edit of the tenant (no edited/editedAt bump): the App merges the picture on avatarAt
     t.avatarAt = now;
-    t.edited = true;
-    t.editedAt = now;
     changed = true;
   });
   if (!changed) return;
