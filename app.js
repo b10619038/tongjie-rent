@@ -45,8 +45,8 @@ const ACCOUNT_BANKS = { "統潔": ["聯邦", "農會", "兆豐"], "信潔": ["�
 const BANK_PLACES = ["聯邦", "兆豐", "農會", "超商"];
 const PERSONAL_PEOPLE = ["趙文榮", "趙洪漳", "趙浩鈞", "趙文彬", "趙苡真", "趙海成、趙正賢", "趙貴美", "江秀霞", "黃思敏", "趙淑芬", "許喻涵"];
 const PERSONAL_ACCOUNTS = PERSONAL_PEOPLE.map(p => "個人戶·" + p);
-const APP_STAMP = "2026-12-01-16-40";
-const APP_EDIT_COUNT = 2621;
+const APP_STAMP = "2026-12-05-14-00";
+const APP_EDIT_COUNT = 2622;
 const APP_VERSION = APP_STAMP + "-" + String(APP_EDIT_COUNT);
 const FILE_VER = (function () {
   try {
@@ -633,6 +633,9 @@ const STUDIO_FEE_VER = "20260831-2120";
 // ---------------------------------------------------------------------------
 const CHANGELOG = [
   { ver: APP_VERSION, items: [
+    { text: "已完成退租的房間不會再被內建名單放回去：房客完成點交後（已設為前房客、有退租日、房間已是空房），內建的房間名單和個別房間的預設資料（7621、7611、7623、7641 與套房名單）會略過這位房客，不再把他改回現任房客、也不會把房間改回已出租；之前就是因為這樣，某間套房手動改成空房後，每次有視窗載入資料就又被改回住戶中。只在「已完成退租、房間確實空著」時才略過，其他房間與一般情形的行為不變。同時把最低版本調到 2622：還開著 2621 的視窗會跳出「請更新」並自動重新載入，不能再寫入雲端。", head: "退租後空房不被放回", before: "changelog/2026-12-05-vacant-hold-before.svg", after: "changelog/2026-12-05-vacant-hold-after.svg", aud: ["開發者後台"] }
+  ] },
+  { ver: "2026-12-01-16-40-2621", items: [
     { text: "改好的繳費資料不再被舊紀錄蓋回去，而且每次寫入都查得到是誰寫的：(1) 公共中繼站（跨裝置同步用）留著的舊繳費紀錄，不能再把管理員已改回未繳的狀態改回已繳，只有比較新的紀錄才會套用；(2) 官方 LINE 後端收到沒有變動的資料時，不再把整份資料重寫一遍（之前每收到一則 LINE 都整份重寫，讀到一分鐘前的舊資料時會把剛改好的紀錄蓋回去）；(3) 每次寫入雲端（App 或 LINE 後端）都在資料裡留一筆紀錄（最近 30 筆）：時間、版本、角色、裝置、帶了幾筆比雲端新的租客紀錄，以及動到哪幾間的繳費欄位。最低版本同步提高到 2621，舊視窗會自動重新載入", head: "改好的資料蓋不回去、寫入可追查", before: "changelog/2026-12-01-trace-before.svg", after: "changelog/2026-12-01-trace-after.svg", aud: ["開發者後台"] }
   ] },
   { ver: "2026-12-01-15-40-2620", items: [
@@ -10619,6 +10622,7 @@ function applyRoom7641(data) {
   const end = "2027-04-30";
   const t = data.tenants.find(x => x && !x.demo && !x.incoming && (x.id === "t7641" || (x.roomId === room.id && !x.former && /洪子軒/.test(String(x.name || "")))));
   if (!t) return;
+  if (moveOutHeld(data, t, room)) return;
   const leases = Array.isArray(t.leases) ? t.leases : [];
   const aligned = t.leaseStart === start && t.leaseEnd === end
     && leases.length === 1 && leases[0]
@@ -10729,6 +10733,7 @@ function applyRoom7611(data) {
   if (!data || !Array.isArray(data.rooms)) return;
   const room = data.rooms.find(r => r && String(r.no) === "7611");
   if (!room) return;
+  if (moveOutHeld(data, (data.tenants || []).find(x => x && (x.id === room.tenantId || x.roomId === room.id || x.id === "t7611") && !x.incoming && !x.demo), room)) return;
   room.kind = "store";
   room.rent = 42000;
   room.shop = "波波奇夏威夷拌飯";
@@ -10782,6 +10787,7 @@ function applyRoom7621(data) {
   if (Array.isArray(data.goneTenants)) data.goneTenants = data.goneTenants.filter(id => id !== "t7621");
   let t = data.tenants.find(x => x && !x.demo && !x.incoming && (x.id === "t7621" || (x.roomId === room.id && sameTenantName(x.name, info.name))));
   if (!t) t = data.tenants.find(x => x && !x.demo && !x.incoming && !x.former && x.roomId === room.id);
+  if (moveOutHeld(data, t, room)) return;
   if (!t) {
     t = { id: "t7621", roomId: room.id, dueDay: 1, paid: false, paidYm: payYmNow(), paidTouched: true };
     data.tenants.push(t);
@@ -10841,6 +10847,7 @@ function applyRoom7623(data) {
     if (!x.leftOn) x.leftOn = "2026-09-24";
   });
   let t = data.tenants.find(x => x && !x.demo && !x.incoming && (x.id === "t7623" || sameTenantName(x.name, info.name)));
+  if (moveOutHeld(data, t, room)) return;
   if (!t) {
     t = { id: "t7623", roomId: room.id, dueDay: 1, paid: false, paidYm: payYmNow(), paidTouched: true };
     data.tenants.push(t);
@@ -14308,6 +14315,15 @@ function endedCheckoutTenant(t) {
   const end = ymdOf(t.leaseEnd);
   return !!(end && todayYmd() > end);
 }
+// 2622: a move-out the admin has already completed (former + leftOn, 點交/完成退租 done or session ended) in a room that is now vacant must stay
+// that way. The built-in room seeds and the roster used to put the named tenant straight back until the lease end date passed.
+function moveOutHeld(data, t, room) {
+  if (!t || t.demo || t.incoming || t.placeholder) return false;
+  if (!t.former || !t.leftOn) return false;
+  if (!t.leaveDone && !t.sessionEnded) return false;
+  if (!room || room.status !== "vacant" || room.tenantId) return false;
+  return !((data && data.tenants) || []).some(x => x && x !== t && x.roomId === room.id && !x.former && !x.incoming && !x.demo && !x.placeholder && String(x.name || "").trim());
+}
 function hasStayingRenewal(data, t, room) {
   return ((data && data.renewals) || []).some(item => {
     if (!item || item.status === "cancelled") return false;
@@ -14409,6 +14425,7 @@ function applyTenantRoster(data) {
       } else {
       if (!t) {
         t = data.tenants.find(x => x.roomId === room.id && !x.demo && sameTenantName(x.name, info.name));
+        if (moveOutHeld(data, t, room)) return;
         if (t && endedCheckoutTenant(t) && !hasStayingRenewal(data, t, room)) {
           const other = (data.tenants || []).find(x => x && x !== t && x.roomId === room.id && !x.former && !x.incoming && !x.demo && !x.placeholder && String(x.name || "").trim());
           if (!other && room.status !== "repair" && room.status !== "office") {
