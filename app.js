@@ -45,8 +45,8 @@ const ACCOUNT_BANKS = { "統潔": ["聯邦", "農會", "兆豐"], "信潔": ["�
 const BANK_PLACES = ["聯邦", "兆豐", "農會", "超商"];
 const PERSONAL_PEOPLE = ["趙文榮", "趙洪漳", "趙浩鈞", "趙文彬", "趙苡真", "趙海成、趙正賢", "趙貴美", "江秀霞", "黃思敏", "趙淑芬", "許喻涵"];
 const PERSONAL_ACCOUNTS = PERSONAL_PEOPLE.map(p => "個人戶·" + p);
-const APP_STAMP = "2026-12-05-14-00";
-const APP_EDIT_COUNT = 2622;
+const APP_STAMP = "2026-12-05-19-00";
+const APP_EDIT_COUNT = 2623;
 const APP_VERSION = APP_STAMP + "-" + String(APP_EDIT_COUNT);
 const FILE_VER = (function () {
   try {
@@ -633,6 +633,9 @@ const STUDIO_FEE_VER = "20260831-2120";
 // ---------------------------------------------------------------------------
 const CHANGELOG = [
   { ver: APP_VERSION, items: [
+    { text: "退租後空房不被放回，補上一個漏洞：房間資料裡常會留著一個已不存在的舊房客編號（內建預設編號），2622 的判斷看到房間有編號就以為還有人住而放行，結果已完成退租的房客又被內建名單放回去。現在只要那個編號沒有對應到仍在住的房客就不算，已完成退租（前房客、有退租日、房間空著）的房客維持前房客；其他房間與一般情形不變。同時把最低版本調到 2623：還開著 2622 的視窗會跳出「請更新」並自動重新載入，不能再寫入雲端。", head: "退租空房防放回補漏", before: "changelog/2026-12-05-vacant-deadid-before.svg", after: "changelog/2026-12-05-vacant-deadid-after.svg", aud: ["開發者後台"] }
+  ] },
+  { ver: "2026-12-05-14-00-2622", items: [
     { text: "已完成退租的房間不會再被內建名單放回去：房客完成點交後（已設為前房客、有退租日、房間已是空房），內建的房間名單和個別房間的預設資料（7621、7611、7623、7641 與套房名單）會略過這位房客，不再把他改回現任房客、也不會把房間改回已出租；之前就是因為這樣，某間套房手動改成空房後，每次有視窗載入資料就又被改回住戶中。只在「已完成退租、房間確實空著」時才略過，其他房間與一般情形的行為不變。同時把最低版本調到 2622：還開著 2621 的視窗會跳出「請更新」並自動重新載入，不能再寫入雲端。", head: "退租後空房不被放回", before: "changelog/2026-12-05-vacant-hold-before.svg", after: "changelog/2026-12-05-vacant-hold-after.svg", aud: ["開發者後台"] }
   ] },
   { ver: "2026-12-01-16-40-2621", items: [
@@ -14321,7 +14324,9 @@ function moveOutHeld(data, t, room) {
   if (!t || t.demo || t.incoming || t.placeholder) return false;
   if (!t.former || !t.leftOn) return false;
   if (!t.leaveDone && !t.sessionEnded) return false;
-  if (!room || room.status !== "vacant" || room.tenantId) return false;
+  if (!room || room.status !== "vacant") return false;
+  // room.tenantId may still carry a dead id (the built-in seed id of the room, e.g. t24 for 7621) that no live tenant owns
+  if (room.tenantId && room.tenantId !== t.id && (data.tenants || []).some(x => x && x.id === room.tenantId && !x.former && !x.demo)) return false;
   return !((data && data.tenants) || []).some(x => x && x !== t && x.roomId === room.id && !x.former && !x.incoming && !x.demo && !x.placeholder && String(x.name || "").trim());
 }
 function hasStayingRenewal(data, t, room) {
