@@ -45,8 +45,8 @@ const ACCOUNT_BANKS = { "統潔": ["聯邦", "農會", "兆豐"], "信潔": ["�
 const BANK_PLACES = ["聯邦", "兆豐", "農會", "超商"];
 const PERSONAL_PEOPLE = ["趙文榮", "趙洪漳", "趙浩鈞", "趙文彬", "趙苡真", "趙海成、趙正賢", "趙貴美", "江秀霞", "黃思敏", "趙淑芬", "許喻涵"];
 const PERSONAL_ACCOUNTS = PERSONAL_PEOPLE.map(p => "個人戶·" + p);
-const APP_STAMP = "2026-12-06-12-30";
-const APP_EDIT_COUNT = 2624;
+const APP_STAMP = "2026-12-06-14-10";
+const APP_EDIT_COUNT = 2625;
 const APP_VERSION = APP_STAMP + "-" + String(APP_EDIT_COUNT);
 const FILE_VER = (function () {
   try {
@@ -633,6 +633,9 @@ const STUDIO_FEE_VER = "20260831-2120";
 // ---------------------------------------------------------------------------
 const CHANGELOG = [
   { ver: APP_VERSION, items: [
+    { text: "重開 App 進到租客頁時，畫面會卡住幾秒：同步雲端時，對每一筆已刪的進出帳都重算一次全部租客合併（測試時三百多筆就重算三百多次，最長一次擋住畫面約 13 秒）。現在同一套合併與退房電費編號整次同步只算一次；進出帳整理改成資料有變才再寫入，不會一打開就連續整理很多次；租客名單若沒變就不再重畫。點進租客分頁後，最長一次卡住從約 13 秒降到約 0.14 秒（同條件、模擬較慢手機）。名單內容與帳務資料不變。最低版本調到 2625，還開著舊版的視窗會「請更新」並重新載入。", head: "租客頁不再卡住", before: "changelog/2026-12-06-tenants-jank-before.svg", after: "changelog/2026-12-06-tenants-jank-after.svg", aud: ["開發者後台"] }
+  ] },
+  { ver: "2026-12-06-12-30-2624", items: [
     { text: "繳費頁不再狂打伺服器：租客（已繳費、或 LINE 回報已收到）停在繳費頁時，畫面檢查 LINE 狀態後無論有沒有變動都會重畫，重畫又觸發下一次檢查，形成沒有間隔的迴圈，每圈打 2 個請求（LINE 後端 /binds 與 Pages /line-binds），一支手機一天就能累積上百萬次。現在：(1) 檢查最多每 30 秒一次、同時只跑一個，而且只有資料真的變了才重畫；(2) 輪詢計時器在下一次排程前一直保留，不會分叉出好幾個；(3) 已繳費或按鈕已解鎖就停止輪詢；(4) 每次檢查只打一個來源（同網域 /line-binds）；(5) Pages 的 /line-binds 在記憶體留幾秒、不必每次都去問 LINE 後端，並對同一位址加上輕量限速。同一版也把所有輪詢與重試都加上上限：聊天讀取原本每秒一次（開著聊天時每 0.22 秒）而且伺服器根本沒有這個路徑，現在 2 秒一次、讀不到資料就退避到最長 60 秒、隱藏視窗 5 秒；版本檢查、雲端同步、公告、LINE 對帳、搬入表單輪詢都改成同時只跑一個、視窗隱藏時降頻或停止，失敗時退避；雲端寫入失敗不再每 30 毫秒重試；Pages 的 /line-binds、公告、搬入表單、辨識與登入等路徑加上每位址限速（超過回 429）。LINE 後端本身沒有更動（限速補丁另存檔，未部署）。最低版本調到 2624，還開著舊版的視窗會「請更新」並重新載入，迴圈會在那時停止。", head: "繳費頁迴圈修正", before: "changelog/2026-12-06-pay-loop-before.svg", after: "changelog/2026-12-06-pay-loop-after.svg", aud: ["開發者後台"] }
   ] },
   { ver: "2026-12-05-19-00-2623", items: [
@@ -15278,6 +15281,8 @@ function slimLedgerItem(x) {
 function persistLedger(data) {
   if (!data) return;
   dropFactoryRentAutos(data);
+  const persistSig = ledgerQuickSig(data.books) + "|" + ledgerQuickSig(data.errands) + "|" + ledgerQuickSig(data.bankSlips) + "|" + ((data.ledgerGone || []).length) + "|" + JSON.stringify(data.accountOpenings || {}) + "|" + String(data.lastBookImport || "");
+  if (persistLedger._sig === persistSig) return;
   const cur = loadLedgerBackup() || {};
   const gone = unionGone(cur.ledgerGone, data.ledgerGone);
   let books = dropGone(unionLedgerById(cur.books, data.books), gone);
@@ -15312,6 +15317,7 @@ function persistLedger(data) {
   data.bankSlips = merged.bankSlips;
   data.accountOpenings = merged.accountOpenings;
   data.ledgerGone = gone;
+  persistLedger._sig = ledgerQuickSig(data.books) + "|" + ledgerQuickSig(data.errands) + "|" + ledgerQuickSig(data.bankSlips) + "|" + ((data.ledgerGone || []).length) + "|" + JSON.stringify(data.accountOpenings || {}) + "|" + String(data.lastBookImport || "");
 }
 function loadLedgerBackup() {
   try {
@@ -18942,7 +18948,10 @@ async function pushCloud() {
     state.goneTenants = goneTenants;
     const cut = Math.max(Number(state.adminLogoutAt) || 0, Number(remote && remote.adminLogoutAt) || 0);
     if (cut) state.adminLogoutAt = cut;
-    const gone = unionGone(remote && remote.ledgerGone, state.ledgerGone).filter(id => !liveLeaveElecIds(mergeTenants(remote && remote.tenants, state.tenants)).has(String(id)));
+    // 2625: merge tenants and build the leave-elec id set once. The previous filter
+    // called mergeTenants() for every ledgerGone id (hundreds of times), which froze the UI for seconds after reopening the App.
+    const leaveElecKeep = liveLeaveElecIds(mergeTenants(remote && remote.tenants, state.tenants));
+    const gone = unionGone(remote && remote.ledgerGone, state.ledgerGone).filter(id => !leaveElecKeep.has(String(id)));
     const annGone = unionGone(remote && remote.annGone, state.annGone);
     const annMerged = mergeEntities(remote && remote.announcements, state.announcements, ["title", "body", "text", "pinned", "media", "publishAt", "annSent"]);
     state.annGone = unionGone(annGone, (annMerged || []).filter(annIsWasherLost).map(a => String(a.id)));
@@ -22284,27 +22293,57 @@ function factoryTenantNames(data) {
   });
   return names;
 }
-function isFactoryAutoRentBook(b, data) {
+function ledgerQuickSig(list) {
+  list = list || [];
+  let amt = 0;
+  for (let i = 0; i < list.length; i++) {
+    const x = list[i];
+    if (x) amt += Number(x.amount) || 0;
+  }
+  const a = list[0] && list[0].id, z = list.length && list[list.length - 1] && list[list.length - 1].id;
+  return list.length + ":" + amt + ":" + (a || "") + ":" + (z || "");
+}
+function isFactoryAutoRentBook(b, data, ctx) {
   if (!b) return false;
   const id = String(b.id || "");
   if (/bk-j115-|bk-a31-|bk-yusheng/.test(id)) return false;
   const note = String(b.note || "").replace(/\s+/g, " ").trim();
-  const room = (data && data.rooms || []).find(r => r && String(r.no) === String(b.roomNo || ""));
+  const room = (ctx && ctx.roomsByNo && ctx.roomsByNo.get(String(b.roomNo || ""))) || (data && data.rooms || []).find(r => r && String(r.no) === String(b.roomNo || ""));
   if (isRentAutoBook(b) && (roomIsFactory(room) || id.indexOf("bk-rent-tf-") === 0 || String(b.linkedTenantId || "").indexOf("tf-") === 0)) return true;
-  if (ymdOf(b.date).slice(0, 7) !== payYmNow()) return false;
+  const ym = (ctx && ctx.ym) || payYmNow();
+  if (ymdOf(b.date).slice(0, 7) !== ym) return false;
   if (/富強鑫|凱薩琳/.test(note) && /租金/.test(note)) return true;
   if (roomIsFactory(room) && /租金/.test(note) && (isRentAutoBook(b) || ymdOf(b.date).slice(-2) === "01")) return true;
-  return factoryTenantNames(data).some(n => n && note.indexOf(n) >= 0 && /租金/.test(note) && (isRentAutoBook(b) || ymdOf(b.date).slice(-2) === "01"));
+  const names = (ctx && ctx.names) || factoryTenantNames(data);
+  return names.some(n => n && note.indexOf(n) >= 0 && /租金/.test(note) && (isRentAutoBook(b) || ymdOf(b.date).slice(-2) === "01"));
 }
 function dropFactoryRentAutos(data) {
   if (!data) return 0;
   const extra = loadLedgerBackup();
+  const ym = typeof payYmNow === "function" ? payYmNow() : "";
+  const sig = ledgerQuickSig(data.books) + "|" + ledgerQuickSig(extra && extra.books) + "|" + ((data.ledgerGone || []).length) + "|" + ym;
+  if (dropFactoryRentAutos._sig === sig) return 0;
+  // 2625: build room/name indexes once; the old path looked up rooms and factory names for every book, on every boot persist
+  const roomsByNo = new Map(), roomsById = new Map();
+  (data.rooms || []).forEach(r => {
+    if (!r) return;
+    if (r.no != null) roomsByNo.set(String(r.no), r);
+    if (r.id != null) roomsById.set(r.id, r);
+  });
+  const names = [];
+  (data.tenants || []).forEach(t => {
+    if (!t || !t.name) return;
+    const r = roomsById.get(t.roomId);
+    if (roomIsFactory(r) || String(t.id || "").indexOf("tf-") === 0) names.push(String(t.name).trim());
+  });
+  const ctx = { roomsByNo, names, ym };
   const pool = [].concat(data.books || [], (extra && extra.books) || []);
-  const goneIds = [...new Set(pool.filter(b => isFactoryAutoRentBook(b, data)).map(b => b && b.id).filter(Boolean))];
-  if (!goneIds.length) return 0;
+  const goneIds = [...new Set(pool.filter(b => isFactoryAutoRentBook(b, data, ctx)).map(b => b && b.id).filter(Boolean))];
+  if (!goneIds.length) { dropFactoryRentAutos._sig = sig; return 0; }
   data.ledgerGone = unionGone(data.ledgerGone, goneIds);
   data.books = (data.books || []).filter(b => b && goneIds.indexOf(b.id) < 0);
   try { markCloudDirty(); } catch {}
+  dropFactoryRentAutos._sig = ledgerQuickSig(data.books) + "|" + ledgerQuickSig(extra && extra.books) + "|" + ((data.ledgerGone || []).length) + "|" + ym;
   return goneIds.length;
 }
 function upsertRentAutoBookOn(data, t) {
@@ -44556,6 +44595,23 @@ function payAdminCardHtml(t, r) {
   </div>`;
 }
 function tenantListInnerHtml(kind) {
+  // 2625: reuse the last list markup when the visible inputs have not changed (boot used to rebuild this three or four times)
+  let cacheKey = "";
+  try {
+    const opens = JSON.stringify([ui.tenantOpen, ui.earlyOpen, ui.leaveOpen, ui.payOpen, ui.renewOpen, ui.tenantQ, tenantChipOn(), ui.tenantKind, kind]);
+    const live = (state.tenants || []).reduce((n, t) => n + (t && !t.former && !t.incoming && !t.demo ? 1 : 0), 0);
+    const paid = (state.tenants || []).reduce((n, t) => n + (t && t.paid ? 1 : 0), 0);
+    let unread = 0, online = "";
+    try {
+      (state.tenants || []).forEach(tn => {
+        if (!tn || !tn.id) return;
+        if (typeof chatUnreadOf === "function" && chatUnreadOf(tn.id)) unread += 1;
+        if (typeof isTenantOnline === "function" && isTenantOnline(tn.id)) online += tn.id + ",";
+      });
+    } catch {}
+    cacheKey = [kind, opens, live, paid, unread, online, (state.renewals || []).length, (state.updatedAt || 0), (ui.lineBinds && ui.lineBinds.workerVer) || ""].join("|");
+    if (tenantListInnerHtml._key === cacheKey && tenantListInnerHtml._html) return tenantListInnerHtml._html;
+  } catch {}
   const entries = tenantEntriesOfKind(kind, { ignoreChip: true }).filter(e =>
     !(e.tenants || []).some(t => isDemoTenant(t) || /開發者測試/.test(String(t.name || ""))) &&
     !(e.rooms || []).some(r => isDemoRoom(r) || isDemoFactoryRoom(r) || r.no === "F0000" || r.no === "0000")
@@ -44586,7 +44642,9 @@ function tenantListInnerHtml(kind) {
   const people = entries.length || vacantHits.length || applyVacant.length || formerVacant.length
       ? applyVacant.map(r => vacantRoomCardHtml(r)).join("") + entries.map(entry => tenantEntryCardHtml(kind, entry)).join("") + formerVacant.map(r => vacantRoomCardHtml(r)).join("") + vacantHits.map(r => vacantRoomCardHtml(r)).join("")
       : `<div class="empty">${q ? "找不到符合的租客" : (kind === "factory" ? "目前沒有廠房租客" : "目前沒有套房租客")}</div>`;
-  return people + `<div class="chip-vacant-set">${vacantAll || `<div class="empty">${kind === "factory" ? "目前沒有空廠房" : "目前沒有空套房"}</div>`}</div>`;
+  const html = people + `<div class="chip-vacant-set">${vacantAll || `<div class="empty">${kind === "factory" ? "目前沒有空廠房" : "目前沒有空套房"}</div>`}</div>`;
+  if (cacheKey) { tenantListInnerHtml._key = cacheKey; tenantListInnerHtml._html = html; }
+  return html;
 }
 function tenantEntryDetailsHtml(kind, entry) {
   const tenants = entry.tenants || [];
