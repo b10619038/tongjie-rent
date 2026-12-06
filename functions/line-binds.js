@@ -1,10 +1,12 @@
-import { cors, getBinds, keyOk, publicBinds, recoverLineBinds, kickRecover, adminBindXfer, adminDismissXfer } from "./_pay.js";
+import { cors, getBinds, getBindsCached, keyOk, publicBinds, recoverLineBinds, kickRecover, adminBindXfer, adminDismissXfer } from "./_pay.js";
+import { rateHit, tooMany } from "./_rate.js";
 
 export async function onRequest(context) {
   const request = context.request;
   if (request.method === "OPTIONS") return cors("", 204);
   if (request.method === "POST") {
     if (!keyOk(request)) return cors({ error: "key" }, 403);
+    if (rateHit(request, "binds-post", 20, 60000)) return tooMany(60000);
     try {
       let body = null;
       try { body = await request.clone().json(); } catch {}
@@ -18,7 +20,8 @@ export async function onRequest(context) {
   }
   if (request.method !== "GET") return cors({ ok: true });
   if (!keyOk(request)) return cors({ error: "key" }, 403);
+  if (rateHit(request, "binds", 40, 10000)) return tooMany(10000);
   if (context.waitUntil) context.waitUntil(kickRecover());
-  const data = await getBinds();
+  const data = await getBindsCached();
   return cors(Object.assign(publicBinds(data), { workerVer: "0239" }));
 }

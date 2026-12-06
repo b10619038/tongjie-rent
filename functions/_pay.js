@@ -437,12 +437,25 @@ export async function getBinds() {
   scrubBindNames(data);
   return data;
 }
+// 2624: read-only copy of getBinds() kept in this isolate's memory for a few seconds, so a burst of GET /line-binds is one worker call, not one each.
+// Anything that writes binds drops it (saveBinds). Callers that read-modify-write keep using getBinds() directly.
+let bindsMem = { at: 0, data: null, pending: null };
+export async function getBindsCached(ttlMs) {
+  const ttl = Number(ttlMs) > 0 ? Number(ttlMs) : 8000;
+  const now = Date.now();
+  if (bindsMem.data && now - bindsMem.at < ttl) return structuredClone(bindsMem.data);
+  if (!bindsMem.pending) {
+    bindsMem.pending = getBinds().then(d => { bindsMem.data = d; bindsMem.at = Date.now(); return d; }).finally(() => { bindsMem.pending = null; });
+  }
+  return structuredClone(await bindsMem.pending);
+}
 // 2621: every server-side write of the shared data leaves a trace (state.writeLog, last 30), like the App's own writes do
 function stampWrite(state, src, extra) {
   const log = Array.isArray(state.writeLog) ? state.writeLog : [];
   state.writeLog = log.concat([Object.assign({ at: Date.now(), src }, extra || {})]).slice(-30);
 }
 export async function saveBinds(data) {
+  bindsMem.at = 0; bindsMem.data = null;
   const body = JSON.stringify(data || {});
   await caches.default.put(BIND_URL, new Response(body, {
     headers: { "Cache-Control": "max-age=31536000", "Content-Type": "application/json" }
