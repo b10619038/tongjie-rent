@@ -45,8 +45,8 @@ const ACCOUNT_BANKS = { "統潔": ["聯邦", "農會", "兆豐"], "信潔": ["�
 const BANK_PLACES = ["聯邦", "兆豐", "農會", "超商"];
 const PERSONAL_PEOPLE = ["趙文榮", "趙洪漳", "趙浩鈞", "趙文彬", "趙苡真", "趙海成、趙正賢", "趙貴美", "江秀霞", "黃思敏", "趙淑芬", "許喻涵"];
 const PERSONAL_ACCOUNTS = PERSONAL_PEOPLE.map(p => "個人戶·" + p);
-const APP_STAMP = "2026-12-05-19-00";
-const APP_EDIT_COUNT = 2623;
+const APP_STAMP = "2026-12-06-12-30";
+const APP_EDIT_COUNT = 2624;
 const APP_VERSION = APP_STAMP + "-" + String(APP_EDIT_COUNT);
 const FILE_VER = (function () {
   try {
@@ -633,6 +633,9 @@ const STUDIO_FEE_VER = "20260831-2120";
 // ---------------------------------------------------------------------------
 const CHANGELOG = [
   { ver: APP_VERSION, items: [
+    { text: "繳費頁不再狂打伺服器：租客（已繳費、或 LINE 回報已收到）停在繳費頁時，畫面檢查 LINE 狀態後無論有沒有變動都會重畫，重畫又觸發下一次檢查，形成沒有間隔的迴圈，每圈打 2 個請求（LINE 後端 /binds 與 Pages /line-binds），一支手機一天就能累積上百萬次。現在：(1) 檢查最多每 30 秒一次、同時只跑一個，而且只有資料真的變了才重畫；(2) 輪詢計時器在下一次排程前一直保留，不會分叉出好幾個；(3) 已繳費或按鈕已解鎖就停止輪詢；(4) 每次檢查只打一個來源（同網域 /line-binds）；(5) Pages 的 /line-binds 在記憶體留幾秒、不必每次都去問 LINE 後端，並對同一位址加上輕量限速。同一版也把所有輪詢與重試都加上上限：聊天讀取原本每秒一次（開著聊天時每 0.22 秒）而且伺服器根本沒有這個路徑，現在 2 秒一次、讀不到資料就退避到最長 60 秒、隱藏視窗 5 秒；版本檢查、雲端同步、公告、LINE 對帳、搬入表單輪詢都改成同時只跑一個、視窗隱藏時降頻或停止，失敗時退避；雲端寫入失敗不再每 30 毫秒重試；Pages 的 /line-binds、公告、搬入表單、辨識與登入等路徑加上每位址限速（超過回 429）。LINE 後端本身沒有更動（限速補丁另存檔，未部署）。最低版本調到 2624，還開著舊版的視窗會「請更新」並重新載入，迴圈會在那時停止。", head: "繳費頁迴圈修正", before: "changelog/2026-12-06-pay-loop-before.svg", after: "changelog/2026-12-06-pay-loop-after.svg", aud: ["開發者後台"] }
+  ] },
+  { ver: "2026-12-05-19-00-2623", items: [
     { text: "退租後空房不被放回，補上一個漏洞：房間資料裡常會留著一個已不存在的舊房客編號（內建預設編號），2622 的判斷看到房間有編號就以為還有人住而放行，結果已完成退租的房客又被內建名單放回去。現在只要那個編號沒有對應到仍在住的房客就不算，已完成退租（前房客、有退租日、房間空著）的房客維持前房客；其他房間與一般情形不變。同時把最低版本調到 2623：還開著 2622 的視窗會跳出「請更新」並自動重新載入，不能再寫入雲端。", head: "退租空房防放回補漏", before: "changelog/2026-12-05-vacant-deadid-before.svg", after: "changelog/2026-12-05-vacant-deadid-after.svg", aud: ["開發者後台"] }
   ] },
   { ver: "2026-12-05-14-00-2622", items: [
@@ -2415,10 +2418,12 @@ async function chatGetRemote() {
     const res = await fetch(CHAT_API, { headers: { "X-Tongjie-Key": SYNC_KEY }, cache: "no-store", signal: ctrl ? ctrl.signal : undefined });
     if (res.ok) {
       const data = await res.json();
-      if (data && data.threads) return data;
+      if (data && data.threads) { chatGetRemote.fails = 0; return data; }
     }
   } catch {}
   finally { if (timer) clearTimeout(timer); }
+  // 2624 audit: the live worker answers /api/chat with a plain 200 text page, so this read never had data and the poll below hit it every second
+  chatGetRemote.fails = Math.min(5, (chatGetRemote.fails || 0) + 1);
   return null;
 }
 async function chatPostRemote(body) {
@@ -2589,6 +2594,8 @@ async function lineChatPull(tid) {
   const t = (state.tenants || []).find(x => x && x.id === tid);
   const r = t && (state.rooms || []).find(x => x && x.id === t.roomId);
   if (!r || !lineBindForRoom(r.no)) return;
+  if (lineChatPull.busy) return;
+  lineChatPull.busy = true;
   try {
     const res = await fetch(LINE_CHAT_API + "?room=" + encodeURIComponent(r.no), { headers: lineChatHeaders(), cache: "no-store" });
     if (!res.ok) return;
@@ -2607,6 +2614,7 @@ async function lineChatPull(tid) {
     try { save(true); } catch {}
     pushCloud().catch(() => {});
   } catch {}
+  finally { lineChatPull.busy = false; }
 }
 function lineChatWatch(tid) {
   if (ui.lineChatTimer) clearInterval(ui.lineChatTimer);
@@ -3396,8 +3404,14 @@ function pingChatNotify(from, tid, roomNo, name, text, msgId) {
 function startChatPoll() {
   if (window.__tjChatPoll) return;
   const loop = () => {
-    if (!document.hidden && canUseDevChat()) pullChat(false);
-    const wait = ui.chatOpen ? 220 : 1000;
+    // 2624 audit: was every 1s (every 0.22s with the chat open) with no backoff; now 2s (0.8s with the chat open), 5s while hidden,
+    // and 5s, 10s ... up to 60s while the chat endpoint gives no usable answer. pullChat itself keeps one read in flight.
+    let wait = ui.chatOpen ? 800 : 2000;
+    if (document.hidden) wait = 5000;
+    else if (canUseDevChat()) {
+      pullChat(false);
+      if (chatGetRemote.fails) wait = Math.min(60000, 5000 * Math.pow(2, chatGetRemote.fails - 1));
+    }
     window.__tjChatPoll = setTimeout(loop, wait);
   };
   window.__tjChatPoll = setTimeout(loop, 0);
@@ -4749,6 +4763,11 @@ async function pollRemoteBuild() {
   if (EMBED_PAGE) return;
   try { checkMinClient(); } catch {}
   if (typeof __reloading !== "undefined" && __reloading) return;
+  // 2624 audit: it was called from three timers plus every sync tick; now one check at a time, 4s apart when visible, 60s apart when hidden
+  const nowB = Date.now();
+  if (pollRemoteBuild.busy || nowB - (pollRemoteBuild.at || 0) < (document.visibilityState === "hidden" ? 60000 : 3500)) return;
+  pollRemoteBuild.busy = true;
+  pollRemoteBuild.at = nowB;
   try {
     const txt = await fetch("/?nocache=1&t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text() : "");
     const m = String(txt || "").match(/app\.js\?v=(\d+)/);
@@ -4756,6 +4775,7 @@ async function pollRemoteBuild() {
     if (isDismissed(m[1])) return;
     flagAppUpdate(m[1]);
   } catch {}
+  finally { pollRemoteBuild.busy = false; }
 }
 function scheduleAutoUpdate() {
   // 只留更新列。自動重載會和 Service Worker 互相觸發，畫面一直跳。
@@ -4784,6 +4804,10 @@ async function announceBuild(fileVer) {
   } catch {}
 }
 async function pullBuild() {
+  const nowP = Date.now();
+  if (pullBuild.busy || nowP - (pullBuild.at || 0) < (document.visibilityState === "hidden" ? 60000 : 3500)) return;
+  pullBuild.busy = true;
+  pullBuild.at = nowP;
   try {
     const res = await fetch(BUILD_API + "?t=" + Date.now(), { headers: { "X-Tongjie-Key": SYNC_KEY }, cache: "no-store" });
     if (!res.ok) return;
@@ -4791,6 +4815,7 @@ async function pullBuild() {
     const ver = String((o && o.fileVer) || "");
     if (ver && Number(ver) > Number(FILE_VER) && !isDismissed(ver)) flagAppUpdate(ver);
   } catch {}
+  finally { pullBuild.busy = false; }
 }
 function promptAppUpdate(reg) {
   const ver = String(ui.pendingFileVer || FILE_VER);
@@ -4850,9 +4875,17 @@ function watchAppUpdate(reg) {
       }
     });
   });
-  const check = () => { try { reg.update(); } catch {} };
+  // 2624 audit: the service worker update check ran every 8s even in a hidden window; now at most every 30s, never while hidden or offline
+  const check = () => {
+    try {
+      if (document.visibilityState === "hidden" || navigator.onLine === false) return;
+      if (Date.now() - (check.at || 0) < 25000) return;
+      check.at = Date.now();
+      reg.update();
+    } catch {}
+  };
   check();
-  setInterval(check, 8 * 1000);
+  setInterval(check, 30 * 1000);
   const tickBuild = () => {
     check();
     pollRemoteBuild();
@@ -4867,7 +4900,6 @@ function watchAppUpdate(reg) {
     if (document.visibilityState === "hidden") return;
     pollRemoteBuild();
   }, 4000);
-  setInterval(pollRemoteBuild, 20000);
 }
 let __reloading = false;
 if ("serviceWorker" in navigator && navigator.serviceWorker.controller && !EMBED_PAGE) {
@@ -5336,7 +5368,18 @@ function publicLineBinds(data) {
   const unmatched = data && Array.isArray(data.unmatched) ? data.unmatched.filter(u => u && u.ref).map(u => ({ ref: String(u.ref), at: Number(u.at) || 0, amount: Number(u.amount) || 0, fromTail: String(u.fromTail || ""), toTail: String(u.toTail || ""), toOk: u.toOk !== false, on: String(u.on || "") })) : null;
   return { byRoom, payProofs, payRooms, unmatched, workerVer: (data && data.workerVer) || "" };
 }
-async function refreshLineBinds() {
+// 2624: opts.light = one source per check (the same-origin /line-binds, which already merges the worker's binds; the worker itself only if that fails)
+// 2624 audit: one check in flight at a time (callers share it), and after every source failed the next checks back off (5s, 10s ... 60s).
+function refreshLineBinds(opts) {
+  const key = opts && opts.light ? "light" : "full";
+  const cur = refreshLineBinds.run;
+  if (cur && cur.key === key) return cur.p;
+  if (Date.now() < (refreshLineBinds.failUntil || 0)) return Promise.resolve();
+  const p = refreshLineBindsNow(opts).finally(() => { if (refreshLineBinds.run && refreshLineBinds.run.p === p) refreshLineBinds.run = null; });
+  refreshLineBinds.run = { key, p };
+  return p;
+}
+async function refreshLineBindsNow(opts) {
   const merge = (a, b) => {
     a = publicLineBinds(a); b = publicLineBinds(b);
     return {
@@ -5354,12 +5397,22 @@ async function refreshLineBinds() {
       urls.push(location.origin + "/line-binds");
     }
   } catch {}
+  const light = !!(opts && opts.light);
+  if (light) urls.reverse();
+  let anyOk = false;
   for (const u of urls) {
     try {
       const res = await fetch(u, { cache: "no-store", headers: { "X-Tongjie-Key": SYNC_KEY } });
       if (!res.ok) continue;
       out = merge(out, await res.json());
+      anyOk = true;
+      if (light) break;
     } catch {}
+  }
+  if (anyOk) refreshLineBinds.fails = 0;
+  else {
+    refreshLineBinds.fails = Math.min(5, (refreshLineBinds.fails || 0) + 1);
+    refreshLineBinds.failUntil = Date.now() + Math.min(60000, 5000 * Math.pow(2, refreshLineBinds.fails - 1));
   }
   ui.lineBinds = out;
   if (state && state.lineBinds) ui.lineBinds = merge(ui.lineBinds, state.lineBinds);
@@ -5580,14 +5633,14 @@ async function syncLinePayProof(opts) {
   const t0 = typeof me === "function" ? me() : null;
   const r0 = typeof myRoom === "function" ? myRoom() : null;
   if (!t0 || !r0 || isDemoTenant(t0) || isDevPreview() || isProspectPreview()) {
-    await refreshLineBinds();
+    await refreshLineBinds({ light: true });
     try { applySeenPayProofs(); } catch {}
     return false;
   }
   if (opts && opts.pull && !paidThisMonth(t0)) {
     try { await pullCloud(); } catch {}
   }
-  await refreshLineBinds();
+  await refreshLineBinds({ light: true });
   try { applySeenPayProofs(); } catch {}
   const t = typeof me === "function" ? me() : null;
   const r = typeof myRoom === "function" ? myRoom() : null;
@@ -5608,41 +5661,81 @@ async function syncLinePayProof(opts) {
   }
   return false;
 }
+// 2624: what the pay page shows depends on these; a check only re-renders when one of them changed (a paid tenant used to re-render forever)
+function paySyncSig() {
+  try {
+    const t = typeof me === "function" ? me() : null;
+    const r = typeof myRoom === "function" ? myRoom() : null;
+    if (!t || !r) return "";
+    const lb = ui.lineBinds || {};
+    const no = String(r.no);
+    return JSON.stringify([!!paidThisMonth(t), t.paidVia || "", t.lineProofYm || "", t.payToldYm || "", (lb.payProofs && lb.payProofs[no]) || null, !!(lb.byRoom && lb.byRoom[no]), (lb.payRooms && lb.payRooms[no]) || null]);
+  } catch { return ""; }
+}
+// one check at a time, and not more often than cooldownMs
+function paySyncGuarded(cooldownMs) {
+  if (ui.paySyncBusy) return;
+  const now = Date.now();
+  if (now - (ui.paySyncAt || 0) < cooldownMs) return;
+  ui.paySyncBusy = true;
+  ui.paySyncAt = now;
+  const before = paySyncSig();
+  let p;
+  try { p = syncLinePayProof({ pull: true }); } catch { ui.paySyncBusy = false; return; }
+  Promise.resolve(p).then(ok => {
+    const changed = paySyncSig() !== before;
+    let told = false;
+    if (ok && !ui.payStepTold) {
+      ui.payStepTold = true;
+      toast("本月已繳費");
+      told = true;
+    }
+    if (changed || told) {
+      ui.keepScroll = true;
+      render();
+    }
+  }).catch(() => {}).finally(() => { ui.paySyncBusy = false; });
+}
 function armLinePayProofPoll() {
   if (!ui.payProofVis) {
     ui.payProofVis = 1;
     const onBack = () => {
       if (document.visibilityState && document.visibilityState !== "visible") return;
       if (ui.page !== "pay") return;
-      syncLinePayProof({ pull: true }).then(ok => {
-        if (!ok || ui.payStepTold) return;
-        ui.payStepTold = true;
-        toast("本月已繳費");
-        ui.keepScroll = true;
-        render();
-      });
+      paySyncGuarded(3000);
     };
     document.addEventListener("visibilitychange", onBack);
     window.addEventListener("focus", onBack);
   }
+  // 2624: payProofTimer stays set while a check runs and until the next setTimeout replaces it, so only one poller can exist
   if (ui.payProofTimer) return;
   ui.payProofUntil = Date.now() + 120000;
   let n = 0;
+  const stop = () => { ui.payProofTimer = 0; };
   const tick = async () => {
-    ui.payProofTimer = 0;
     const watching = ui.page === "pay" || ui.page === "home" || Date.now() < (ui.payProofUntil || 0);
-    if (!watching) return;
-    const ok = await syncLinePayProof({ pull: n === 0 });
-    if (ok && (ui.page === "pay" || ui.page === "home")) {
-      if (!ui.payStepTold) {
+    if (!watching) { stop(); return; }
+    try {
+      const before = paySyncSig();
+      const ok = await syncLinePayProof({ pull: n === 0 });
+      let unlocked = false;
+      try { const t = me(), r = myRoom(); unlocked = !!(t && r && tenantLineUnlocked(t, r)); } catch {}
+      const changed = paySyncSig() !== before;
+      let told = false;
+      if (ok && !ui.payStepTold) {
         ui.payStepTold = true;
         toast("本月已繳費");
+        told = true;
       }
-      ui.keepScroll = true;
-      render();
-    }
-    n += 1;
-    if (n < 48 && watching) ui.payProofTimer = setTimeout(tick, 1500);
+      if ((changed || told) && (ui.page === "pay" || ui.page === "home")) {
+        ui.keepScroll = true;
+        render();
+      }
+      n += 1;
+      // paid or unlocked: nothing left to wait for
+      if (ok || unlocked || n >= 24) { stop(); return; }
+      ui.payProofTimer = setTimeout(tick, n < 8 ? 1500 : 4000);
+    } catch { stop(); }
   };
   ui.payProofTimer = setTimeout(tick, 400);
 }
@@ -6170,7 +6263,7 @@ function ensureLeaveSignCloud(t, r) {
   if (!ensureLeaveSignCloud.timer) {
     ensureLeaveSignCloud.timer = setInterval(() => {
       try {
-        if (ui.role !== "tenant") return;
+        if (ui.role !== "tenant" || document.visibilityState === "hidden") return;
         const who = typeof me === "function" ? me() : null;
         if (who) ensureLeaveSignCloud(who, typeof myRoom === "function" ? myRoom() : null);
       } catch {}
@@ -17001,6 +17094,7 @@ function connectPaidCloud() {
       if (!pkt) return;
       if (pkt.type === 2) {
         paidWsOk = true;
+        connectPaidCloud.fails = 0;
         try {
           ws.send(mqttSubPkt(PAID_TOPIC));
           ws.send(mqttSubPkt(MONEY_TOPIC));
@@ -17046,12 +17140,15 @@ function connectPaidCloud() {
       clearInterval(paidPingTimer);
       connectPaidCloud.i = connectPaidCloud.i ? 0 : 1;
       clearTimeout(paidWsTimer);
-      paidWsTimer = setTimeout(connectPaidCloud, 2000);
+      // 2624 audit: was a fixed 2s retry forever; now 2s, 4s, 8s ... up to 60s (reset once connected)
+      connectPaidCloud.fails = Math.min(5, (connectPaidCloud.fails || 0) + 1);
+      paidWsTimer = setTimeout(connectPaidCloud, Math.min(60000, 1000 * Math.pow(2, connectPaidCloud.fails)));
     };
     ws.onerror = () => { try { ws.close(); } catch {} };
   } catch {
     clearTimeout(paidWsTimer);
-    paidWsTimer = setTimeout(connectPaidCloud, 4000);
+    connectPaidCloud.fails = Math.min(5, (connectPaidCloud.fails || 0) + 1);
+    paidWsTimer = setTimeout(connectPaidCloud, Math.min(60000, 2000 * Math.pow(2, connectPaidCloud.fails)));
   }
 }
 function stampPaidMark(data, t) {
@@ -17675,10 +17772,12 @@ function applyAnnLive(pack) {
 }
 async function pullAnnLive() {
   if (pullAnnLive.busy || !state) return;
+  // 2624 audit: ran every second per open window; now every 4s, and after an error (429 included) it waits 30s
+  if (Date.now() < (pullAnnLive.until || 0)) return;
   pullAnnLive.busy = true;
   try {
     const res = await fetch(ANN_API + "?t=" + Date.now(), { headers: { "X-Tongjie-Key": SYNC_KEY }, cache: "no-store" });
-    if (!res.ok) return;
+    if (!res.ok) { pullAnnLive.until = Date.now() + 30000; return; }
     const pack = await res.json();
     if (!pack || !pack.at || pullAnnLive.at === pack.at) return;
     const changed = applyAnnLive(pack);
@@ -18809,10 +18908,13 @@ async function pushCloud() {
     try { await pullCloud(); } catch {}
     if (!window.__cloudPulled) {
       // Could not read a current cloud copy yet (offline, error, or a stale read): keep the changes and retry later.
+      // 2624 audit: retry in 3s, 6s, 12s ... up to 30s (was a fixed 3s forever)
       clearTimeout(pushCloud.retryT);
-      pushCloud.retryT = setTimeout(() => { try { pushCloud(); } catch {} }, 3000);
+      pushCloud.retryN = Math.min(4, (pushCloud.retryN || 0) + 1);
+      pushCloud.retryT = setTimeout(() => { try { pushCloud(); } catch {} }, Math.min(30000, 1500 * Math.pow(2, pushCloud.retryN)));
       return false;
     }
+    pushCloud.retryN = 0;
     if (pushBusy) { pushAgain = true; return false; }
   }
   pushBusy = true;
@@ -18827,10 +18929,14 @@ async function pushCloud() {
     applyRepairStatusBox(state.repairs);
     try { applyRepairAppointBox(state.repairs); } catch {}
     let remote = null;
+    let remoteFail = false;
     try {
       const cur = await fetch(DATA_API, { headers: { "X-Tongjie-Key": SYNC_KEY }, cache: "no-store" });
       if (cur.ok) remote = await cur.json();
-    } catch {}
+      else remoteFail = true;
+    } catch { remoteFail = true; }
+    // 2624 audit: never merge against "no cloud copy" when the read just failed or was rate limited (the retry below backs off)
+    if (remoteFail && window.__cloudPulled) throw new Error("remote-read");
     try { scrub7051Tests(state); } catch {}
     const goneTenants = [...new Set([].concat((remote && remote.goneTenants) || [], state.goneTenants || []).map(String))];
     state.goneTenants = goneTenants;
@@ -19151,10 +19257,15 @@ async function pushCloud() {
   try { persistAnnMedia(state); persistRepairMedia(state); persistRepairStat(state); persistAvatars(state); } catch {}
   try { publishPaidCloud(); } catch {}
   pushBusy = false;
+  // 2624 audit: a failed write used to be retried every ~30ms for ever; now 2s, 4s, 8s ... up to 60s (reset by the next success)
+  if (ui.cloudOk) pushCloud.failN = 0;
+  else pushCloud.failN = Math.min(6, (pushCloud.failN || 0) + 1);
   if (pushAgain || cloudDirty) {
     pushAgain = false;
     cloudDirty = true;
-    setTimeout(() => { try { pushCloud(); } catch {} }, 30);
+    const wait = ui.cloudOk ? 30 : Math.min(60000, 1000 * Math.pow(2, pushCloud.failN));
+    clearTimeout(pushCloud.againT);
+    pushCloud.againT = setTimeout(() => { try { pushCloud(); } catch {} }, wait);
   }
   return !!ui.cloudOk;
 }
@@ -31180,6 +31291,7 @@ function resetMoveInForm() {
   ui.moveFillPushT = 0;
   ui.moveFillHold = true;
   if (ui.moveFillPoll) { clearTimeout(ui.moveFillPoll); ui.moveFillPoll = 0; }
+  ui.moveFillPollTok = null;
   const fresh = blankMoveIn();
   if (shareId) fresh.shareId = shareId;
   ui.moveIn = fresh;
@@ -35745,7 +35857,7 @@ function startAdminPayWatch() {
   if (startAdminPayWatch.timer) return;
   startAdminPayWatch.timer = setInterval(() => {
     if (!ui || ui.role !== "admin" || document.visibilityState === "hidden") return;
-    refreshLineBinds().then(() => {
+    refreshLineBinds({ light: true }).then(() => {
       try { applySeenPayProofs(); } catch {}
       try { closeResolvedLineNotes(); } catch {}
       try {
@@ -35757,7 +35869,7 @@ function startAdminPayWatch() {
         }
       } catch {}
     }).catch(() => {});
-  }, 3000);
+  }, 5000);
 }
 function payToldKey(no) { return "tj-pay-told-" + payYmNow() + "-" + String(no || ""); }
 function payToldAlready(t, no) {
@@ -46455,15 +46567,8 @@ function bindTenant() {
       render();
     };
     if (ui.page === "pay") {
-      syncLinePayProof({ pull: true }).then(ok => {
-        if (!ok) return;
-        if (!ui.payStepTold) {
-          ui.payStepTold = true;
-          toast("本月已繳費");
-        }
-        ui.keepScroll = true;
-        render();
-      });
+      // 2624: not on every render (that looped: check -> render -> bindTenant -> check ...); at most one check per 30s, one at a time
+      paySyncGuarded(30000);
     }
   }
   document.querySelectorAll("[data-gcal]").forEach(btn => {
@@ -47409,6 +47514,8 @@ async function readMoveFill(id) {
   if (!key) return null;
   try {
     const res = await fetch(moveFillApi(key) + "?t=" + Date.now(), { headers: { "X-Tongjie-Key": SYNC_KEY }, cache: "no-store" });
+    if (res.status === 429 || res.status >= 500) readMoveFill.fails = Math.min(4, (readMoveFill.fails || 0) + 1);
+    else readMoveFill.fails = 0;
     if (!res.ok) return null;
     const doc = await res.json();
     if (!doc || !doc.fields) return null;
@@ -47417,7 +47524,7 @@ async function readMoveFill(id) {
     if ((doc.fields.signStrokes || []).length) doc.fields.signArmed = true;
     if ((doc.fields.signStrokes2 || []).length) doc.fields.signArmed2 = true;
     return doc;
-  } catch { return null; }
+  } catch { readMoveFill.fails = Math.min(4, (readMoveFill.fails || 0) + 1); return null; }
 }
 async function putMoveFill(by, opt) {
   const d = ensureMoveIn();
@@ -47634,10 +47741,23 @@ async function pullMoveFill() {
 }
 function startMoveFillPoll() {
   if (ui.moveFillPoll) return;
+  const token = {};
+  ui.moveFillPollTok = token;
+  // 2624 audit: was a new read every 280ms whether or not the last one had finished, hidden or not; now one read at a time,
+  // 0.6s apart on the move-in page, 5s while hidden, 1.5s elsewhere (no request), and 3s, 6s ... up to 15s while the server errors
   const tick = async () => {
-    ui.moveFillPoll = setTimeout(tick, 280);
-    if (ui.page !== "move-in" || document.hidden) return;
-    try { await pullMoveFill(); } catch {}
+    let wait = 1500;
+    if (document.hidden) wait = 5000;
+    else if (ui.page === "move-in") {
+      if (!tick.busy) {
+        tick.busy = true;
+        try { await pullMoveFill(); } catch {}
+        finally { tick.busy = false; }
+      }
+      wait = readMoveFill.fails ? Math.min(15000, 1500 * Math.pow(2, readMoveFill.fails)) : 600;
+    }
+    if (ui.moveFillPollTok !== token) return;
+    ui.moveFillPoll = setTimeout(tick, wait);
   };
   ui.moveFillPoll = setTimeout(tick, 200);
 }
@@ -53858,6 +53978,11 @@ async function boot() {
   const syncTick = async () => {
     if (syncTick.busy) return;
     if (ui.adminNavAt && Date.now() - ui.adminNavAt < 4000) return;
+    // 2624 audit: a hidden window checks the cloud once a minute, not every 4s (coming back to the app syncs at once)
+    if (document.visibilityState === "hidden") {
+      if (Date.now() - (syncTick.hiddenAt || 0) < 60000) return;
+      syncTick.hiddenAt = Date.now();
+    }
     syncTick.busy = true;
     try {
       try { releaseDueAnnouncements(); } catch {}
@@ -53911,7 +54036,7 @@ async function boot() {
   setInterval(() => {
     if (document.visibilityState === "hidden") return;
     pullAnnLive();
-  }, 1000);
+  }, 4000);
   setTimeout(() => { try { pullAnnLive(); } catch {} }, 400);
   setInterval(beatPresence, 25000);
   try { startAdminPayWatch(); } catch {}
