@@ -45,8 +45,8 @@ const ACCOUNT_BANKS = { "統潔": ["聯邦", "農會", "兆豐"], "信潔": ["�
 const BANK_PLACES = ["聯邦", "兆豐", "農會", "超商"];
 const PERSONAL_PEOPLE = ["趙文榮", "趙洪漳", "趙浩鈞", "趙文彬", "趙苡真", "趙海成、趙正賢", "趙貴美", "江秀霞", "黃思敏", "趙淑芬", "許喻涵"];
 const PERSONAL_ACCOUNTS = PERSONAL_PEOPLE.map(p => "個人戶·" + p);
-const APP_STAMP = "2026-12-06-14-10";
-const APP_EDIT_COUNT = 2625;
+const APP_STAMP = "2026-12-06-16-00";
+const APP_EDIT_COUNT = 2626;
 const APP_VERSION = APP_STAMP + "-" + String(APP_EDIT_COUNT);
 const FILE_VER = (function () {
   try {
@@ -633,6 +633,9 @@ const STUDIO_FEE_VER = "20260831-2120";
 // ---------------------------------------------------------------------------
 const CHANGELOG = [
   { ver: APP_VERSION, items: [
+    { text: "開發者後台的概覽不再顯示「LINE 轉帳待指定房號」卡片。認不出房號的轉帳仍會照常記下，官方 LINE 回覆也不變；綁定房號或標記「不是租客」的功能都還在，只是這張卡片不再畫在畫面上。最低版本調到 2626，還開著舊版的視窗會「請更新」並重新載入。", head: "概覽不再列出待指定轉帳", before: "changelog/2026-12-06-xfer-card-hide-before.svg", after: "changelog/2026-12-06-xfer-card-hide-after.svg", aud: ["開發者後台"] }
+  ] },
+  { ver: "2026-12-06-14-10-2625", items: [
     { text: "重開 App 進到租客頁時，畫面會卡住幾秒：同步雲端時，對每一筆已刪的進出帳都重算一次全部租客合併（測試時三百多筆就重算三百多次，最長一次擋住畫面約 13 秒）。現在同一套合併與退房電費編號整次同步只算一次；進出帳整理改成資料有變才再寫入，不會一打開就連續整理很多次；租客名單若沒變就不再重畫。點進租客分頁後，最長一次卡住從約 13 秒降到約 0.14 秒（同條件、模擬較慢手機）。名單內容與帳務資料不變。最低版本調到 2625，還開著舊版的視窗會「請更新」並重新載入。", head: "租客頁不再卡住", before: "changelog/2026-12-06-tenants-jank-before.svg", after: "changelog/2026-12-06-tenants-jank-after.svg", aud: ["開發者後台"] }
   ] },
   { ver: "2026-12-06-12-30-2624", items: [
@@ -42072,7 +42075,8 @@ function bindDashViewBody() {
 }
 function adminDash() {
   const books = ui.dashView === "report";
-  return `<div class="dash">${dashSwitchHtml()}${lineUnmatchedHtml()}<div id="dash-view-body">${dashOverviewHtml(books ? "books" : "glance")}</div></div>`;
+  // 2626: 概覽不再畫「LINE 轉帳待指定房號」卡片；資料、綁定與 LINE 回覆邏輯仍在，lineUnmatchedHtml 仍可產生卡片 HTML。
+  return `<div class="dash">${dashSwitchHtml()}<div id="dash-view-body">${dashOverviewHtml(books ? "books" : "glance")}</div></div>`;
 }
 function netAssetSeries() {
   const FROM = "2026-07-01";
