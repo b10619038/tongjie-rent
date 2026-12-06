@@ -1,4 +1,7 @@
-export async function onRequest() {
+import { rateHit, tooMany } from "../_rate.js";
+
+export async function onRequest(context) {
+  if (context && context.request && rateHit(context.request, "typhoon", 30, 60000)) return tooMany(60000);
   const headers = {
     "Content-Type": "application/json; charset=utf-8",
     "Cache-Control": "public, max-age=300",
