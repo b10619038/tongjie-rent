@@ -1,3 +1,5 @@
+import { rateHit, tooMany } from "../../_rate.js";
+
 const KEY = "tj-82934388";
 
 function json(data, status) {
@@ -28,6 +30,8 @@ export async function onRequest(context) {
   const { request, env } = context;
   if (request.method === "OPTIONS") return json("", 204);
   if (request.headers.get("X-Tongjie-Key") !== KEY) return json({ error: "key" }, 403);
+  // 2624: the move-in form is read every ~0.6s by each open page; 300 per minute per address leaves room for a few devices behind one router
+  if (rateHit(request, "mfill", 300, 60000)) return tooMany(60000);
   const id = String((context.params && context.params.id) || "").replace(/[^a-zA-Z0-9._-]/g, "").slice(0, 40);
   if (!id) return json({ error: "file" }, 400);
   const kv = "mfill:" + id;

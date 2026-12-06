@@ -1,3 +1,4 @@
+import { rateHit, tooMany } from "../_rate.js";
 const STORE = "https://tongjie-app.pages.dev/__keep/";
 
 function json(data, extra, status) {
@@ -56,6 +57,7 @@ async function dropSnap(env, id) {
 export async function onRequest(context) {
   const request = context.request;
   const env = context.env;
+  if (request.method !== "OPTIONS" && rateHit(request, "session", 60, 60000)) return tooMany(60000);
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: { "Cache-Control": "no-store" } });
   const sid = readCookie(request, "tj_sid");
   if (request.method === "GET") {

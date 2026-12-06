@@ -1,3 +1,5 @@
+import { rateHit, tooMany } from "../_rate.js";
+
 const KEY = "ann-live";
 
 function json(data, status) {
@@ -27,8 +29,12 @@ export async function onRequest(context) {
   const env = context.env;
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: { "Cache-Control": "no-store" } });
   if (!allowed(request)) return json({ error: "key" }, 403);
-  if (request.method === "GET") return json(await readPack(env));
+  if (request.method === "GET") {
+    if (rateHit(request, "ann", 30, 10000)) return tooMany(10000);
+    return json(await readPack(env));
+  }
   if (request.method !== "PUT" && request.method !== "POST") return json({ error: "method" }, 405);
+  if (rateHit(request, "ann-put", 30, 10000)) return tooMany(10000);
   let body = {};
   try { body = await request.json(); } catch {}
   const pack = {
