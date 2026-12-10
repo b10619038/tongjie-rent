@@ -1048,6 +1048,9 @@ function xferDesc(x) {
     x.fromTail ? "轉出末碼 " + x.fromTail : ""].filter(Boolean).join("，");
 }
 const LINE_ACK = "收到，管理員會與您聯繫。";
+// 2628: the neutral LINE_ACK is NOT sent for photos that are not transfer receipts (contract / ID / other photo = "other", unreadable = "unknown").
+// Set to true to bring that neutral reply back; logging / forwarding to the owner and pending-image storage are unaffected either way.
+export const LINE_PHOTO_ACK_ENABLED = false;
 async function ackDue(userId) {
   if (!userId) return false;
   const url = "https://internal/line-acks";
@@ -1394,7 +1397,7 @@ export async function handleLineEvents(request, env) {
         notePendingImage(data, userId, imgRoom);
         dirty = true;
       }
-      if (bound && replyToken && await ackDue(userId)) await reply(replyToken, LINE_ACK);
+      if (LINE_PHOTO_ACK_ENABLED && bound && replyToken && await ackDue(userId)) await reply(replyToken, LINE_ACK);
       continue;
     }
     if (bound) {
