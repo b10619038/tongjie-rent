@@ -1049,6 +1049,7 @@ function xferDesc(x) {
 }
 const LINE_ACK = "收到，管理員會與您聯繫。";
 // 2628: the neutral LINE_ACK is NOT sent for photos that are not transfer receipts (contract / ID / other photo = "other", unreadable = "unknown").
+// 2629: the same switch also covers the neutral LINE_ACK for a slip-like photo (not awaiting 「已繳費」) and for ordinary text from a bound tenant (e.g. 「續約」).
 // Set to true to bring that neutral reply back; logging / forwarding to the owner and pending-image storage are unaffected either way.
 export const LINE_PHOTO_ACK_ENABLED = false;
 async function ackDue(userId) {
@@ -1389,7 +1390,7 @@ export async function handleLineEvents(request, env) {
         } else {
           notePendingImage(data, userId, imgRoom);
           dirty = true;
-          if (bound && replyToken && await ackDue(userId)) await reply(replyToken, LINE_ACK);
+          if (LINE_PHOTO_ACK_ENABLED && bound && replyToken && await ackDue(userId)) await reply(replyToken, LINE_ACK);
         }
         continue;
       }
@@ -1402,7 +1403,7 @@ export async function handleLineEvents(request, env) {
     }
     if (bound) {
       if (userId) justBound.push({ room: bound, userId });
-      if (msg.type === "text" && text && replyToken && await ackDue(userId)) await reply(replyToken, LINE_ACK);
+      if (LINE_PHOTO_ACK_ENABLED && msg.type === "text" && text && replyToken && await ackDue(userId)) await reply(replyToken, LINE_ACK);
       continue;
     }
   }
