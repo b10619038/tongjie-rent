@@ -45,8 +45,8 @@ const ACCOUNT_BANKS = { "統潔": ["聯邦", "農會", "兆豐"], "信潔": ["�
 const BANK_PLACES = ["聯邦", "兆豐", "農會", "超商"];
 const PERSONAL_PEOPLE = ["趙文榮", "趙洪漳", "趙浩鈞", "趙文彬", "趙苡真", "趙海成、趙正賢", "趙貴美", "江秀霞", "黃思敏", "趙淑芬", "許喻涵"];
 const PERSONAL_ACCOUNTS = PERSONAL_PEOPLE.map(p => "個人戶·" + p);
-const APP_STAMP = "2026-12-06-16-00";
-const APP_EDIT_COUNT = 2626;
+const APP_STAMP = "2026-12-10-23-00";
+const APP_EDIT_COUNT = 2627;
 const APP_VERSION = APP_STAMP + "-" + String(APP_EDIT_COUNT);
 const FILE_VER = (function () {
   try {
@@ -633,6 +633,9 @@ const STUDIO_FEE_VER = "20260831-2120";
 // ---------------------------------------------------------------------------
 const CHANGELOG = [
   { ver: APP_VERSION, items: [
+    { text: "官方 LINE 不再把合約、證件等照片當成繳費截圖：之前租客先傳過「已繳費」，之後不管再傳什麼照片（例如某房客的租賃契約），系統都直接當成轉帳截圖，回「已收到繳費回報與截圖」並把繳費證明補齊。現在會先讀照片上的文字，只有確定是轉帳憑證（有金額、轉帳成功字樣、公司帳號或轉出帳號末五碼）才回覆並記帳；像契約、身分證、其他照片，以及讀不出文字的照片，都不回繳費相關的話、也不記帳，只回一般的「收到，管理員會與您聯繫。」（六小時內最多一次），照片仍會照常轉給管理員。讀不出來的照片會先留作待配對，租客之後傳「已繳費」時管理員仍可核對。看起來像轉帳但格式特殊的截圖，維持原本的處理。只改 Pages 的 LINE 後端（functions/_pay.js），LINE 後端 tongjie-line 沒有更動；預繳、未綁定轉帳「已收到轉帳資料，謝謝您」、25 日提醒、舊租客不用再問房號姓名等規則都不變。這一版沒有改動畫面，最低版本維持 2626。", head: "LINE 照片不再誤認為繳費", before: "changelog/2026-12-10-line-image-before.svg", after: "changelog/2026-12-10-line-image-after.svg", aud: ["開發者後台"] }
+  ] },
+  { ver: "2026-12-06-16-00-2626", items: [
     { text: "開發者後台的概覽不再顯示「LINE 轉帳待指定房號」卡片。認不出房號的轉帳仍會照常記下，官方 LINE 回覆也不變；綁定房號或標記「不是租客」的功能都還在，只是這張卡片不再畫在畫面上。最低版本調到 2626，還開著舊版的視窗會「請更新」並重新載入。", head: "概覽不再列出待指定轉帳", before: "changelog/2026-12-06-xfer-card-hide-before.svg", after: "changelog/2026-12-06-xfer-card-hide-after.svg", aud: ["開發者後台"] }
   ] },
   { ver: "2026-12-06-14-10-2625", items: [
