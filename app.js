@@ -45,8 +45,8 @@ const ACCOUNT_BANKS = { "統潔": ["聯邦", "農會", "兆豐"], "信潔": ["�
 const BANK_PLACES = ["聯邦", "兆豐", "農會", "超商"];
 const PERSONAL_PEOPLE = ["趙文榮", "趙洪漳", "趙浩鈞", "趙文彬", "趙苡真", "趙海成、趙正賢", "趙貴美", "江秀霞", "黃思敏", "趙淑芬", "許喻涵"];
 const PERSONAL_ACCOUNTS = PERSONAL_PEOPLE.map(p => "個人戶·" + p);
-const APP_STAMP = "2026-12-10-23-20";
-const APP_EDIT_COUNT = 2628;
+const APP_STAMP = "2026-12-10-23-50";
+const APP_EDIT_COUNT = 2629;
 const APP_VERSION = APP_STAMP + "-" + String(APP_EDIT_COUNT);
 const FILE_VER = (function () {
   try {
@@ -633,6 +633,9 @@ const STUDIO_FEE_VER = "20260831-2120";
 // ---------------------------------------------------------------------------
 const CHANGELOG = [
   { ver: APP_VERSION, items: [
+    { text: "官方 LINE 剩下的兩種一般回覆「收到，管理員會與您聯繫。」也先關閉：一是租客傳來看起來像轉帳、但系統無法確定的截圖，而且之前沒有傳過「已繳費」；二是已綁定的租客傳來一般文字（例如「續約」）。現在這兩種情況都不再自動回覆。訊息和照片仍會照常轉給管理員、照常留存，像轉帳的截圖也照樣留作待配對。這兩種和 2628 關閉的非轉帳照片共用同一個開關 LINE_PHOTO_ACK_ENABLED（目前是 false），之後要恢復只要改回 true。其他回覆都不變：確定是轉帳憑證的回覆、預繳句、未綁定轉帳「已收到轉帳資料，謝謝您」、「已繳費」文字流程、新租客的綁定提示。只改 Pages 的 LINE 後端（functions/_pay.js），LINE 後端 tongjie-line 沒有更動。這一版沒有改動畫面，最低版本維持 2626。", head: "一般回覆全部先關閉", before: "changelog/2026-12-10-line-neutral-ack-before.svg", after: "changelog/2026-12-10-line-neutral-ack-after.svg", aud: ["開發者後台"] }
+  ] },
+  { ver: "2026-12-10-23-20-2628", items: [
     { text: "官方 LINE 對合約、證件、其他照片，以及讀不出文字的照片，先不再自動回覆「收到，管理員會與您聯繫。」。2627 起這類照片已不會被當成繳費、也不記帳，但會回這句一般訊息；現在改成完全不自動回覆。照片仍會照常轉給管理員、照常留存，讀不出來的照片也照樣留作待配對。之後需要再加回來時，只要把後端的開關 LINE_PHOTO_ACK_ENABLED 改回 true 即可。轉帳截圖、以及看起來像轉帳但格式特殊的截圖，回覆和記帳都維持原樣；預繳、未綁定轉帳「已收到轉帳資料，謝謝您」、25 日提醒、舊租客不用再問房號姓名等規則也不變。只改 Pages 的 LINE 後端（functions/_pay.js），LINE 後端 tongjie-line 沒有更動。這一版沒有改動畫面，最低版本維持 2626。", head: "非轉帳照片不再自動回覆", before: "changelog/2026-12-10-line-photo-ack-before.svg", after: "changelog/2026-12-10-line-photo-ack-after.svg", aud: ["開發者後台"] }
   ] },
   { ver: "2026-12-10-23-00-2627", items: [
