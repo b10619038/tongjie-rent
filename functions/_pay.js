@@ -109,6 +109,7 @@ export async function adminBindXfer(ref, no) {
     fy = await earlyPayYm(no, px.amount, xferAtMs(px));
     noteXferProof(data, no, px, fy);
   }
+  queueBankTail(data, no, px);
   dropFlag(data, uid);
   await saveBinds(data);
   try { await syncLineFaces([{ room: no, userId: uid }]); } catch {}
@@ -456,6 +457,9 @@ function stampWrite(state, src, extra) {
 }
 export async function saveBinds(data) {
   bindsMem.at = 0; bindsMem.data = null;
+  // 2629: transient list of matched 轉出末碼; never stored in the binds cache
+  const tailAdds = (data && Array.isArray(data.__tailAdds)) ? data.__tailAdds.slice() : [];
+  if (data && data.__tailAdds) delete data.__tailAdds;
   const body = JSON.stringify(data || {});
   await caches.default.put(BIND_URL, new Response(body, {
     headers: { "Cache-Control": "max-age=31536000", "Content-Type": "application/json" }
@@ -518,6 +522,14 @@ export async function saveBinds(data) {
         headers: { "Cache-Control": "max-age=31536000", "Content-Type": "application/json" }
       }));
     }
+    // 2629: save the sender's 轉出末碼 on the matched room's live tenant (only if new), bumping editedAt so newer-wins merges keep it
+    tailAdds.forEach(a => {
+      if (!a || !/^\d{5}$/.test(String(a.tail || ""))) return;
+      const room = (state.rooms || []).find(r => r && String(r.no) === String(a.room));
+      if (!room || room.kind === "factory" || room.demo) return;
+      const t = (state.tenants || []).find(x => x && x.roomId === room.id && !x.former && !x.incoming && !x.demo);
+      if (t && addBankTailToTenant(t, a.tail)) tenantDirty = true;
+    });
     // 2621: nothing changed for tenants or the binds copy: do not rewrite the whole shared data (a read that is a minute old would put old records back)
     const lbDirty = JSON.stringify(state.lineBinds || null) !== lbBefore;
     if (!tenantDirty && !lbDirty && !noted.length) return;
@@ -1022,6 +1034,26 @@ function xferDupOfFlag(data, userId, x) {
   const f = fl && fl.xfer;
   return !!(f && Date.now() - (Number(f.at) || 0) < XFER_DUP_MS && xferSame(f, x));
 }
+
+// 2629: a transfer that was matched to a room (bound LINE user, auto-match, admin bindXfer, room+name bind, early prepay) queues its
+// 轉出末碼 here; saveBinds writes it onto that room's live tenant (bankLast5, space-separated, deduped). Unmatched flags never queue.
+function queueBankTail(data, room, x) {
+  const tail = String((x && x.fromTail) || "").trim();
+  room = String(room || "");
+  if (!data || !/^\d{4}$/.test(room) || !/^\d{5}$/.test(tail)) return;
+  if (!Array.isArray(data.__tailAdds)) data.__tailAdds = [];
+  if (!data.__tailAdds.some(a => a && a.room === room && a.tail === tail)) data.__tailAdds.push({ room, tail });
+}
+function addBankTailToTenant(t, tail) {
+  tail = String(tail || "").trim();
+  if (!t || !/^\d{5}$/.test(tail)) return false;
+  const have = String(t.bankLast5 || "").split(/[^0-9]+/).filter(v => /^\d{5}$/.test(v));
+  if (have.includes(tail)) return false;
+  t.bankLast5 = have.concat(tail).join(" ");
+  t.edited = true;
+  t.editedAt = Date.now();
+  return true;
+}
 function noteXferProof(data, room, x, forYm) {
   const p = notePayProof(data, room, "text", forYm, !!forYm);
   if (!p) return null;
@@ -1031,6 +1063,7 @@ function noteXferProof(data, room, x, forYm) {
   p.receipt = { amount: x.amount || 0, toTail: x.toTail || "", fromTail: x.fromTail || "", toOk: x.toOk !== false };
   if (!same || !p.receiptAt) p.receiptAt = xat || Date.now();
   if (p.early && !p.xferOn) p.xferOn = taipeiYmdOf(Number(x.when) || p.receiptAt);
+  queueBankTail(data, room, x);
   return p;
 }
 async function xferAdminPush(title, body, tag) {

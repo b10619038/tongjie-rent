@@ -45,8 +45,8 @@ const ACCOUNT_BANKS = { "統潔": ["聯邦", "農會", "兆豐"], "信潔": ["�
 const BANK_PLACES = ["聯邦", "兆豐", "農會", "超商"];
 const PERSONAL_PEOPLE = ["趙文榮", "趙洪漳", "趙浩鈞", "趙文彬", "趙苡真", "趙海成、趙正賢", "趙貴美", "江秀霞", "黃思敏", "趙淑芬", "許喻涵"];
 const PERSONAL_ACCOUNTS = PERSONAL_PEOPLE.map(p => "個人戶·" + p);
-const APP_STAMP = "2026-12-10-23-50";
-const APP_EDIT_COUNT = 2629;
+const APP_STAMP = "2026-12-11-00-10";
+const APP_EDIT_COUNT = 2630;
 const APP_VERSION = APP_STAMP + "-" + String(APP_EDIT_COUNT);
 const FILE_VER = (function () {
   try {
@@ -633,6 +633,9 @@ const STUDIO_FEE_VER = "20260831-2120";
 // ---------------------------------------------------------------------------
 const CHANGELOG = [
   { ver: APP_VERSION, items: [
+    { text: "轉帳對到某一間之後，系統會自動把轉出帳號末五碼記在那間租客的「帳號末五碼」裡：已綁定的 LINE 傳來轉帳、用末五碼自動對上、租客傳房號姓名後對上先前的轉帳、管理員在待指定清單點房號（bindXfer），以及記成預繳的轉帳都算。原本只有管理員開著 App 點房號時才會記，現在由 Pages 的 LINE 後端直接寫入，App 沒開也會記。已記過的末五碼不重複，原本記的保留，並更新該租客的修改時間，避免被舊資料蓋回去。還沒對到房號的轉帳、以及合約或證件等非轉帳照片不會記。不新增任何 LINE 回覆，既有回覆規則與限速不變。只改 Pages 的 LINE 後端（functions/_pay.js），LINE 後端 tongjie-line 沒有更動。這一版沒有改動畫面，最低版本維持 2626。", head: "轉帳末五碼自動記下", before: "changelog/2026-12-10-bank-tail-before.svg", after: "changelog/2026-12-10-bank-tail-after.svg", aud: ["開發者後台"] }
+  ] },
+  { ver: "2026-12-10-23-50-2629", items: [
     { text: "官方 LINE 剩下的兩種一般回覆「收到，管理員會與您聯繫。」也先關閉：一是租客傳來看起來像轉帳、但系統無法確定的截圖，而且之前沒有傳過「已繳費」；二是已綁定的租客傳來一般文字（例如「續約」）。現在這兩種情況都不再自動回覆。訊息和照片仍會照常轉給管理員、照常留存，像轉帳的截圖也照樣留作待配對。這兩種和 2628 關閉的非轉帳照片共用同一個開關 LINE_PHOTO_ACK_ENABLED（目前是 false），之後要恢復只要改回 true。其他回覆都不變：確定是轉帳憑證的回覆、預繳句、未綁定轉帳「已收到轉帳資料，謝謝您」、「已繳費」文字流程、新租客的綁定提示。只改 Pages 的 LINE 後端（functions/_pay.js），LINE 後端 tongjie-line 沒有更動。這一版沒有改動畫面，最低版本維持 2626。", head: "一般回覆全部先關閉", before: "changelog/2026-12-10-line-neutral-ack-before.svg", after: "changelog/2026-12-10-line-neutral-ack-after.svg", aud: ["開發者後台"] }
   ] },
   { ver: "2026-12-10-23-20-2628", items: [
