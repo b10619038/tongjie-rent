@@ -864,6 +864,40 @@ export function parseTransferText(text, opt) {
   if (!ok) return null;
   return { when: xferWhenMs(s), amount, toTail, fromTail, companyHit, toOk: !toTail || xferCompanyTail(toTail) };
 }
+// 2627: what is in a photo the tenant sent. A contract, ID card or any other photo must never be answered as a payment or recorded as a
+// payment screenshot (7623's contract photo was: the old code counted ANY image that followed a 「已繳費」 text).
+//   "transfer" = strict transfer receipt (amount + success wording + company account or the payer's 5-digit tail) -> recorded exactly as before
+//   "slip"     = looks like a bank slip the strict reader could not fully parse (transfer word + amount + time/account) -> old screenshot handling
+//   "other"    = readable, not a transfer (contract, ID, repair photo, ...) -> no payment reply, nothing recorded
+const IMG_NONSLIP_GROUPS = [
+  /租賃|租約|契約|合約/,
+  /甲方|乙方|出租人|承租人|立契約人|立書人/,
+  /第\s*[一二三四五六七八九十0-9]+\s*條|條款|違約|押租金|保證金|租賃標的/,
+  /身分證|身份證|統一編號|出生|戶籍|國民身分/,
+  /簽名|簽章|蓋章|用印/
+];
+export function imageLooksNonTransfer(text) {
+  const s = xferNorm(text);
+  if (/契約書|租賃契約|租賃住宅|住宅租賃|租賃合約/.test(s)) return true;
+  return IMG_NONSLIP_GROUPS.filter(re => re.test(s)).length >= 2;
+}
+export function looksLikeSlipText(text) {
+  const s = xferNorm(text);
+  if (!s.trim() || s.length > 2500) return false;
+  if (imageLooksNonTransfer(s)) return false;
+  if (/尚未入帳|請匯至|請以現金|繳費通知|未成功|退款|退回|(交易|轉帳|匯款)\s*(失敗|取消)/.test(s)) return false;
+  const word = /轉帳|匯款|轉出|轉入|匯出|交易成功|交易完成|付款成功|交易明細|轉帳結果|轉帳明細|交易結果|銀行|ATM/.test(s);
+  const amount = /(金額|NT\$|NTD|TWD|新[臺台]幣|\$)\s*[:：]?\s*\d[\d,]*|\d[\d,]{2,}\s*元/i.test(s);
+  const evidence = /\d{1,2}:\d{2}/.test(s) || /[0-9*xX×•●·]{5,}/.test(s) || /末[五5]碼|後[五5]碼|交易序號|序號|帳號/.test(s);
+  return word && amount && evidence;
+}
+export function classifyLineImage(seen) {
+  if (seen === null || seen === undefined) return { kind: "unknown", ox: null };
+  if (imageLooksNonTransfer(seen)) return { kind: "other", ox: null };
+  const ox = parseTransferText(seen, { ocr: true });
+  if (ox) return { kind: "transfer", ox };
+  return { kind: looksLikeSlipText(seen) ? "slip" : "other", ox: null };
+}
 function xferRentDue(t, r, ym) {
   const y = String(ym || "").slice(0, 7);
   const parts = Array.isArray(t && t.leases) ? t.leases : [];
@@ -1331,32 +1365,36 @@ export async function handleLineEvents(request, env) {
     }
     if (isImg) {
       const seen = msg.type === "image" ? await lineImageText(env, msg) : null;
-      if (seen !== null) {
-        const ox = parseTransferText(seen, { ocr: true });
-        if (ox) {
-          await doXfer(ox, seen);
-          continue;
-        }
+      // 2627: only a confident transfer receipt is answered/recorded as a payment. Contract, ID or any other readable photo: no payment
+      // wording, nothing recorded, no pending image (owner still gets it through the chat log). A photo that could not be read at all is
+      // never counted either; it is kept as a pending image so a later 「已繳費」 text can still pair with it, and the admin checks it.
+      const cls = msg.type === "image" ? classifyLineImage(seen) : { kind: "unknown", ox: null };
+      if (cls.kind === "transfer") {
+        await doXfer(cls.ox, seen);
+        continue;
       }
       const imgRoom = target || payUserRoom(data, userId);
-      const existing = imgRoom && data.payProofs && data.payProofs[imgRoom];
-      const awaitingText = !!(existing && existing.hasText && (existing.ym === payYmNow() || (existing.early && existing.ym === nextYmStr(payYmNow()))));
-      if (imgRoom && awaitingText) {
-        rememberPayUser(data, userId, imgRoom);
-        const proof = notePayProof(data, imgRoom, "image", existing.ym);
-        dirty = true;
-        if (!roomUser(data.byRoom && data.byRoom[imgRoom])) justBound.push({ room: imgRoom, userId });
-        if (replyToken) await reply(replyToken, payProofReply(proof) || "已收到");
-      } else {
-        const pend = data.pendingPayImages[userId];
-        const firstImg = !(pend && pend.ym === payYmNow());
+      if (cls.kind === "slip") {
+        const existing = imgRoom && data.payProofs && data.payProofs[imgRoom];
+        const awaitingText = !!(existing && existing.hasText && (existing.ym === payYmNow() || (existing.early && existing.ym === nextYmStr(payYmNow()))));
+        if (imgRoom && awaitingText) {
+          rememberPayUser(data, userId, imgRoom);
+          const proof = notePayProof(data, imgRoom, "image", existing.ym);
+          dirty = true;
+          if (!roomUser(data.byRoom && data.byRoom[imgRoom])) justBound.push({ room: imgRoom, userId });
+          if (replyToken) await reply(replyToken, payProofReply(proof) || "已收到");
+        } else {
+          notePendingImage(data, userId, imgRoom);
+          dirty = true;
+          if (bound && replyToken && await ackDue(userId)) await reply(replyToken, LINE_ACK);
+        }
+        continue;
+      }
+      if (cls.kind === "unknown") {
         notePendingImage(data, userId, imgRoom);
         dirty = true;
-        if (seen !== null) {
-          // Read OK and not a transfer: no pay wording. Bound tenants get the plain ack (throttled).
-          if (bound && replyToken && await ackDue(userId)) await reply(replyToken, LINE_ACK);
-        } else if (imgRoom && firstImg && replyToken) await reply(replyToken, payProofReply({ hasImage: true }));
       }
+      if (bound && replyToken && await ackDue(userId)) await reply(replyToken, LINE_ACK);
       continue;
     }
     if (bound) {
