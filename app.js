@@ -45,8 +45,8 @@ const ACCOUNT_BANKS = { "統潔": ["聯邦", "農會", "兆豐"], "信潔": ["�
 const BANK_PLACES = ["聯邦", "兆豐", "農會", "超商"];
 const PERSONAL_PEOPLE = ["趙文榮", "趙洪漳", "趙浩鈞", "趙文彬", "趙苡真", "趙海成、趙正賢", "趙貴美", "江秀霞", "黃思敏", "趙淑芬", "許喻涵"];
 const PERSONAL_ACCOUNTS = PERSONAL_PEOPLE.map(p => "個人戶·" + p);
-const APP_STAMP = "2026-12-11-00-10";
-const APP_EDIT_COUNT = 2630;
+const APP_STAMP = "2026-12-11-01-30";
+const APP_EDIT_COUNT = 2631;
 const APP_VERSION = APP_STAMP + "-" + String(APP_EDIT_COUNT);
 const FILE_VER = (function () {
   try {
@@ -633,6 +633,9 @@ const STUDIO_FEE_VER = "20260831-2120";
 // ---------------------------------------------------------------------------
 const CHANGELOG = [
   { ver: APP_VERSION, items: [
+    { text: "修正 App 一開啟就把舊資料蓋回雲端的問題：App 每次啟動、從雲端拉資料、或上傳前，都會跑幾段內建的資料修正（例如某間的預設租客資料、工廠一次性的繳費重設）。以前這些修正會把碰到的租客、房間和繳費標記的修改時間改成「現在」，於是還留著舊資料的視窗，一開啟就變成「比較新」，把別人或後台剛改好的資料（例如匯款日、帳號末五碼、繳費時間）蓋回舊的。現在內建修正照跑，但不再改修改時間，也不再改本機存的繳費標記，較新的雲端資料一律保留。另外兩段已過時的修正改成不動作：某間的預設租客資料在續約開始後不再套用（不會把押金和繳款銀行改回舊約）；工廠的繳費重設只在原本預定的 2026 年 9 月才會動作，不會每次開 App 都把當月工廠繳費改回未繳。最低版本調到 2631，還開著 2630 以前舊版的視窗會「請更新」並重新載入，避免舊版繼續寫入。只改 App（app.js、sw.js），LINE 後端 tongjie-line 沒有更動，畫面沒有改變。", head: "開 App 不再把舊資料蓋回雲端", before: "changelog/2026-12-11-stale-seed-before.svg", after: "changelog/2026-12-11-stale-seed-after.svg", aud: ["開發者後台"] }
+  ] },
+  { ver: "2026-12-11-00-10-2630", items: [
     { text: "轉帳對到某一間之後，系統會自動把轉出帳號末五碼記在那間租客的「帳號末五碼」裡：已綁定的 LINE 傳來轉帳、用末五碼自動對上、租客傳房號姓名後對上先前的轉帳、管理員在待指定清單點房號（bindXfer），以及記成預繳的轉帳都算。原本只有管理員開著 App 點房號時才會記，現在由 Pages 的 LINE 後端直接寫入，App 沒開也會記。已記過的末五碼不重複，原本記的保留，並更新該租客的修改時間，避免被舊資料蓋回去。還沒對到房號的轉帳、以及合約或證件等非轉帳照片不會記。不新增任何 LINE 回覆，既有回覆規則與限速不變。只改 Pages 的 LINE 後端（functions/_pay.js），LINE 後端 tongjie-line 沒有更動。這一版沒有改動畫面，最低版本維持 2626。", head: "轉帳末五碼自動記下", before: "changelog/2026-12-10-bank-tail-before.svg", after: "changelog/2026-12-10-bank-tail-after.svg", aud: ["開發者後台"] }
   ] },
   { ver: "2026-12-10-23-50-2629", items: [
@@ -10086,6 +10089,11 @@ let saveTimer = 0;
 let presenceTimer = 0;
 
 function normalize(data) {
+  // 2631: seeds inside never raise timestamps (see seedSnap); also restores when a seed throws part-way
+  const seedMark = seedSnap(data);
+  try { return normalizeSeeds(data); } finally { seedRestore(data, seedMark); }
+}
+function normalizeSeeds(data) {
   if (!data) data = structuredClone(SEED);
   if (!Array.isArray(data.rooms)) data.rooms = [];
   if (!Array.isArray(data.tenants)) data.tenants = [];
@@ -10939,6 +10947,9 @@ function applyRoom7623(data) {
   if (!room) return;
   const info = TENANT_INFO["7623"] || {};
   if (!info.name) return;
+  // 2631: the built-in 7623 data is the 2025-11..2026-10 lease (deposit 20000, 農會). Once a renewal of 7623 has started it is out of date
+  // (it would put the deposit back to 20000 and the pay bank to 農會), so the seed does nothing from then on.
+  if ((data.renewals || []).some(x => x && (x.roomId === room.id || String(x.roomNo) === "7623") && (x.status === "applied" || x.status === "done") && renewalStartReached(x))) return;
   if (!Array.isArray(data.tenants)) data.tenants = [];
   if (Array.isArray(data.goneTenants)) data.goneTenants = data.goneTenants.filter(id => id !== "t7623");
   const qiu = TENANT_INFO["7622"] || {};
@@ -14397,6 +14408,9 @@ function factoryGroupTenants(t, data) {
 }
 function resetFactoryPaidMarks(data) {
   if (!data || data.factoryPaidResetVer === FACTORY_PAID_RESET_VER) return;
+  // 2631: this was a one-time reset for 2026-09. The version flag never reached the cloud copy, so it ran again on every start and set every
+  // factory tenant of the current month back to unpaid (with a fresh timestamp that beat the cloud). Outside 2026-09 it does nothing now.
+  if (payYmNow() !== "2026-09") return;
   const ym = payYmNow();
   const now = Date.now();
   if (!data.paidMarks) data.paidMarks = {};
@@ -16046,6 +16060,44 @@ function mergePaidFields(out, a, b) {
   if (src.remitOn || out.remitOn) out.remitOn = src.remitOn || out.remitOn;
   if ((a && a.payToldYm === ym) || (b && b.payToldYm === ym)) out.payToldYm = ym;
   return out;
+}
+// 2631: built-in seeds / migrations run on every start (normalize, cloud pulls, before a push) and used to stamp the records they touched with
+// editedAt = now. A stale local copy (or the built-in seed copy) then looked newer than the cloud and won the whole-record merge, putting
+// old values back (7623, 12/10 23:38). seedSnap/seedRestore wrap those synchronous seed runs: any tenant / room / paid-mark timestamp the
+// seeds raised is put back to what it was before, and the locally saved paid marks are left as they were. Seed changes still go out when
+// the local record is in step with the cloud (equal stamps), but never beat a newer cloud edit.
+function seedSnap(data) {
+  const mark = { t0: Date.now(), te: new Map(), re: new Map(), pm: null, paidRaw: null };
+  if (!data) return mark;
+  (data.tenants || []).forEach(t => { if (t && t.id) mark.te.set(t.id, t.editedAt); });
+  (data.rooms || []).forEach(r => { if (r && r.id) mark.re.set(r.id, r.editedAt); });
+  mark.pm = {};
+  Object.keys(data.paidMarks || {}).forEach(id => { const m = data.paidMarks[id]; mark.pm[id] = m && typeof m === "object" ? Object.assign({}, m) : m; });
+  try { mark.paidRaw = localStorage.getItem(PAID_KEY); } catch {}
+  return mark;
+}
+function seedRestore(data, mark) {
+  if (!data || !mark) return;
+  const fresh = (v, old) => v !== old && Number(v || 0) >= mark.t0;
+  const back = (x, old) => { if (old === undefined) delete x.editedAt; else x.editedAt = old; };
+  (data.tenants || []).forEach(t => { if (t && t.id && fresh(t.editedAt, mark.te.get(t.id))) back(t, mark.te.get(t.id)); });
+  (data.rooms || []).forEach(r => { if (r && r.id && fresh(r.editedAt, mark.re.get(r.id))) back(r, mark.re.get(r.id)); });
+  if (data.paidMarks && mark.pm) {
+    Object.keys(data.paidMarks).forEach(id => {
+      const m = data.paidMarks[id];
+      const old = mark.pm[id];
+      if (!m || !fresh(m.editedAt, old && old.editedAt)) return;
+      if (old) data.paidMarks[id] = old;
+      else delete data.paidMarks[id];
+    });
+  }
+  try {
+    const now = localStorage.getItem(PAID_KEY);
+    if (now !== mark.paidRaw) {
+      if (mark.paidRaw == null) localStorage.removeItem(PAID_KEY);
+      else localStorage.setItem(PAID_KEY, mark.paidRaw);
+    }
+  } catch {}
 }
 function mergePaidMarkMaps(a, b) {
   const out = Object.assign({}, a || {});
@@ -17890,6 +17942,8 @@ async function pullCloudNow() {
     if (applyRepairStatusBox(state.repairs)) { try { markCloudDirty(); pushCloud(); } catch {} }
     applyAvatars(state);
     if (state.updatedAt && data.updatedAt && data.updatedAt <= state.updatedAt) {
+      const seedMark = seedSnap(state);
+      try {
       state.repairs = dropGone(mergeEntities(data.repairs, state.repairs, ["type", "note", "status", "appointAt", "appointPaused", "roomId", "photo", "media", "vendor", "vendorPhone", "cost", "facility", "statusAt"]), unionGone(data.repairGone, state.repairGone));
       try { if (applyRepairAppointBox(state.repairs)) markCloudDirty(); } catch {}
       state.repairGone = unionGone(data.repairGone, state.repairGone);
@@ -17988,6 +18042,7 @@ async function pullCloudNow() {
       try { if (scrubPracticePeople(state)) markCloudDirty(); } catch {}
       try { ensurePhoneLoginPasses(state); } catch {}
       try { applyRoom7623(state); } catch {}
+      } finally { seedRestore(state, seedMark); }
       try { mergeTabOrder(state, data); } catch {}
       try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {}
       try { state.tenants = mergeEntities(state.tenants, data.tenants, TENANT_SYNC_KEYS); } catch {}
@@ -18913,7 +18968,7 @@ function buildWriteLog(remote, payload) {
 }
 async function pushCloud() {
   if (window.__tooOld) return false;
-  try { applyZhong7221(state); } catch {}
+  { const seedMark = seedSnap(state); try { applyZhong7221(state); } catch {} seedRestore(state, seedMark); }
   if (!pushBusy && ui && ui.adminNavAt && Date.now() - ui.adminNavAt < 2500 && (cloudDirty || pushAgain)) {
     clearTimeout(pushCloud.navWait);
     pushCloud.navWait = setTimeout(() => { try { pushCloud(); } catch {} }, 2600);
@@ -18941,9 +18996,12 @@ async function pushCloud() {
   pushBusy = true;
   pushAgain = false;
   try {
-    try { if (ensure7641Fan(state)) cloudDirty = true; } catch {}
-    applyCompany(state);
-    try { apply6832OctPaid(state); } catch {}
+    const seedMark = seedSnap(state);
+    try {
+      try { if (ensure7641Fan(state)) cloudDirty = true; } catch {}
+      applyCompany(state);
+      try { apply6832OctPaid(state); } catch {}
+    } finally { seedRestore(state, seedMark); }
     stripDevMemosFromState();
     stripDevLogsFromState();
     state.updatedAt = Date.now();
