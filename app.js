@@ -45,8 +45,8 @@ const ACCOUNT_BANKS = { "統潔": ["聯邦", "農會", "兆豐"], "信潔": ["�
 const BANK_PLACES = ["聯邦", "兆豐", "農會", "超商"];
 const PERSONAL_PEOPLE = ["趙文榮", "趙洪漳", "趙浩鈞", "趙文彬", "趙苡真", "趙海成、趙正賢", "趙貴美", "江秀霞", "黃思敏", "趙淑芬", "許喻涵"];
 const PERSONAL_ACCOUNTS = PERSONAL_PEOPLE.map(p => "個人戶·" + p);
-const APP_STAMP = "2026-12-11-15-10";
-const APP_EDIT_COUNT = 2632;
+const APP_STAMP = "2026-12-11-15-30";
+const APP_EDIT_COUNT = 2633;
 const APP_VERSION = APP_STAMP + "-" + String(APP_EDIT_COUNT);
 const FILE_VER = (function () {
   try {
@@ -633,6 +633,9 @@ const STUDIO_FEE_VER = "20260831-2120";
 // ---------------------------------------------------------------------------
 const CHANGELOG = [
   { ver: APP_VERSION, items: [
+    { text: "修正管理員 App 一打開、還沒讀到雲端資料前，就先處理官方 LINE 的繳費回報的問題：那一刻畫面用的是內建或舊的本機資料，本月已經繳過的房間看起來像「未繳」，系統就把它們重新記成「今天剛用 LINE 繳費」，繳費時間和實際匯款日被改成開 App 的時間，而且因為修改時間較新，蓋掉了雲端正確的紀錄（某間的匯款日從 12/01 變成 12/11、帳號末五碼也被清空；其他用 LINE 繳費的房間的繳費時間也一起被改成開 App 的時間）。現在一定要先讀完這次開啟的雲端資料，才會處理 LINE 繳費回報；已繳的房間不再重記，新的 LINE 繳費回報照常記錄。租客自己的 App 也套用同樣規則。最低版本調到 2633，還開著 2632 以前舊版的視窗會「請更新」並重新載入。只改 App（app.js、sw.js），LINE 後端 tongjie-line 沒有更動，畫面沒有改變。", head: "開 App 不再把已繳的房間重記成今天", before: "changelog/2026-12-11-line-proof-prepull-before.svg", after: "changelog/2026-12-11-line-proof-prepull-after.svg", aud: ["開發者後台"] }
+  ] },
+  { ver: "2026-12-11-15-10-2632", items: [
     { text: "一個人付款、同時繳兩間（7651 和 7251）的情況：官方 LINE 收到這個人的轉帳（轉帳文字或截圖都算）時，現在會把兩間都記成已繳，不再只認其中一間或認不出來。做法：功能放在 Pages 的 LINE 後端（functions/_pay.js），用一張「同一人付款的房間組」對照表（現在只有 7651、7251 這一組，之後要加別組只要加一列）。這一組的錢只記在第一間 7651（繳費證明、收入都只算一次，和 App 原本「7251 跟 7651 同步、金流不重複計」一致），7251 同步顯示已繳、同一個繳費日。轉出末五碼會同時記到兩間租客。以前兩間的租客如果都存了同一組末五碼，系統會當成「對不上是誰」；現在同一組裡的房間算同一人，不會誤判。若有另一間不同組的房間也用同一組末五碼，還是會當成對不上。不新增 LINE 回覆；當月已繳又轉一筆等於下個月租金的預繳規則、重複傳同一筆只算一次、未對上的轉帳不入帳，都維持原樣。只改 Pages 的 LINE 後端，LINE 後端 tongjie-line 沒有更動。這一版沒有改動畫面，最低版本維持 2631。", head: "一人付款兩間同時記已繳", before: "changelog/2026-12-11-pay-group-before.svg", after: "changelog/2026-12-11-pay-group-after.svg", aud: ["開發者後台"] }
   ] },
   { ver: "2026-12-11-01-30-2631", items: [
@@ -5674,6 +5677,8 @@ async function syncLinePayProof(opts) {
     return true;
   }
   if (linePayReady(t, r) || String(t.lineProofYm || "") === payYmNow()) {
+    // 2633: same rule for the tenant's own App: only note a LINE payment on a copy that has been read from the cloud
+    if (!window.__cloudPulled) return false;
     if (noteLinePaidTenant(t, r)) {
       try { stampPaidMark(state, t); } catch {}
       rememberPayTold(t, r.no);
@@ -36070,6 +36075,10 @@ function applyEarlyPayProof(no, p) {
 }
 function applySeenPayProofs() {
   if (!state || ui.role === "tenant") return 0;
+  // 2633: not before this session has read the cloud. Until then state can be the built-in seed copy (or an old local copy), where tenants
+  // already paid this month look unpaid; noting them here stamped paidAt / remitOn = now with a fresh editedAt, and that copy then beat
+  // the cloud's real payment (7623 and the other LINE-paid rooms, 12/11 11:59). The proofs are applied on the next pass after the pull.
+  if (!window.__cloudPulled) return 0;
   const proofs = (ui.lineBinds && ui.lineBinds.payProofs) || {};
   const ym = payYmNow();
   const nextYm = nextYmOf(ym);
