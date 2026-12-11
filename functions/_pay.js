@@ -285,7 +285,7 @@ function notePendingImage(data, userId, room) {
   data.pendingPayImages[userId] = { ym: payYmNow(), room: String(room || ""), at: Date.now() };
 }
 function notePayProof(data, room, kind, forYm, early) {
-  const no = String(room || "");
+  const no = payPrimaryRoom(room);
   if (!/^\d{4}$/.test(no)) return null;
   const ym = /^\d{4}-\d{2}$/.test(String(forYm || "")) ? String(forYm) : payYmNow();
   if (!data.payProofs) data.payProofs = {};
@@ -515,6 +515,21 @@ export async function saveBinds(data) {
         if (amt && due && amt !== due) extra += "　轉帳 " + amt.toLocaleString("zh-TW") + " 元（應繳 " + due.toLocaleString("zh-TW") + " 元，請核對）";
         if (p.receipt.toOk === false) extra += "　轉入帳號不是公司帳戶，請核對";
       }
+      // 2632: the other rooms of this payer's group show the same payment (same dates; the money is counted once, on the first room)
+      payGroupOf(no).slice(1).forEach(gno => {
+        const groom = (state.rooms || []).find(r => r && String(r.no) === gno);
+        if (!groom || groom.kind === "factory" || groom.demo) return;
+        const g = (state.tenants || []).find(x => x && x.roomId === groom.id && !x.former && !x.incoming && !x.demo);
+        if (!g) return;
+        g.paid = true; g.paidTouched = true; g.paidYm = ym; g.paidAt = t.paidAt; g.remitOn = t.remitOn; g.paidVia = "line";
+        g.prepaidYm = Array.isArray(t.prepaidYm) ? t.prepaidYm.slice() : [];
+        g.prepaidOn = t.prepaidOn && typeof t.prepaidOn === "object" ? Object.assign({}, t.prepaidOn) : {};
+        g.prepaidCountOn = t.prepaidCountOn && typeof t.prepaidCountOn === "object" ? Object.assign({}, t.prepaidCountOn) : {};
+        g.edited = true;
+        g.editedAt = Date.now();
+        state.paidMarks[g.id] = { paid: true, paidAt: t.paidAt, paidVia: "line", paidYm: ym, editedAt: g.editedAt, name: g.name || "" };
+        extra += "　同步 " + gno + " " + (g.name || "") + " 已繳";
+      });
       noted.push(no + " " + (t.name || "") + "　實繳日 " + t.remitOn + extra);
     });
     if (toldDirty) {
@@ -941,8 +956,15 @@ function xferAutoMatch(state, data, x) {
     if (!room || room.demo || room.kind === "factory" || !roomOk(room.no)) return;
     hits.push({ t, room });
   });
-  if (hits.length !== 1) return null;
-  const { t, room } = hits[0];
+  // 2632: several rooms of ONE payer group sharing the tail is still one payer (not ambiguous): use the group's money room
+  if (!hits.length || new Set(hits.map(h => payPrimaryRoom(h.room.no))).size !== 1) return null;
+  let { t, room } = hits[0];
+  const pno = payPrimaryRoom(room.no);
+  if (String(room.no) !== pno) {
+    const pr = (state.rooms || []).find(r => r && String(r.no) === pno);
+    const pt = pr && (state.tenants || []).find(x => x && x.roomId === pr.id && !x.former && !x.incoming && !x.demo && !x.prospect && !x.applyPending);
+    if (pr && pt && !pr.demo && pr.kind !== "factory") { t = pt; room = pr; }
+  }
   const no = String(room.no);
   if (roomUser(data.byRoom && data.byRoom[no])) return null;
   if (xferPaidYm(t, ym)) {
@@ -1014,7 +1036,7 @@ function earlyPayFor(state, no, amount, ymd) {
   return Number(today.slice(8, 10)) >= EARLY_PAY_DAY ? next : "";
 }
 async function earlyPayYm(no, amount, atMs) {
-  try { return earlyPayFor(await loadRentState(), no, amount, atMs ? taipeiYmdOf(atMs) : ""); } catch { return ""; }
+  try { return earlyPayFor(await loadRentState(), payPrimaryRoom(no), amount, atMs ? taipeiYmdOf(atMs) : ""); } catch { return ""; }
 }
 // The same transfer reported twice (slip photo AND bank text): same amount, compatible account tail, within a couple of hours.
 function xferSame(a, b) {
@@ -1024,7 +1046,7 @@ function xferSame(a, b) {
   return !fa || !fb || fa === fb;
 }
 function xferDupOfProof(data, room, x) {
-  const p = data && data.payProofs && data.payProofs[String(room || "")];
+  const p = data && data.payProofs && data.payProofs[payPrimaryRoom(room)];
   if (!p || !p.receipt) return false;
   const at = Number(p.receiptAt) || Number(p.at) || 0;
   return !!at && Date.now() - at < XFER_DUP_MS && xferSame(p.receipt, x);
@@ -1035,6 +1057,17 @@ function xferDupOfFlag(data, userId, x) {
   return !!(f && Date.now() - (Number(f.at) || 0) < XFER_DUP_MS && xferSame(f, x));
 }
 
+// 2632: rooms that are paid by ONE payer. First room = where the money is counted (proof + income); the others mirror it
+// (same pairs as STUDIO_LEASE_MIRROR in app.js: 7251 lives in / follows 7651). A transfer, slip or 已繳費 for any room of a group is recorded
+// on the first room, and saveBinds marks every room of the group paid for that month. Add a group here to cover another payer.
+const PAY_ROOM_GROUPS = [["7651", "7251"]];
+function payGroupOf(no) {
+  no = String(no || "");
+  const g = PAY_ROOM_GROUPS.find(x => x.includes(no));
+  return g ? g.slice() : [no];
+}
+function payPrimaryRoom(no) { return payGroupOf(no)[0]; }
+
 // 2629: a transfer that was matched to a room (bound LINE user, auto-match, admin bindXfer, room+name bind, early prepay) queues its
 // 轉出末碼 here; saveBinds writes it onto that room's live tenant (bankLast5, space-separated, deduped). Unmatched flags never queue.
 function queueBankTail(data, room, x) {
@@ -1042,7 +1075,9 @@ function queueBankTail(data, room, x) {
   room = String(room || "");
   if (!data || !/^\d{4}$/.test(room) || !/^\d{5}$/.test(tail)) return;
   if (!Array.isArray(data.__tailAdds)) data.__tailAdds = [];
-  if (!data.__tailAdds.some(a => a && a.room === room && a.tail === tail)) data.__tailAdds.push({ room, tail });
+  payGroupOf(room).forEach(no => {
+    if (!data.__tailAdds.some(a => a && a.room === no && a.tail === tail)) data.__tailAdds.push({ room: no, tail });
+  });
 }
 function addBankTailToTenant(t, tail) {
   tail = String(tail || "").trim();
@@ -1412,7 +1447,7 @@ export async function handleLineEvents(request, env) {
       }
       const imgRoom = target || payUserRoom(data, userId);
       if (cls.kind === "slip") {
-        const existing = imgRoom && data.payProofs && data.payProofs[imgRoom];
+        const existing = imgRoom && data.payProofs && data.payProofs[payPrimaryRoom(imgRoom)];
         const awaitingText = !!(existing && existing.hasText && (existing.ym === payYmNow() || (existing.early && existing.ym === nextYmStr(payYmNow()))));
         if (imgRoom && awaitingText) {
           rememberPayUser(data, userId, imgRoom);
