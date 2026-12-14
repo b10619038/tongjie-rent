@@ -325,9 +325,11 @@ function lbNorm(s) {
   return x;
 }
 export function mergeBinds(...srcs) {
-  const out = { byRoom: {}, byUser: {}, payProofs: {}, payUsers: {}, pending: {}, flags: {}, pendingPayImages: {}, unbound: {}, flagsGone: {} };
+  const out = { byRoom: {}, byUser: {}, payProofs: {}, payUsers: {}, pending: {}, flags: {}, pendingPayImages: {}, unbound: {}, flagsGone: {}, seenEvents: {} };
   for (const s of srcs) {
     if (!s || typeof s !== "object") continue;
+    // 2637: handled LINE event ids (kept across merges so a redelivery is recognised)
+    Object.keys(s.seenEvents || {}).forEach(k => { out.seenEvents[k] = Math.max(Number(out.seenEvents[k]) || 0, Number(s.seenEvents[k]) || 0); });
     Object.keys(s.flagsGone || {}).forEach(k => { out.flagsGone[k] = Math.max(Number(out.flagsGone[k]) || 0, Number(s.flagsGone[k]) || 0); });
     Object.keys(s.unbound || {}).forEach(k => { out.unbound[k] = Math.max(Number(out.unbound[k]) || 0, Number(s.unbound[k]) || 0); });
     LB_MAPS.forEach(m => {
@@ -470,14 +472,19 @@ export async function saveBinds(data) {
   const tailAdds = (data && Array.isArray(data.__tailAdds)) ? data.__tailAdds.slice() : [];
   if (data && data.__tailAdds) delete data.__tailAdds;
   const body = JSON.stringify(data || {});
-  await caches.default.put(BIND_URL, new Response(body, {
-    headers: { "Cache-Control": "max-age=31536000", "Content-Type": "application/json" }
-  }));
+  // 2637: a failed cache write must not stop the cloud write (6821 12/14: the unmatched transfer was answered and the admin pushed,
+  // then the save died before the cloud write, the webhook failed and LINE redelivered it again and again)
+  let cacheOk = true; // kept for readability; the cloud result decides success
+  try {
+    await caches.default.put(BIND_URL, new Response(body, {
+      headers: { "Cache-Control": "max-age=31536000", "Content-Type": "application/json" }
+    }));
+  } catch (e) { cacheOk = false; }
   try {
     const res = await fetch(STATE_HOOK + "/api/state", { headers: { "X-Tongjie-Key": STATE_KEY } });
-    if (!res.ok) return;
+    if (!res.ok) return false;
     const state = await res.json();
-    if (!state || typeof state !== "object") return;
+    if (!state || typeof state !== "object") return false;
     const lbBefore = JSON.stringify(state.lineBinds || null);
     state.lineBinds = mergeBinds(state.lineBinds, data);
     const ym = payYmNow();
@@ -556,14 +563,16 @@ export async function saveBinds(data) {
     });
     // 2621: nothing changed for tenants or the binds copy: do not rewrite the whole shared data (a read that is a minute old would put old records back)
     const lbDirty = JSON.stringify(state.lineBinds || null) !== lbBefore;
-    if (!tenantDirty && !lbDirty && !noted.length) return;
+    if (!tenantDirty && !lbDirty && !noted.length) return true;
     state.updatedAt = Date.now();
     stampWrite(state, "saveBinds", { noted: noted.length, lb: lbDirty, told: tenantDirty });
-    await fetch(STATE_HOOK + "/api/state", {
+    const put = await fetch(STATE_HOOK + "/api/state", {
       method: "PUT",
       headers: { "X-Tongjie-Key": STATE_KEY, "Content-Type": "application/json" },
       body: JSON.stringify(state)
     });
+    // 2637: the cloud write failed (the edge cache alone is not durable), so report the failure
+    if (!put || !put.ok) return false;
     for (const line of noted) {
       try {
         await fetch(STATE_HOOK + "/api/push", {
@@ -573,7 +582,56 @@ export async function saveBinds(data) {
         });
       } catch {}
     }
-  } catch {}
+    return true;
+  } catch { return false; }
+}
+
+// ---- 2637: each LINE event is handled once (6821 12/14: a failed webhook was redelivered by LINE every minute, and each
+// redelivery answered the tenant and pushed the admin again) ----
+// Seen event ids live in this edge location's cache (best effort) AND in the worker binds copy (lineBinds.seenEvents,
+// { id: ms }), which every location reads through GET /api/binds/full. NOTE: the deployed worker's mergeBinds drops unknown keys, so seenEvents
+// only survives in the edge cache until the worker is updated (prepared separately, not deployed).
+const SEEN_URL = "https://internal/line-seen";
+const SEEN_TTL_MS = 3 * 864e5;
+const SEEN_MAX = 300;
+function lineEventKey(ev) {
+  if (!ev || typeof ev !== "object") return "";
+  const mid = ev.message && ev.message.id ? String(ev.message.id) : "";
+  return String(ev.webhookEventId || mid || "");
+}
+async function seenLocalRead() {
+  try {
+    const hit = await caches.default.match(SEEN_URL);
+    const o = hit ? await hit.json() : null;
+    return o && typeof o === "object" ? o : {};
+  } catch (e) { return {}; }
+}
+async function seenLocalAdd(keys) {
+  try {
+    const o = await seenLocalRead();
+    const now = Date.now();
+    keys.forEach(k => { o[k] = now; });
+    const ks = Object.keys(o).filter(k => now - (Number(o[k]) || 0) < SEEN_TTL_MS).sort((a, b) => o[b] - o[a]).slice(0, SEEN_MAX);
+    const out = {};
+    ks.forEach(k => { out[k] = o[k]; });
+    await caches.default.put(SEEN_URL, new Response(JSON.stringify(out), { headers: { "Cache-Control": "max-age=259200" } }));
+  } catch (e) {}
+}
+function pruneSeen(seen) {
+  const now = Date.now();
+  const ks = Object.keys(seen || {}).filter(k => now - (Number(seen[k]) || 0) < SEEN_TTL_MS).sort((a, b) => seen[b] - seen[a]).slice(0, SEEN_MAX);
+  const out = {};
+  ks.forEach(k => { out[k] = seen[k]; });
+  return out;
+}
+async function lineSaveFailedPush(data) {
+  try {
+    await fetch(STATE_HOOK + "/api/push", {
+      method: "POST",
+      headers: { "X-Tongjie-Key": STATE_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify({ target: "admin", title: "LINE紀錄未存成功", body: "官方 LINE 的訊息已處理，但紀錄沒有存進雲端，請到後台核對剛才的 LINE 訊息（例如待對帳的轉帳）。", noLine: true, tag: "line-save-failed" })
+    });
+  } catch (e) {}
 }
 
 async function lineToken() {
@@ -1302,8 +1360,15 @@ async function lineImageText(env, msg) {
 
 
 export async function handleLineEvents(request, env) {
+  // 2637: whatever happens while processing, LINE gets 200, so a failure never makes LINE redeliver the same event
+  try { return await handleLineEventsOnce(request, env); }
+  catch (e) { return new Response("OK", { status: 200 }); }
+}
+async function handleLineEventsOnce(request, env) {
   let body = {};
   try { body = await request.json(); } catch (e) {}
+  const events = Array.isArray(body.events) ? body.events : [];
+  const localSeen = await seenLocalRead();
   const data = await getBinds();
   if (!data.byRoom) data.byRoom = {};
   if (!data.byUser) data.byUser = {};
@@ -1314,7 +1379,18 @@ export async function handleLineEvents(request, env) {
   if (!data.flags) data.flags = {};
   let dirty = false;
   const justBound = [];
-  for (const ev of body.events || []) {
+  // 2637: drop events already handled (same webhookEventId / message id), including LINE redeliveries
+  const remoteSeen = (data.seenEvents && typeof data.seenEvents === "object") ? data.seenEvents : {};
+  const fresh = [];
+  const freshKeys = [];
+  for (const ev of events) {
+    const k = lineEventKey(ev);
+    if (k && (localSeen[k] || remoteSeen[k] || freshKeys.includes(k))) continue;
+    if (k) freshKeys.push(k);
+    fresh.push(ev);
+  }
+  if (freshKeys.length) await seenLocalAdd(freshKeys);
+  for (const ev of fresh) {
     const userId = ev.source && ev.source.userId;
     const replyToken = ev.replyToken;
     if (ev.type === "follow") {
@@ -1529,7 +1605,21 @@ export async function handleLineEvents(request, env) {
       continue;
     }
   }
-  if (dirty) await saveBinds(data);
+  let saveFailed = false;
+  // remember the handled ids in the binds copy when this event saves anyway (no extra cloud write just for the ids)
+  if (freshKeys.length && dirty) {
+    const seen = Object.assign({}, remoteSeen);
+    freshKeys.forEach(k => { seen[k] = Date.now(); });
+    data.seenEvents = pruneSeen(seen);
+  } else if (remoteSeen && Object.keys(remoteSeen).length) {
+    data.seenEvents = remoteSeen;
+  }
+  if (dirty) {
+    let saved = false;
+    try { saved = (await saveBinds(data)) !== false; } catch (e) { saved = false; }
+    saveFailed = !saved;
+  }
+  if (saveFailed && fresh.length) await lineSaveFailedPush(data);
   if (justBound.length) {
     try { await syncLineFaces(justBound); } catch (e) {}
   }

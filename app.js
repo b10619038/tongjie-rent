@@ -45,8 +45,8 @@ const ACCOUNT_BANKS = { "統潔": ["聯邦", "農會", "兆豐"], "信潔": ["�
 const BANK_PLACES = ["聯邦", "兆豐", "農會", "超商"];
 const PERSONAL_PEOPLE = ["趙文榮", "趙洪漳", "趙浩鈞", "趙文彬", "趙苡真", "趙海成、趙正賢", "趙貴美", "江秀霞", "黃思敏", "趙淑芬", "許喻涵"];
 const PERSONAL_ACCOUNTS = PERSONAL_PEOPLE.map(p => "個人戶·" + p);
-const APP_STAMP = "2026-12-14-15-50";
-const APP_EDIT_COUNT = 2636;
+const APP_STAMP = "2026-12-14-16-00";
+const APP_EDIT_COUNT = 2637;
 const APP_VERSION = APP_STAMP + "-" + String(APP_EDIT_COUNT);
 const FILE_VER = (function () {
   try {
@@ -633,6 +633,9 @@ const STUDIO_FEE_VER = "20260831-2120";
 // ---------------------------------------------------------------------------
 const CHANGELOG = [
   { ver: APP_VERSION, items: [
+    { text: "官方 LINE：同一則訊息只處理一次。12/14 某房租客傳來轉帳文字，官方 LINE 回了「已收到轉帳資料，謝謝您」，但當時儲存紀錄時發生錯誤，LINE 以為沒收到，之後每分鐘重送一次同一則訊息，每次都再回覆租客、再通知管理員一次（約 6 次）。現在：(1) 暫存寫入失敗時，仍會繼續把紀錄存到雲端；(2) 處理過程出錯時，仍正常回應 LINE，不再讓 LINE 重送；(3) 同一則訊息（同一個訊息編號）如果又被送來，不再重複回覆、也不再重複通知；(4) 紀錄最後仍沒存進雲端時，通知管理員一次「LINE紀錄未存成功」。其他回覆與 2636 綁定失敗不回覆的規則都不變。只改 Pages 的 LINE 後端（functions/_pay.js）。這一版沒有改動畫面。", head: "官方 LINE 同一則訊息只處理一次", before: "changelog/2026-12-14-line-once-before.svg", after: "changelog/2026-12-14-line-once-after.svg", aud: ["開發者後台"] }
+  ] },
+  { ver: "2026-12-14-15-50-2636", items: [
     { text: "官方 LINE：綁定沒有成功時，不論原因（已有人住的房間姓名不同、空房租客資料還沒建立、「我是…租客」寫法找不到或同名、處理時發生錯誤等），官方 LINE 都不再回覆租客，不會再出現「房號和姓名還沒對上，請再傳一次…」或類似要租客改傳、重傳的文字，也不另外回覆。系統會留下待確認或待綁定的紀錄，並通知管理員一次，由管理員確認後處理。綁定成功的回覆「已綁定…」、新好友的歡迎詞、繳費相關回覆、一般聊天訊息不回覆，都和以前一樣。只改 Pages 的 LINE 後端（functions/_pay.js）。這一版沒有改動畫面。", head: "LINE 綁定沒成功時不再回覆租客", before: "changelog/2026-12-14-line-noretry-before.svg", after: "changelog/2026-12-14-line-noretry-after.svg", aud: ["開發者後台"] }
   ] },
   { ver: "2026-12-14-13-55-2635", items: [
