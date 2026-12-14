@@ -313,7 +313,8 @@ const LB_MAPS = ["byRoom", "payUsers", "pending", "flags", "pendingPayImages"];
 const LB_MISMATCH = "房號和姓名還沒對上，請再傳一次，例如 7051 許光漢。姓名請用租約上的全名，已通知管理員協助。";
 const LB_HINT = "請傳「房號 姓名」，例如 7051 許光漢，我們就能幫您對帳。";
 function lbPendingText(room, name) {
-  return "已收到 " + room + " " + name + "。目前還沒有這間的入住資料，資料建立後會自動完成綁定。";
+  // 2634: a new tenant who sent a correct 房號+姓名 before the tenant record exists is thanked, not asked to resend (no App mention, no URL)
+  return "已收到您的房號和姓名，謝謝您，我們確認後會為您完成設定。";
 }
 function lbAt(v) { return v && typeof v === "object" ? Number(v.at) || 0 : 0; }
 function lbNorm(s) {
@@ -396,8 +397,15 @@ function lbDecide(state, room, name) {
   const want = lbNorm(name);
   const t = want && list.find(x => lbNameMatch(x.name, want));
   if (t) return { kind: "bind", t };
+  // 2634: a vacant room still lists its last tenant (record not marked former). A new tenant's name can never match that old record, so it is
+  // not a mismatch: keep it as pending (the worker binds it as soon as a tenant with that name is added to the room).
+  if (list.length && lbRoomVacant(state, room)) return { kind: "pending", vacant: true };
   if (list.length) return { kind: "mismatch" };
   return { kind: "pending" };
+}
+function lbRoomVacant(state, no) {
+  const room = (state && state.rooms || []).find(r => r && String(r.no) === String(no));
+  return !!(room && !room.demo && String(room.status || "") === "vacant");
 }
 async function workerFullBinds() {
   try {
@@ -1360,9 +1368,23 @@ export async function handleLineEvents(request, env) {
           } catch {}
         }
       } else {
+        const prev = data.pending[userId];
+        const again = !!(prev && prev.room === room && prev.name === name);
         data.pending[userId] = { room, name, at: now };
+        const fl0 = data.flags[userId];
+        if (fl0 && fl0.reason === "mismatch" && !fl0.xfer && fl0.room === room) dropFlag(data, userId);
         dirty = true;
         await reply(replyToken, lbPendingText(room, name));
+        // 2634: the admin is told ONCE per user + room + name that someone is waiting for their tenant record
+        if (!again) {
+          try {
+            await fetch(STATE_HOOK + "/api/push", {
+              method: "POST",
+              headers: { "X-Tongjie-Key": STATE_KEY, "Content-Type": "application/json" },
+              body: JSON.stringify({ target: "admin", title: "LINE綁定待建立租客", body: room + " " + name + "：已傳房號和姓名，等建立租客資料後會自動綁定", noLine: true, tag: "line-bind-" + room })
+            });
+          } catch {}
+        }
       }
       continue;
     }

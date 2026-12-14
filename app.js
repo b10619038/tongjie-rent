@@ -45,8 +45,8 @@ const ACCOUNT_BANKS = { "統潔": ["聯邦", "農會", "兆豐"], "信潔": ["�
 const BANK_PLACES = ["聯邦", "兆豐", "農會", "超商"];
 const PERSONAL_PEOPLE = ["趙文榮", "趙洪漳", "趙浩鈞", "趙文彬", "趙苡真", "趙海成、趙正賢", "趙貴美", "江秀霞", "黃思敏", "趙淑芬", "許喻涵"];
 const PERSONAL_ACCOUNTS = PERSONAL_PEOPLE.map(p => "個人戶·" + p);
-const APP_STAMP = "2026-12-11-15-30";
-const APP_EDIT_COUNT = 2633;
+const APP_STAMP = "2026-12-14-13-40";
+const APP_EDIT_COUNT = 2634;
 const APP_VERSION = APP_STAMP + "-" + String(APP_EDIT_COUNT);
 const FILE_VER = (function () {
   try {
@@ -633,6 +633,9 @@ const STUDIO_FEE_VER = "20260831-2120";
 // ---------------------------------------------------------------------------
 const CHANGELOG = [
   { ver: APP_VERSION, items: [
+    { text: "官方 LINE：新租客在租客資料還沒建立時，傳來正確的「房號 姓名」，不再被回「房號和姓名還沒對上，請再傳一次」。原因：空房的房間裡還留著上一位租客的資料，系統拿新租客的姓名去比對舊租客，一定對不上，就當成姓名錯誤。現在空房遇到這種情況，會回「已收到您的房號和姓名，謝謝您，我們確認後會為您完成設定。」（不提 App、沒有連結），把它記成待綁定，並通知管理員一次；之後只要在 App 裡把這位租客加到該房，LINE 後端會自動完成綁定，不用租客再傳。已有租客住的房間，姓名真的打錯時，仍然回請再傳一次的提示。只改 Pages 的 LINE 後端（functions/_pay.js），LINE 後端 tongjie-line 沒有更動。這一版沒有改動畫面，最低版本維持 2633。", head: "新租客傳房號姓名不再被叫重傳", before: "changelog/2026-12-14-line-new-tenant-before.svg", after: "changelog/2026-12-14-line-new-tenant-after.svg", aud: ["開發者後台"] }
+  ] },
+  { ver: "2026-12-11-15-30-2633", items: [
     { text: "修正管理員 App 一打開、還沒讀到雲端資料前，就先處理官方 LINE 的繳費回報的問題：那一刻畫面用的是內建或舊的本機資料，本月已經繳過的房間看起來像「未繳」，系統就把它們重新記成「今天剛用 LINE 繳費」，繳費時間和實際匯款日被改成開 App 的時間，而且因為修改時間較新，蓋掉了雲端正確的紀錄（某間的匯款日從 12/01 變成 12/11、帳號末五碼也被清空；其他用 LINE 繳費的房間的繳費時間也一起被改成開 App 的時間）。現在一定要先讀完這次開啟的雲端資料，才會處理 LINE 繳費回報；已繳的房間不再重記，新的 LINE 繳費回報照常記錄。租客自己的 App 也套用同樣規則。最低版本調到 2633，還開著 2632 以前舊版的視窗會「請更新」並重新載入。只改 App（app.js、sw.js），LINE 後端 tongjie-line 沒有更動，畫面沒有改變。", head: "開 App 不再把已繳的房間重記成今天", before: "changelog/2026-12-11-line-proof-prepull-before.svg", after: "changelog/2026-12-11-line-proof-prepull-after.svg", aud: ["開發者後台"] }
   ] },
   { ver: "2026-12-11-15-10-2632", items: [
