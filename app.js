@@ -45,8 +45,8 @@ const ACCOUNT_BANKS = { "統潔": ["聯邦", "農會", "兆豐"], "信潔": ["�
 const BANK_PLACES = ["聯邦", "兆豐", "農會", "超商"];
 const PERSONAL_PEOPLE = ["趙文榮", "趙洪漳", "趙浩鈞", "趙文彬", "趙苡真", "趙海成、趙正賢", "趙貴美", "江秀霞", "黃思敏", "趙淑芬", "許喻涵"];
 const PERSONAL_ACCOUNTS = PERSONAL_PEOPLE.map(p => "個人戶·" + p);
-const APP_STAMP = "2026-12-14-13-40";
-const APP_EDIT_COUNT = 2634;
+const APP_STAMP = "2026-12-14-13-55";
+const APP_EDIT_COUNT = 2635;
 const APP_VERSION = APP_STAMP + "-" + String(APP_EDIT_COUNT);
 const FILE_VER = (function () {
   try {
@@ -633,6 +633,9 @@ const STUDIO_FEE_VER = "20260831-2120";
 // ---------------------------------------------------------------------------
 const CHANGELOG = [
   { ver: APP_VERSION, items: [
+    { text: "修正新租客申請（申請入住）選房號時，已經空出來的房間還顯示舊租約、而且起始日被排到舊約結束後的問題。例如 7621：舊租客 12/5 提前退租、房間已設為空房，但舊租客資料沒有標成「舊租客」，所以選房號時仍顯示「現約至 2026-12-31　最快可入住 2027-01-01」。現在只要房間是空房、留下的租客資料已經完成退租（有退租完成與搬離日），就當作沒有現任租客：顯示「空套房」，最快可入住是今天，可以馬上選。房間裡還有真正現任租客、租約快到期的，顯示與可入住日維持原樣。續約換房的選房清單也用同一個判斷。", head: "空房可以馬上選", before: "changelog/2026-12-14-vacant-pick-before.svg", after: "changelog/2026-12-14-vacant-pick-after.svg", aud: ["開發者後台"] }
+  ] },
+  { ver: "2026-12-14-13-40-2634", items: [
     { text: "官方 LINE：新租客在租客資料還沒建立時，傳來正確的「房號 姓名」，不再被回「房號和姓名還沒對上，請再傳一次」。原因：空房的房間裡還留著上一位租客的資料，系統拿新租客的姓名去比對舊租客，一定對不上，就當成姓名錯誤。現在空房遇到這種情況，會回「已收到您的房號和姓名，謝謝您，我們確認後會為您完成設定。」（不提 App、沒有連結），把它記成待綁定，並通知管理員一次；之後只要在 App 裡把這位租客加到該房，LINE 後端會自動完成綁定，不用租客再傳。已有租客住的房間，姓名真的打錯時，仍然回請再傳一次的提示。只改 Pages 的 LINE 後端（functions/_pay.js），LINE 後端 tongjie-line 沒有更動。這一版沒有改動畫面，最低版本維持 2633。", head: "新租客傳房號姓名不再被叫重傳", before: "changelog/2026-12-14-line-new-tenant-before.svg", after: "changelog/2026-12-14-line-new-tenant-after.svg", aud: ["開發者後台"] }
   ] },
   { ver: "2026-12-11-15-30-2633", items: [
@@ -5844,7 +5847,8 @@ function renewMoveStatus(room) {
     const sub = until ? "約至 " + until : "";
     return { kind: "incoming", label: "已有人申請入住 " + sub, line: "已有人申請入住", sub, soon, selectable: false };
   }
-  const occ = roomCurrentTenant(room);
+  let occ = roomCurrentTenant(room);
+  if (roomMovedOutVacant(room, occ)) occ = null; // 2635: moved-out tenant left in a vacant room is not a current tenant
   if (!occ) {
     return { kind: "vacant", label: "空套房　現在可換", line: "空套房　現在可換", sub: "", soon, selectable: true };
   }
@@ -26954,6 +26958,12 @@ function roomCurrentTenant(room) {
   if (!room) return null;
   return (state.tenants || []).find(x => x && x.roomId === room.id && !x.former && !x.incoming && !x.placeholder) || null;
 }
+// 2635: a room the admin set to 空房 (status vacant) whose only remaining tenant record already moved out (leaveDone + leftOn, e.g. 7621 on
+// 2026-12-05, former flag never set) has NO current tenant. Its old lease end must not hold the room for a new applicant.
+function roomMovedOutVacant(room, t) {
+  if (!room || room.status !== "vacant" || !t) return false;
+  return !!(t.leaveDone && ymdOf(t.leftOn));
+}
 function roomSignedHolder(room, exceptId) {
   if (!room) return null;
   const skip = String(exceptId || "");
@@ -26961,6 +26971,7 @@ function roomSignedHolder(room, exceptId) {
     .sort((a, b) => (Number(a.eSign && a.eSign.ts) || 0) - (Number(b.eSign && b.eSign.ts) || 0));
   if (signedInc[0]) return signedInc[0];
   const occ = roomCurrentTenant(room);
+  if (occ && roomMovedOutVacant(room, occ)) return null;
   if (occ && occ.id !== skip && (tenantContractStatus(occ, room) === "signed" || tenantContractStatus(occ, room) === "paper" || occ.officialAt)) return occ;
   return null;
 }
@@ -27118,7 +27129,8 @@ function earlyLeaveEnd(room, tenant) {
 function roomSoonestStart(room, t) {
   const today = todayYmd();
   const selfId = t && t.id;
-  const occ = roomCurrentTenant(room);
+  let occ = roomCurrentTenant(room);
+  if (roomMovedOutVacant(room, occ)) occ = null;
   let after = "";
   const bump = end => {
     if (!end) return;
@@ -34598,7 +34610,8 @@ function desktopInstallCardHtml() {
   </div>`;
 }
 function moveRoomMeta(x, dummy) {
-  const o = roomCurrentTenant(x);
+  let o = roomCurrentTenant(x);
+  if (roomMovedOutVacant(x, o)) o = null;
   const holder = roomSignedHolder(x, dummy && dummy.id);
   const start = roomSoonestStart(x, dummy || { incoming: true });
   const signed = !!(holder && holder.incoming && tenantContractStatus(holder, x) === "signed");
