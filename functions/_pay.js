@@ -240,13 +240,13 @@ async function resolveBindPhrase(text) {
   const state = await loadRentState();
   if (hit.lookup === "room") {
     const t = state && (currentTenant(state, hit.room) || lbBindTenants(state, hit.room)[0]);
-    if (!t) return { hit: null, reply: "這間目前沒有租客。請改傳「房號 姓名」，例如 7051 許光漢。" };
+    if (!t) return { hit: null, reply: LB_RECEIVED, fail: { room: hit.room, name: "" } };
     return { hit: { room: hit.room, name: t.name } };
   }
   const found = state ? tenantsByName(state, hit.name) : [];
   if (found.length === 1) return { hit: found[0] };
-  if (found.length > 1) return { hit: null, reply: "有兩位同名。請改傳「房號 姓名」，例如 7051 許光漢。" };
-  return { hit: null, reply: "還沒對到這位租客。請傳「房號 姓名」或「姓名 房號」，例如 7051 許光漢。" };
+  if (found.length > 1) return { hit: null, reply: LB_RECEIVED, fail: { room: "", name: hit.name } };
+  return { hit: null, reply: LB_RECEIVED, fail: { room: "", name: hit.name } };
 }
 function roomFromPayText(text) {
   const s = String(text || "");
@@ -310,7 +310,8 @@ function payProofReply(p) {
 
 // ---- LINE binding store v2 (2026-11-27): merged with worker KV, name-checked ----
 const LB_MAPS = ["byRoom", "payUsers", "pending", "flags", "pendingPayImages"];
-const LB_MISMATCH = "房號和姓名還沒對上，請再傳一次，例如 7051 許光漢。姓名請用租約上的全名，已通知管理員協助。";
+// 2636: a failed bind attempt never gets a "resend / did not match" text any more; the tenant gets LB_RECEIVED and the admin is told.
+const LB_RECEIVED = "已收到您的房號和姓名，謝謝您，我們確認後會為您完成設定。";
 const LB_HINT = "請傳「房號 姓名」，例如 7051 許光漢，我們就能幫您對帳。";
 function lbPendingText(room, name) {
   // 2634: a new tenant who sent a correct 房號+姓名 before the tenant record exists is thanked, not asked to resend (no App mention, no URL)
@@ -1329,6 +1330,7 @@ export async function handleLineEvents(request, env) {
     const room = resolved.hit ? resolved.hit.room : "";
     const name = resolved.hit ? resolved.hit.name : "";
     if (userId && room && name && replyToken) {
+     try {
       const now = Date.now();
       const st = await loadRentState();
       const d = lbDecide(st, room, name);
@@ -1357,7 +1359,7 @@ export async function handleLineEvents(request, env) {
         data.flags[userId] = { room, name, at: now, reason: "mismatch", notified: true };
         if (keepX) data.flags[userId].xfer = keepX;
         dirty = true;
-        await reply(replyToken, LB_MISMATCH);
+        // 2636: a failed bind attempt gets NO reply; the mismatch record is kept and the admin is told
         if (!already) {
           try {
             await fetch(STATE_HOOK + "/api/push", {
@@ -1374,7 +1376,7 @@ export async function handleLineEvents(request, env) {
         const fl0 = data.flags[userId];
         if (fl0 && fl0.reason === "mismatch" && !fl0.xfer && fl0.room === room) dropFlag(data, userId);
         dirty = true;
-        await reply(replyToken, lbPendingText(room, name));
+        // 2636: pending (no tenant record yet, e.g. vacant room) gets NO reply either; pending record kept, admin told
         // 2634: the admin is told ONCE per user + room + name that someone is waiting for their tenant record
         if (!again) {
           try {
@@ -1386,10 +1388,40 @@ export async function handleLineEvents(request, env) {
           } catch {}
         }
       }
+     } catch (e) {
+      // 2636: an error while handling a bind attempt: no reply to the tenant, tell the admin
+      try {
+        await fetch(STATE_HOOK + "/api/push", {
+          method: "POST",
+          headers: { "X-Tongjie-Key": STATE_KEY, "Content-Type": "application/json" },
+          body: JSON.stringify({ target: "admin", title: "LINE綁定處理失敗", body: room + " " + name + "：處理時發生錯誤，請協助確認", noLine: true, tag: "line-bind-" + room })
+        });
+      } catch {}
+     }
       continue;
     }
     if (resolved.reply && replyToken) {
-      await reply(replyToken, resolved.reply);
+     try {
+      // 2636: a bind attempt written as 「我是…租客」 that could not be matched: NO reply, keep a mismatch record, tell the admin once
+      if (userId && resolved.fail) {
+        const fr = resolved.fail.room || "", fn = resolved.fail.name || "", now = Date.now();
+        const prevF = data.flags[userId];
+        const already = !!(prevF && prevF.reason === "mismatch" && prevF.notified && (prevF.room || "") === fr && (prevF.name || "") === fn);
+        const keepX = prevF && prevF.xfer;
+        data.flags[userId] = { room: fr, name: fn, at: now, reason: "mismatch", notified: true };
+        if (keepX) data.flags[userId].xfer = keepX;
+        dirty = true;
+        if (!already) {
+          try {
+            await fetch(STATE_HOOK + "/api/push", {
+              method: "POST",
+              headers: { "X-Tongjie-Key": STATE_KEY, "Content-Type": "application/json" },
+              body: JSON.stringify({ target: "admin", title: "LINE綁定待確認", body: (fr + " " + fn).trim() + "：綁定沒有對上，請協助確認", noLine: true, tag: "line-bind-" + (fr || "name") })
+            });
+          } catch {}
+        }
+      }
+     } catch (e) {}
       continue;
     }
     const bound = boundRoomOf(data, userId);

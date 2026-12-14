@@ -45,8 +45,8 @@ const ACCOUNT_BANKS = { "統潔": ["聯邦", "農會", "兆豐"], "信潔": ["�
 const BANK_PLACES = ["聯邦", "兆豐", "農會", "超商"];
 const PERSONAL_PEOPLE = ["趙文榮", "趙洪漳", "趙浩鈞", "趙文彬", "趙苡真", "趙海成、趙正賢", "趙貴美", "江秀霞", "黃思敏", "趙淑芬", "許喻涵"];
 const PERSONAL_ACCOUNTS = PERSONAL_PEOPLE.map(p => "個人戶·" + p);
-const APP_STAMP = "2026-12-14-13-55";
-const APP_EDIT_COUNT = 2635;
+const APP_STAMP = "2026-12-14-15-50";
+const APP_EDIT_COUNT = 2636;
 const APP_VERSION = APP_STAMP + "-" + String(APP_EDIT_COUNT);
 const FILE_VER = (function () {
   try {
@@ -633,6 +633,9 @@ const STUDIO_FEE_VER = "20260831-2120";
 // ---------------------------------------------------------------------------
 const CHANGELOG = [
   { ver: APP_VERSION, items: [
+    { text: "官方 LINE：綁定沒有成功時，不論原因（已有人住的房間姓名不同、空房租客資料還沒建立、「我是…租客」寫法找不到或同名、處理時發生錯誤等），官方 LINE 都不再回覆租客，不會再出現「房號和姓名還沒對上，請再傳一次…」或類似要租客改傳、重傳的文字，也不另外回覆。系統會留下待確認或待綁定的紀錄，並通知管理員一次，由管理員確認後處理。綁定成功的回覆「已綁定…」、新好友的歡迎詞、繳費相關回覆、一般聊天訊息不回覆，都和以前一樣。只改 Pages 的 LINE 後端（functions/_pay.js）。這一版沒有改動畫面。", head: "LINE 綁定沒成功時不再回覆租客", before: "changelog/2026-12-14-line-noretry-before.svg", after: "changelog/2026-12-14-line-noretry-after.svg", aud: ["開發者後台"] }
+  ] },
+  { ver: "2026-12-14-13-55-2635", items: [
     { text: "修正新租客申請（申請入住）選房號時，已經空出來的房間還顯示舊租約、而且起始日被排到舊約結束後的問題。例如 7621：舊租客 12/5 提前退租、房間已設為空房，但舊租客資料沒有標成「舊租客」，所以選房號時仍顯示「現約至 2026-12-31　最快可入住 2027-01-01」。現在只要房間是空房、留下的租客資料已經完成退租（有退租完成與搬離日），就當作沒有現任租客：顯示「空套房」，最快可入住是今天，可以馬上選。房間裡還有真正現任租客、租約快到期的，顯示與可入住日維持原樣。續約換房的選房清單也用同一個判斷。", head: "空房可以馬上選", before: "changelog/2026-12-14-vacant-pick-before.svg", after: "changelog/2026-12-14-vacant-pick-after.svg", aud: ["開發者後台"] }
   ] },
   { ver: "2026-12-14-13-40-2634", items: [
