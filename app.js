@@ -45,8 +45,8 @@ const ACCOUNT_BANKS = { "統潔": ["聯邦", "農會", "兆豐"], "信潔": ["�
 const BANK_PLACES = ["聯邦", "兆豐", "農會", "超商"];
 const PERSONAL_PEOPLE = ["趙文榮", "趙洪漳", "趙浩鈞", "趙文彬", "趙苡真", "趙海成、趙正賢", "趙貴美", "江秀霞", "黃思敏", "趙淑芬", "許喻涵"];
 const PERSONAL_ACCOUNTS = PERSONAL_PEOPLE.map(p => "個人戶·" + p);
-const APP_STAMP = "2026-12-14-16-00";
-const APP_EDIT_COUNT = 2637;
+const APP_STAMP = "2026-12-15-18-10";
+const APP_EDIT_COUNT = 2638;
 const APP_VERSION = APP_STAMP + "-" + String(APP_EDIT_COUNT);
 const FILE_VER = (function () {
   try {
@@ -633,6 +633,9 @@ const STUDIO_FEE_VER = "20260831-2120";
 // ---------------------------------------------------------------------------
 const CHANGELOG = [
   { ver: APP_VERSION, items: [
+    { text: "租客首頁「繳費狀態」的「應繳日期」：已付款就顯示「已付款」，還沒付款才顯示「請馬上繳費」，不足月和一般月份都一樣。以前不足月不管有沒有繳都寫「請馬上繳費」（例如已首次繳清的新租客還是看到這句），一般月份則顯示「12月1號」之類的日期。判斷已繳與否和同一張卡上的「繳費狀態」標籤完全相同：標籤是已繳、首次已繳、不足月已繳時顯示「已付款」；標籤是未繳時顯示「請馬上繳費」，一般月份已超過應繳日的仍會接著顯示「已遲繳 N 日」。本月不用繳費時仍顯示「—」。繳費頁不足月的「到期日」那一行也一併改成已付款顯示「已付款」、未付款顯示「請馬上繳費」。只改畫面文字，沒有改繳費資料、LINE 回覆或其他畫面，也沒有動 worker。", head: "應繳日期：已付款／請馬上繳費", before: "changelog/2026-12-15-due-label-before.svg", after: "changelog/2026-12-15-due-label-after.svg", aud: ["開發者後台"] }
+  ] },
+  { ver: "2026-12-14-16-00-2637", items: [
     { text: "官方 LINE：同一則訊息只處理一次。12/14 某房租客傳來轉帳文字，官方 LINE 回了「已收到轉帳資料，謝謝您」，但當時儲存紀錄時發生錯誤，LINE 以為沒收到，之後每分鐘重送一次同一則訊息，每次都再回覆租客、再通知管理員一次（約 6 次）。現在：(1) 暫存寫入失敗時，仍會繼續把紀錄存到雲端；(2) 處理過程出錯時，仍正常回應 LINE，不再讓 LINE 重送；(3) 同一則訊息（同一個訊息編號）如果又被送來，不再重複回覆、也不再重複通知；(4) 紀錄最後仍沒存進雲端時，通知管理員一次「LINE紀錄未存成功」。其他回覆與 2636 綁定失敗不回覆的規則都不變。只改 Pages 的 LINE 後端（functions/_pay.js）。這一版沒有改動畫面。", head: "官方 LINE 同一則訊息只處理一次", before: "changelog/2026-12-14-line-once-before.svg", after: "changelog/2026-12-14-line-once-after.svg", aud: ["開發者後台"] }
   ] },
   { ver: "2026-12-14-15-50-2636", items: [
@@ -13691,6 +13694,12 @@ function rentDueLabel(t) {
   const late = Math.round((today.getTime() - due.getTime()) / 86400000);
   if (late < 1) return base;
   return base + "　<span class=\"due-late\">已遲繳" + late + "日</span>";
+}
+// 2638: 應繳日期 row on the tenant home card: paid -> 已付款, unpaid -> 請馬上繳費 (normal month keeps the 已遲繳 N日 suffix; stub month never had one)
+function rentDueNowLabel(t, paid, stub) {
+  if (paid) return "已付款";
+  const late = stub ? null : String(rentDueLabel(t)).match(/<span class="due-late">[^]*?<\/span>/);
+  return "請馬上繳費" + (late ? "　" + late[0] : "");
 }
 function applyYushengElec(data) {
   if (!data) return;
@@ -35913,7 +35922,7 @@ function homeView() {
         ${prepaidAheadHtml(t, r) ? `<div class="row wrap"><span class="k">預繳</span><span class="v">${escapeHtml(prepaidAheadHtml(t, r))}</span></div>` : ""}
         <div class="row wrap"><span class="k">${thisMonthRentLineHtml(t, r)}</span><span class="v">${dueNow && thisMonthRentOf(t, r) ? money(rentBillOf(t, r, payYmNow(), thisMonthRentOf(t, r))) : "尚無需繳費"}</span></div>
         <div class="row"><span class="k">實際匯款日</span><span class="v">${dueNow ? remitDateLabel(t) : "—"}</span></div>
-        <div class="row"><span class="k">應繳日期</span><span class="v">${!dueNow ? "—" : (stubNow ? "請馬上繳費" : rentDueLabel(t))}</span></div>
+        <div class="row"><span class="k">應繳日期</span><span class="v">${!dueNow ? "—" : rentDueNowLabel(t, pay.cls === "paid", stubNow)}</span></div>
       </div>
       <div class="section-title"><h2 class="slide-right">內容</h2></div>
       <div class="btn-row slide-left">
@@ -36255,7 +36264,7 @@ function payView() {
   const dueAmt = firstPay ? firstPay.total : thisMonthRentOf(t, r);
   const dueHint = firstPay
     ? `<div class="small">${escapeHtml(firstPayHintHtml(firstPay))}</div>`
-    : (stubNow && studioContractRent(t, r) ? `<div class="small">下個月起每月 ${money(studioContractRent(t, r))}　到期日：請馬上繳費</div>` : "");
+    : (stubNow && studioContractRent(t, r) ? `<div class="small">下個月起每月 ${money(studioContractRent(t, r))}　到期日：${paid ? "已付款" : "請馬上繳費"}</div>` : "");
   return `<div class="topbar slide-right"><div>
       <button class="back" data-page="home">← 返回</button>
       <div class="eyebrow">PAY</div><h1>繳費租金</h1>
