@@ -45,8 +45,8 @@ const ACCOUNT_BANKS = { "統潔": ["聯邦", "農會", "兆豐"], "信潔": ["�
 const BANK_PLACES = ["聯邦", "兆豐", "農會", "超商"];
 const PERSONAL_PEOPLE = ["趙文榮", "趙洪漳", "趙浩鈞", "趙文彬", "趙苡真", "趙海成、趙正賢", "趙貴美", "江秀霞", "黃思敏", "趙淑芬", "許喻涵"];
 const PERSONAL_ACCOUNTS = PERSONAL_PEOPLE.map(p => "個人戶·" + p);
-const APP_STAMP = "2026-12-15-18-10";
-const APP_EDIT_COUNT = 2638;
+const APP_STAMP = "2026-12-16-16-00";
+const APP_EDIT_COUNT = 2639;
 const APP_VERSION = APP_STAMP + "-" + String(APP_EDIT_COUNT);
 const FILE_VER = (function () {
   try {
@@ -633,6 +633,9 @@ const STUDIO_FEE_VER = "20260831-2120";
 // ---------------------------------------------------------------------------
 const CHANGELOG = [
   { ver: APP_VERSION, items: [
+    { text: "修正沒登入時「申請入住」頁左上角返回鍵按了回不去的問題。申請入住頁會被記住：在申請入住頁關掉 App 或分頁後再開，或從申請入住連結（/apply）直接打開，會直接停在申請入住。這時返回鍵原本是叫瀏覽器回到上一頁，但這個視窗前面沒有 App 的上一頁，所以會退到空白頁或沒有反應；而且申請入住的紀錄沒有清掉，下次打開又停在申請入住。現在沒登入時按申請入住的返回鍵，一律回到登入前的首頁（申請入住、租客登入那個畫面），並清掉記住的申請入住，之後重開 App 會從首頁開始。已登入的管理員、租客從申請入住返回原本就正常，維持不變；選房號視窗的返回也維持不變。", head: "申請入住返回鍵可以回到首頁", before: "changelog/2026-12-16-apply-back-before.svg", after: "changelog/2026-12-16-apply-back-after.svg", aud: ["開發者後台"] }
+  ] },
+  { ver: "2026-12-15-18-10-2638", items: [
     { text: "租客首頁「繳費狀態」的「應繳日期」：已付款就顯示「已付款」，還沒付款才顯示「請馬上繳費」，不足月和一般月份都一樣。以前不足月不管有沒有繳都寫「請馬上繳費」（例如已首次繳清的新租客還是看到這句），一般月份則顯示「12月1號」之類的日期。判斷已繳與否和同一張卡上的「繳費狀態」標籤完全相同：標籤是已繳、首次已繳、不足月已繳時顯示「已付款」；標籤是未繳時顯示「請馬上繳費」，一般月份已超過應繳日的仍會接著顯示「已遲繳 N 日」。本月不用繳費時仍顯示「—」。繳費頁不足月的「到期日」那一行也一併改成已付款顯示「已付款」、未付款顯示「請馬上繳費」。只改畫面文字，沒有改繳費資料、LINE 回覆或其他畫面，也沒有動 worker。", head: "應繳日期：已付款／請馬上繳費", before: "changelog/2026-12-15-due-label-before.svg", after: "changelog/2026-12-15-due-label-after.svg", aud: ["開發者後台"] }
   ] },
   { ver: "2026-12-14-16-00-2637", items: [
@@ -19760,6 +19763,9 @@ function bindHistoryBack() {
     if (btn.dataset.histBound === "1") return;
     btn.dataset.histBound = "1";
     btn.addEventListener("click", e => {
+      // 2639: guest 申請入住 back arrow: go to the gate page itself instead of history.back(), which leaves the App
+      // (blank page) when 申請入住 was the first page of this window (reopened after closing, or opened via /apply).
+      if (btn.id === "back-gate" && ui && !ui.role && ui.page === "move-in") return;
       if (tryHistoryBack()) {
         e.preventDefault();
         e.stopImmediatePropagation();
@@ -46391,6 +46397,8 @@ function bindGate() {
     ui.guestMoveIn = false;
     ui.guestMoveBack = "";
     try { sessionStorage.removeItem("tj-public-go"); } catch {}
+    // 2639: leaving 申請入住 forgets it, so reopening the App starts at the gate page
+    try { sessionStorage.removeItem("tj-gate-page"); localStorage.removeItem("tj-gate-page"); } catch {}
     render();
   };
   const input = document.getElementById("room-login");
