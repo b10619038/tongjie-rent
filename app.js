@@ -45,8 +45,8 @@ const ACCOUNT_BANKS = { "統潔": ["聯邦", "農會", "兆豐"], "信潔": ["�
 const BANK_PLACES = ["聯邦", "兆豐", "農會", "超商"];
 const PERSONAL_PEOPLE = ["趙文榮", "趙洪漳", "趙浩鈞", "趙文彬", "趙苡真", "趙海成、趙正賢", "趙貴美", "江秀霞", "黃思敏", "趙淑芬", "許喻涵"];
 const PERSONAL_ACCOUNTS = PERSONAL_PEOPLE.map(p => "個人戶·" + p);
-const APP_STAMP = "2026-12-16-16-00";
-const APP_EDIT_COUNT = 2639;
+const APP_STAMP = "2026-12-18-19-30";
+const APP_EDIT_COUNT = 2640;
 const APP_VERSION = APP_STAMP + "-" + String(APP_EDIT_COUNT);
 const FILE_VER = (function () {
   try {
@@ -633,6 +633,9 @@ const STUDIO_FEE_VER = "20260831-2120";
 // ---------------------------------------------------------------------------
 const CHANGELOG = [
   { ver: APP_VERSION, items: [
+    {"text": "修正套房換了新租客後，租客列表仍顯示已退租舊租客的問題。例如 7621：舊租客 12/5 已完成退租點交，12/15 新租客入住後，App 每次載入資料時，內建的房間預設資料仍把舊租客當成現任租客（因為防止舊租客被復原的保護只在房間是空房時有效，新租客入住後房間變成已出租就失效），舊租客又被改回「現任」，租客頁（含「申請」篩選）就顯示舊租客的名字和「不續約、剩幾日」，舊租客也可能拿到新租客的 LINE 頭像。現在房間已經由另一位現任租客承租時，已退租的舊租客不會再被改回現任，房間也不會被改回舊租客，新租客不會被當成重複資料刪掉；租客列表遇到這種舊租客會略過，只顯示房間目前的租客；LINE 頭像也只會放到房間目前的租客身上。其他房間與廠房不受影響。", "head": "換新租客後不再顯示舊租客", "before": "changelog/2026-12-18-old-tenant-before.svg", "after": "changelog/2026-12-18-old-tenant-after.svg", "aud": ["開發者後台"]}
+  ] },
+  { ver: "2026-12-16-16-00-2639", items: [
     { text: "修正沒登入時「申請入住」頁左上角返回鍵按了回不去的問題。申請入住頁會被記住：在申請入住頁關掉 App 或分頁後再開，或從申請入住連結（/apply）直接打開，會直接停在申請入住。這時返回鍵原本是叫瀏覽器回到上一頁，但這個視窗前面沒有 App 的上一頁，所以會退到空白頁或沒有反應；而且申請入住的紀錄沒有清掉，下次打開又停在申請入住。現在沒登入時按申請入住的返回鍵，一律回到登入前的首頁（申請入住、租客登入那個畫面），並清掉記住的申請入住，之後重開 App 會從首頁開始。已登入的管理員、租客從申請入住返回原本就正常，維持不變；選房號視窗的返回也維持不變。", head: "申請入住返回鍵可以回到首頁", before: "changelog/2026-12-16-apply-back-before.svg", after: "changelog/2026-12-16-apply-back-after.svg", aud: ["開發者後台"] }
   ] },
   { ver: "2026-12-15-18-10-2638", items: [
@@ -5611,7 +5614,12 @@ function applyLineFaces(faces) {
     if (!src || String(src).length < 40) return;
     const room = (state.rooms || []).find(r => r && String(r.no) === String(no));
     if (!room) return;
-    const t = (state.tenants || []).find(x => x && x.roomId === room.id && !x.former && !x.incoming && !x.demo);
+    let t = (state.tenants || []).find(x => x && x.roomId === room.id && !x.former && !x.incoming && !x.demo);
+    // 2640: the LINE picture belongs to the room's current tenant, not to an old tenant who moved out but is still marked current
+    if (t && movedOutHeldByOther(state, t, room)) {
+      const owner = (state.tenants || []).find(x => x && x.id === room.tenantId);
+      t = owner && !owner.incoming ? owner : null;
+    }
     if (!t) return;
     if (t.avatar && String(t.avatar).length > 40 && t.avatarFrom !== "line") return;
     if (t.avatar === src) return;
@@ -14478,8 +14486,20 @@ function endedCheckoutTenant(t) {
 }
 // 2622: a move-out the admin has already completed (former + leftOn, 點交/完成退租 done or session ended) in a room that is now vacant must stay
 // that way. The built-in room seeds and the roster used to put the named tenant straight back until the lease end date passed.
+// 2640: the room is lived in by a different current tenant (e.g. 7621: the old tenant moved out 12/05 and a new tenant
+// moved in 12/15). A tenant of that room who is marked former, or who already moved out (leftOn / leaveDone), must stay
+// moved out: the built-in room seeds, the roster and the roommate fold must not revive them or take the room back.
+function movedOutHeldByOther(data, t, room) {
+  if (!data || !t || !room || room.kind === "factory" || !room.tenantId || room.tenantId === t.id) return false;
+  if (t.roomId && t.roomId !== room.id) return false;
+  const owner = (data.tenants || []).find(x => x && x.id === room.tenantId);
+  if (!owner || owner === t || owner.former || owner.demo || owner.placeholder || !String(owner.name || "").trim()) return false;
+  if (owner.roomId && owner.roomId !== room.id) return false;
+  return !!(t.former || t.leftOn || t.leaveDone);
+}
 function moveOutHeld(data, t, room) {
   if (!t || t.demo || t.incoming || t.placeholder) return false;
+  if (movedOutHeldByOther(data, t, room)) return true;
   if (!t.former || !t.leftOn) return false;
   if (!t.leaveDone && !t.sessionEnded) return false;
   if (!room || room.status !== "vacant") return false;
@@ -14564,6 +14584,11 @@ function applyTenantRoster(data) {
     }
     if (info.name) {
       let t = data.tenants.find(x => x.roomId === room.id && !x.former && !x.demo && !x.incoming && !x.loginRevoked);
+      // 2640: the first current-looking tenant of the room is an old tenant who moved out, and the room belongs to another current tenant
+      if (t && movedOutHeldByOther(data, t, room)) {
+        const owner = data.tenants.find(x => x && x.id === room.tenantId);
+        if (owner && !owner.incoming) t = owner;
+      }
       if (t && endedCheckoutTenant(t) && !hasStayingRenewal(data, t, room)) {
         t.former = true;
         t.incoming = false;
@@ -14706,11 +14731,14 @@ function foldStudioRoommateCards(data) {
     const room = keepRoom[no];
     const live = data.tenants.filter(x => x && x.roomId === room.id && !x.former && !x.demo);
     if (!info || !info.name) return;
-    const keep = live.find(x => x.id === "t" + no && !x.incoming)
+    let keep = live.find(x => x.id === "t" + no && !x.incoming)
       || live.find(x => !x.incoming && sameTenantName(x.name, info.name))
       || live.find(x => !x.incoming)
       || live[0];
     if (!keep) return;
+    // 2640: prefer the room's current tenant when the picked card is an old tenant who already moved out
+    const owner = room.tenantId ? live.find(x => x && x.id === room.tenantId && !x.incoming) : null;
+    if (owner && owner !== keep && movedOutHeldByOther(data, keep, room)) keep = owner;
     if (endedCheckoutTenant(keep) && !hasStayingRenewal(data, keep, room)) {
       keep.former = true;
       keep.incoming = false;
@@ -14761,6 +14789,12 @@ function foldStudioRoommateCards(data) {
     if (room.status === "vacant") room.status = "rented";
     live.forEach(x => {
       if (x.id === keep.id) return;
+      // 2640: never delete the room's current tenant, and never delete an old tenant who moved out: mark that one former instead
+      if (room.tenantId && x.id === room.tenantId) return;
+      if (movedOutHeldByOther(data, x, room)) {
+        if (!x.former) { x.former = true; x.incoming = false; }
+        return;
+      }
       drop.push(x.id);
     });
   });
@@ -42521,8 +42555,13 @@ function syncNiu10StudioAssets(data) {
     const rooms = data.rooms.filter(r => r && String(r.no) === no && r.kind !== "factory");
     if (!rooms.length) return;
     const live = data.tenants.filter(t => t && !t.demo && !t.placeholder && !t.former && !t.incoming && String(t.name || "").trim() && rooms.some(r => r.id === t.roomId));
-    const t = live.find(x => info.name && sameTenantName(x.name, info.name)) || live[0] || null;
+    let t = live.find(x => info.name && sameTenantName(x.name, info.name)) || live[0] || null;
     const room = (t && rooms.find(r => r.id === t.roomId)) || rooms.find(r => r.id === "r" + no) || rooms[0];
+    // 2640: the built-in name belongs to an old tenant who moved out, and the room is lived in by another current tenant
+    if (t && room && movedOutHeldByOther(data, t, room)) {
+      const owner = data.tenants.find(x => x && x.id === room.tenantId);
+      t = owner && !owner.incoming ? owner : null;
+    }
     if (t) {
       if (t.roomId !== room.id) { t.roomId = room.id; changed = true; }
       if (room.tenantId !== t.id) { room.tenantId = t.id; changed = true; }
@@ -43075,6 +43114,8 @@ function tenantListOfKind(kind, opts) {
     if (isDemoTenant(t)) return false;
     if (!String(t.name || "").trim()) return false;
     if (!r || (r.status === "office" && r.no !== "7651" && !isDemoRoom(r))) return false;
+    // 2640: an old tenant who moved out is not shown when the room belongs to another current tenant (7621 showed the old tenant)
+    if (!factory && movedOutHeldByOther(state, t, r)) return false;
     if (factory ? !roomIsFactory(r) : roomIsFactory(r)) return false;
     if (isDemoRoom(r) || isDemoFactoryRoom(r)) return false;
     if (typeof isPracticeStudioNo === "function" && isPracticeStudioNo(r.no)) return false;
