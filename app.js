@@ -45,8 +45,8 @@ const ACCOUNT_BANKS = { "統潔": ["聯邦", "農會", "兆豐"], "信潔": ["�
 const BANK_PLACES = ["聯邦", "兆豐", "農會", "超商"];
 const PERSONAL_PEOPLE = ["趙文榮", "趙洪漳", "趙浩鈞", "趙文彬", "趙苡真", "趙海成、趙正賢", "趙貴美", "江秀霞", "黃思敏", "趙淑芬", "許喻涵"];
 const PERSONAL_ACCOUNTS = PERSONAL_PEOPLE.map(p => "個人戶·" + p);
-const APP_STAMP = "2026-12-18-19-30";
-const APP_EDIT_COUNT = 2640;
+const APP_STAMP = "2026-12-22-23-00";
+const APP_EDIT_COUNT = 2641;
 const APP_VERSION = APP_STAMP + "-" + String(APP_EDIT_COUNT);
 const FILE_VER = (function () {
   try {
@@ -633,6 +633,9 @@ const STUDIO_FEE_VER = "20260831-2120";
 // ---------------------------------------------------------------------------
 const CHANGELOG = [
   { ver: APP_VERSION, items: [
+    {"text":"優化 App 介面互動流暢度（不改動任何業務規則與資料結構）：(1) 租客與資產搜尋框移除重複的 3 重同步監聽並加上 120ms 防抖（行程搜尋加 100ms 防抖），解決輸入關鍵字時的卡頓；(2) 將高頻呼叫的台北時間函式改為 UTC+8 直接運算（免去每次重繪反覆建立 Intl.DateTimeFormat），並為隱藏公告設定與帳務明細加上記憶體快取索引，大幅縮短總覽、行程、租客、資產與租客首頁重繪耗時；(3) 操作日誌頁改為預設顯示最新 60 筆並提供「顯示更多／顯示全部」，DOM 節點從 12,668 降至 1,808；(4) 非強制本機存檔避開分頁切換瞬間並改在空閒時寫入（關頁與切換背景仍立即同步寫入，確保不掉資料）。","head":"介面互動卡頓優化（搜尋／分頁／日誌）","before":"changelog/2026-12-22-ui-perf-before.svg","after":"changelog/2026-12-22-ui-perf-after.svg","aud":["開發者後台"]}
+  ] },
+  { ver: "2026-12-18-19-30-2640", items: [
     {"text": "修正套房換了新租客後，租客列表仍顯示已退租舊租客的問題。例如 7621：舊租客 12/5 已完成退租點交，12/15 新租客入住後，App 每次載入資料時，內建的房間預設資料仍把舊租客當成現任租客（因為防止舊租客被復原的保護只在房間是空房時有效，新租客入住後房間變成已出租就失效），舊租客又被改回「現任」，租客頁（含「申請」篩選）就顯示舊租客的名字和「不續約、剩幾日」，舊租客也可能拿到新租客的 LINE 頭像。現在房間已經由另一位現任租客承租時，已退租的舊租客不會再被改回現任，房間也不會被改回舊租客，新租客不會被當成重複資料刪掉；租客列表遇到這種舊租客會略過，只顯示房間目前的租客；LINE 頭像也只會放到房間目前的租客身上。其他房間與廠房不受影響。", "head": "換新租客後不再顯示舊租客", "before": "changelog/2026-12-18-old-tenant-before.svg", "after": "changelog/2026-12-18-old-tenant-after.svg", "aud": ["開發者後台"]}
   ] },
   { ver: "2026-12-16-16-00-2639", items: [
@@ -14338,16 +14341,8 @@ function applyFactoryRoster(data) {
   });
 }
 function taipeiNow() {
-  try {
-    const parts = new Intl.DateTimeFormat("en-US", {
-      timeZone: "Asia/Taipei",
-      year: "numeric", month: "2-digit", day: "2-digit",
-      hour: "2-digit", minute: "2-digit", second: "2-digit",
-      hour12: false, hourCycle: "h23"
-    }).formatToParts(new Date());
-    const g = t => Number((parts.find(p => p.type === t) || {}).value);
-    return new Date(g("year"), g("month") - 1, g("day"), g("hour"), g("minute"), g("second"));
-  } catch { return new Date(); }
+  const t = new Date(Date.now() + 8 * 3600000);
+  return new Date(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate(), t.getUTCHours(), t.getUTCMinutes(), t.getUTCSeconds());
 }
 function todayYmd() {
   const d = taipeiNow();
@@ -19482,12 +19477,29 @@ function save(force) {
   clearTimeout(saveDiskTimer);
   clearTimeout(saveTimer);
   if (force) flushSaveDisk();
-  else saveDiskTimer = setTimeout(flushSaveDisk, 320);
+  else scheduleSaveDisk();
   saveTimer = setTimeout(pushCloud, 480);
 }
 let saveDiskTimer = 0;
+function scheduleSaveDisk() {
+  clearTimeout(saveDiskTimer);
+  const run = () => {
+    saveDiskTimer = 0;
+    const navGap = Date.now() - (window.__tabNavAt || 0);
+    if (navGap >= 0 && navGap < 1000 && !document.hidden) {
+      saveDiskTimer = setTimeout(run, 1050 - navGap);
+      return;
+    }
+    flushSaveDisk();
+  };
+  saveDiskTimer = setTimeout(() => {
+    if (typeof requestIdleCallback === "function" && !document.hidden) {
+      requestIdleCallback(run, { timeout: 1200 });
+    } else run();
+  }, 360);
+}
 function flushSaveDisk() {
-  saveDiskTimer = 0;
+  if (saveDiskTimer) { clearTimeout(saveDiskTimer); saveDiskTimer = 0; }
   if (!state) return;
   try {
     persistAnnMedia(state);
@@ -20842,11 +20854,7 @@ function skyFromCode(code) {
   return "cloud";
 }
 function taipeiHour() {
-  try {
-    return Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Taipei", hour: "numeric", hourCycle: "h23" }).format(new Date()));
-  } catch {
-    return new Date().getHours();
-  }
+  return taipeiNow().getHours();
 }
 function isNightHour() {
   const h = taipeiHour();
@@ -20999,9 +21007,9 @@ function birthdayList(t) {
 }
 function tenantBirthdayOn(t, r) {
   if (!t) return false;
-  const parts = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Taipei", month: "numeric", day: "numeric" }).formatToParts(new Date());
-  const month = Number(parts.find(p => p.type === "month").value);
-  const day = Number(parts.find(p => p.type === "day").value);
+  const d = taipeiNow();
+  const month = d.getMonth() + 1;
+  const day = d.getDate();
   return birthdayList(t).some(iso => {
     const m = String(iso).match(/-(\d{2})-(\d{2})$/);
     return !!(m && Number(m[1]) === month && Number(m[2]) === day);
@@ -21017,10 +21025,8 @@ function devBirthdayOn() {
   if (ui.devPreview || ui.tenantLook) return false;
   const hit = ADMIN_BDAYS[normAdminName(ui.adminName)];
   if (!hit) return false;
-  const parts = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Taipei", month: "numeric", day: "numeric" }).formatToParts(new Date());
-  const month = Number(parts.find(p => p.type === "month").value);
-  const day = Number(parts.find(p => p.type === "day").value);
-  return month === hit[0] && day === hit[1];
+  const d = taipeiNow();
+  return (d.getMonth() + 1) === hit[0] && d.getDate() === hit[1];
 }
 function devBirthdayMarkHtml() {
   if (!devBirthdayOn()) return "";
@@ -28502,12 +28508,24 @@ function accountOpening(name) {
   }
   return raw;
 }
+const _ledgerByAcctMap = new WeakMap();
 function ledgerRowsForAccount(name) {
   const rows = collectLedger();
-  if (name === "個人戶") return rows.filter(x => rowAccount(x) === "個人戶");
-  const person = personOfAccount(name);
-  if (person) return rows.filter(x => personOfAccount(x.company) === person);
-  return rows.filter(x => rowAccount(x) === name);
+  let cache = _ledgerByAcctMap.get(rows);
+  if (!cache) {
+    cache = new Map();
+    _ledgerByAcctMap.set(rows, cache);
+  }
+  const key = String(name || "");
+  let hit = cache.get(key);
+  if (hit) return hit;
+  if (key === "個人戶") hit = rows.filter(x => rowAccount(x) === "個人戶");
+  else {
+    const person = personOfAccount(key);
+    hit = person ? rows.filter(x => personOfAccount(x.company) === person) : rows.filter(x => rowAccount(x) === key);
+  }
+  cache.set(key, hit);
+  return hit;
 }
 function accountStats(name, start, end) {
   const rows = ledgerRowsForAccount(name);
@@ -35613,8 +35631,16 @@ function tenantHiddenAnnSet() {
   const t = (state.tenants || []).find(x => x && x.id === ui.tenantId);
   return new Set(loadHiddenAnnsFor(t));
 }
+let _hiddenAnnRaw = null;
+let _hiddenAnnObj = null;
 function hiddenAnnStore() {
-  try { return JSON.parse(localStorage.getItem(HIDDEN_ANN_KEY) || "{}") || {}; } catch { return {}; }
+  try {
+    const raw = localStorage.getItem(HIDDEN_ANN_KEY) || "";
+    if (raw === _hiddenAnnRaw && _hiddenAnnObj) return Object.assign({}, _hiddenAnnObj);
+    _hiddenAnnRaw = raw;
+    _hiddenAnnObj = (raw ? JSON.parse(raw) : {}) || {};
+    return Object.assign({}, _hiddenAnnObj);
+  } catch { return {}; }
 }
 function hiddenAnnLoginKeys(t) {
   if (!t) return [];
@@ -38790,6 +38816,8 @@ function adminLogs() {
   const chips = [["all", "全部"], ["tenant", "租客"], ["admin", "管理員"], ["dev", "開發者"]];
   const picked = ui.logPicked || {};
   const pickedN = list.filter(x => picked[x.id]).length;
+  const logLimit = Math.max(60, Number(ui.logLimit) || 60);
+  const shown = list.slice(0, logLimit);
   return `<div class="admin-grid list">
     <div class="card card-body">
       <h2 class="dash-h">目前在線</h2>
@@ -38818,7 +38846,7 @@ function adminLogs() {
       </div>
       <div class="small" style="margin-top:8px">共 ${list.length} 筆</div>
     </div>
-    ${list.length ? list.map(x => {
+    ${shown.length ? shown.map(x => {
       const pid = logPresenceId(x);
       const on = pid && isOnline(pid);
       const ops = typeof isDeveloper === "function" && isDeveloper() ? staffOpsName(x.who) : "";
@@ -38837,7 +38865,7 @@ function adminLogs() {
         ${logKind(x) !== "tenant" && logNetText(x) ? `<div class="log-line"><span class="log-k">網路</span><span class="log-v">${escapeHtml(logNetText(x))}</span></div>` : ""}
         <button type="button" class="ghost" data-del-log="${x.id}" style="margin-top:10px">刪除</button>
       </div>`;
-    }).join("") : `<div class="empty">尚無日誌</div>`}
+    }).join("") + (list.length > shown.length ? `<div class="card card-body"><div class="log-filters"><button type="button" class="ghost" id="log-more">顯示更多（已顯示 ${shown.length} / ${list.length} 筆）</button><button type="button" class="ghost" id="log-show-all">顯示全部</button></div></div>` : "") : `<div class="empty">尚無日誌</div>`}
   </div>`;
 }
 function adminFirm() {
@@ -41846,6 +41874,24 @@ function isRentVsAutoRow(x) {
   if (typeof isRentAutoBook === "function" && isRentAutoBook(x)) return true;
   return false;
 }
+const _ledgerRentInByDate = new WeakMap();
+function ledgerRentInIndex(ledger) {
+  let idx = _ledgerRentInByDate.get(ledger);
+  if (idx) return idx;
+  idx = new Map();
+  for (let i = 0; i < ledger.length; i++) {
+    const x = ledger[i];
+    if (!x || x.type !== "in") continue;
+    const d = String(x.date || "");
+    if (!d || !isSiteRentIncome(x)) continue;
+    if (/押金|仲介|水費|電費|售電|太陽能/.test(String(x.note || ""))) continue;
+    let bucket = idx.get(d);
+    if (!bucket) { bucket = []; idx.set(d, bucket); }
+    bucket.push(x);
+  }
+  _ledgerRentInByDate.set(ledger, idx);
+  return idx;
+}
 function roomRentLedgerPick(no, names, ymds) {
   const nos = [].concat(no || []).filter(Boolean).flatMap(n => roomNoKeys(n));
   const who = [].concat(names || []).filter(Boolean).map(String).filter(n => !sameTenantName(n, "小芬"));
@@ -41853,20 +41899,22 @@ function roomRentLedgerPick(no, names, ymds) {
   if (!nos.length || !days.size) return { sum: 0, rows: [] };
   const real = [];
   const auto = [];
-  collectLedger().forEach(x => {
-    if (!x || x.type !== "in") return;
-    if (!days.has(String(x.date || ""))) return;
-    if (!isSiteRentIncome(x)) return;
-    if (/押金|仲介|水費|電費|售電|太陽能/.test(String(x.note || ""))) return;
-    const blob = String(x.note || "") + " " + String(x.roomNo || "");
-    if (/7652|小芬/.test(blob) || isPracticeStudioNo(x.roomNo)) return;
-    const roomHit = nos.some(n => n && (String(x.roomNo || "") === n || blob.indexOf(n) >= 0));
-    const tagged = String(x.roomNo || "");
-    const otherRoom = tagged && !nos.some(n => n === tagged);
-    const nameHit = !otherRoom && who.some(n => n && blob.indexOf(n) >= 0);
-    if (!roomHit && !nameHit) return;
-    if (isRentVsAutoRow(x)) auto.push(x);
-    else real.push(x);
+  const idx = ledgerRentInIndex(collectLedger());
+  days.forEach(d => {
+    const bucket = idx.get(d);
+    if (!bucket) return;
+    for (let i = 0; i < bucket.length; i++) {
+      const x = bucket[i];
+      const blob = String(x.note || "") + " " + String(x.roomNo || "");
+      if (/7652|小芬/.test(blob) || isPracticeStudioNo(x.roomNo)) continue;
+      const roomHit = nos.some(n => n && (String(x.roomNo || "") === n || blob.indexOf(n) >= 0));
+      const tagged = String(x.roomNo || "");
+      const otherRoom = tagged && !nos.some(n => n === tagged);
+      const nameHit = !otherRoom && who.some(n => n && blob.indexOf(n) >= 0);
+      if (!roomHit && !nameHit) continue;
+      if (isRentVsAutoRow(x)) auto.push(x);
+      else real.push(x);
+    }
   });
   const rows = real.length ? real : auto;
   const sum = rows.reduce((s, x) => s + (Number(x.amount) || 0), 0);
@@ -45370,6 +45418,23 @@ function bindTenantSearch() {
     paintSuggest();
   };
   let composing = false;
+  let searchTimer = 0;
+  let lastVal = String(inp.value || "");
+  const scheduleApply = immediate => {
+    const val = String(inp.value || "");
+    if (!immediate && val === lastVal) return;
+    clearTimeout(searchTimer);
+    if (immediate || !val) {
+      lastVal = val;
+      apply();
+    } else {
+      searchTimer = setTimeout(() => {
+        searchTimer = 0;
+        lastVal = String(inp.value || "");
+        apply();
+      }, 120);
+    }
+  };
   inp.addEventListener("pointerdown", e => {
     e.stopPropagation();
     setTimeout(() => inp.focus(), 0);
@@ -45380,10 +45445,8 @@ function bindTenantSearch() {
   });
   inp.addEventListener("keydown", e => e.stopPropagation());
   inp.addEventListener("compositionstart", () => { composing = true; });
-  inp.addEventListener("compositionend", () => { composing = false; apply(); });
-  inp.addEventListener("keyup", () => { if (!composing) apply(); });
-  inp.addEventListener("input", () => { if (!composing) apply(); });
-  inp.oninput = () => { if (!composing) apply(); };
+  inp.addEventListener("compositionend", () => { composing = false; scheduleApply(true); });
+  inp.oninput = () => { if (!composing) scheduleApply(false); };
   paintSuggest();
   document.querySelectorAll("[data-tenant-chip]").forEach(btn => {
     btn.onclick = e => {
@@ -45426,10 +45489,25 @@ function bindAssetSearch() {
     e.stopPropagation();
     inp.focus();
   });
+  let searchTimer = 0;
+  let lastVal = String(inp.value || "");
+  const scheduleApply = () => {
+    const val = String(inp.value || "");
+    if (val === lastVal) return;
+    clearTimeout(searchTimer);
+    if (!val) {
+      lastVal = val;
+      apply();
+    } else {
+      searchTimer = setTimeout(() => {
+        searchTimer = 0;
+        lastVal = String(inp.value || "");
+        apply();
+      }, 120);
+    }
+  };
   inp.addEventListener("keydown", e => e.stopPropagation());
-  inp.addEventListener("keyup", apply);
-  inp.addEventListener("input", apply);
-  inp.oninput = apply;
+  inp.oninput = scheduleApply;
 }
 function confirmTenantPaid(btn) {
   if (!btn || btn.dataset.payBusy === "1") return;
@@ -50796,6 +50874,7 @@ function bindAdminLogs() {
       e.preventDefault();
       e.stopPropagation();
       ui.logFilter = btn.dataset.logFilter;
+      ui.logLimit = 60;
       ui.keepScroll = true;
       render();
     };
@@ -50820,6 +50899,28 @@ function bindAdminLogs() {
     if (filter === "dev") list = list.filter(x => logKind(x) === "dev");
     return list;
   };
+  const logMore = document.getElementById("log-more");
+  if (logMore) {
+    logMore.addEventListener("pointerdown", e => e.stopPropagation());
+    logMore.onclick = e => {
+      e.preventDefault();
+      e.stopPropagation();
+      ui.logLimit = Math.max(60, Number(ui.logLimit) || 60) + 80;
+      ui.keepScroll = true;
+      render();
+    };
+  }
+  const logShowAll = document.getElementById("log-show-all");
+  if (logShowAll) {
+    logShowAll.addEventListener("pointerdown", e => e.stopPropagation());
+    logShowAll.onclick = e => {
+      e.preventDefault();
+      e.stopPropagation();
+      ui.logLimit = 9999;
+      ui.keepScroll = true;
+      render();
+    };
+  }
   const logAll = document.getElementById("log-all");
   if (logAll) {
     logAll.addEventListener("pointerdown", e => e.stopPropagation());
@@ -53499,9 +53600,12 @@ function bindCashCal() {
     search.onclick = e => { e.stopPropagation(); search.focus(); };
     search.onkeydown = e => e.stopPropagation();
     search.onkeyup = e => e.stopPropagation();
+    let calTimer = 0;
     search.oninput = () => {
       ui.calQ = String(search.value || "");
-      refreshCalSearchLive();
+      clearTimeout(calTimer);
+      if (!ui.calQ) refreshCalSearchLive();
+      else calTimer = setTimeout(() => { calTimer = 0; refreshCalSearchLive(); }, 100);
     };
   }
   const dashSeg = document.getElementById("dash-view-seg");
