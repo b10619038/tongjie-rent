@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 300" width="640" height="300">
+<rect width="640" height="300" fill="#f6f7fb"/>
+<text x="320" y="34" text-anchor="middle" font-size="17" font-weight="bold" font-family="sans-serif" fill="#223">介面互動耗時（優化前 · v2640）</text>
+<rect x="44" y="54" width="552" height="218" rx="16" fill="#fff" stroke="#d8cfc4" stroke-width="1.5"/>
+<text x="68" y="88" font-size="14" font-weight="bold" font-family="sans-serif" fill="#333">租客搜尋輸入（4字）</text>
+<rect x="235" y="72" width="300" height="22" rx="6" fill="#e56b5d"/>
+<text x="542" y="88" font-size="13" font-weight="bold" font-family="sans-serif" fill="#b43d30">909ms</text>
+<text x="68" y="132" font-size="14" font-weight="bold" font-family="sans-serif" fill="#333">資產搜尋輸入（4字）</text>
+<rect x="235" y="116" width="270" height="22" rx="6" fill="#e56b5d"/>
+<text x="512" y="132" font-size="13" font-weight="bold" font-family="sans-serif" fill="#b43d30">816ms</text>
+<text x="68" y="176" font-size="14" font-weight="bold" font-family="sans-serif" fill="#333">總覽冷繪製（dash）</text>
+<rect x="235" y="160" width="160" height="22" rx="6" fill="#e89b48"/>
+<text x="403" y="176" font-size="13" font-weight="bold" font-family="sans-serif" fill="#a86214">236ms</text>
+<text x="68" y="220" font-size="14" font-weight="bold" font-family="sans-serif" fill="#333">日誌頁（12,668 節點）</text>
+<rect x="235" y="204" width="142" height="22" rx="6" fill="#e89b48"/>
+<text x="385" y="220" font-size="13" font-weight="bold" font-family="sans-serif" fill="#a86214">209ms</text>
+<text x="320" y="254" text-anchor="middle" font-size="12" font-family="sans-serif" fill="#777">Mobile 4x CPU 實測：每次輸入觸發 3 次同步重建、每次繪製重複建立 Intl 時區物件</text>
+</svg>
