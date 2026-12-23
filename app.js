@@ -45,8 +45,8 @@ const ACCOUNT_BANKS = { "統潔": ["聯邦", "農會", "兆豐"], "信潔": ["�
 const BANK_PLACES = ["聯邦", "兆豐", "農會", "超商"];
 const PERSONAL_PEOPLE = ["趙文榮", "趙洪漳", "趙浩鈞", "趙文彬", "趙苡真", "趙海成、趙正賢", "趙貴美", "江秀霞", "黃思敏", "趙淑芬", "許喻涵"];
 const PERSONAL_ACCOUNTS = PERSONAL_PEOPLE.map(p => "個人戶·" + p);
-const APP_STAMP = "2026-12-23-13-10";
-const APP_EDIT_COUNT = 2643;
+const APP_STAMP = "2026-12-23-14-06";
+const APP_EDIT_COUNT = 2644;
 const APP_VERSION = APP_STAMP + "-" + String(APP_EDIT_COUNT);
 const FILE_VER = (function () {
   try {
@@ -633,6 +633,9 @@ const STUDIO_FEE_VER = "20260831-2120";
 // ---------------------------------------------------------------------------
 const CHANGELOG = [
   { ver: APP_VERSION, items: [
+    { text: "租客端介面優化：(1) 租客首頁把「我的房間」與「繳費狀態」移到最上方，租金繳費通知、續約詢問等提醒卡與「管理員公告」改排在其下方，手機一打開就先看到自己的房間和繳費狀態；(2) 管理員公告預設只顯示最新一則的標題加兩行摘要，下方提示「展開全文」或「共 N 則，點擊展開」，點擊公告或「管理員公告」標題即展開全文與其餘公告，再點一次收合；原本的「發送訊息」、單則收合「−」、愛心、留言、圖片檢視與已讀邏輯都維持不變；(3) 繳費頁的「租金繳費通知」不再顯示重複的「前往繳費」按鈕（首頁的「前往繳費」保留），讓「回報已繳費並附上截圖」更容易看到；(4) 已繳時的「已回報本月已繳費」改為清楚的淺綠底深綠字加細邊框，並固定停在底部導覽列上方，不再被遮住。其他功能、資料與 worker 未更動。", head: "租客首頁排序與繳費頁優化", before: "changelog/2026-12-23-tenant-home-pay-before.svg", after: "changelog/2026-12-23-tenant-home-pay-after.svg", aud: ["開發者後台"] }
+  ] },
+  { ver: "2026-12-23-13-10-2643", items: [
     { text: "根治手機（含已升級版本）重開總覽頁時，仍可能把 7221（鍾○○）等租客的預繳月份與實繳日洗回舊快取的問題。追查確認兩個根因：(1) 總覽／工作頁在雲端資料尚未拉回前重繪時，attachMemoRows、tabBadgeCount 與 adminAi 會無保護呼叫 ensureCycleJobs，連帶觸發 stampChengyiCheck2026 → pushCloud → applyZhong7221 及 ensureAgentFeeWork，在拉雲端前就把本機舊租客紀錄的 editedAt 抬高為當下，導致幾秒後拉回雲端合併時舊本機資料贏過雲端並反寫蓋掉 12 月與隔年 1 月預繳；(2) mergePaidFields 在雙方皆有當月已繳標記時，未保留雙方預繳聯集。本次修正：(1) render 期間所有 ensureCycleJobs 呼叫全程加上 seedSnap／seedRestore 時間戳保護，且拉雲端前絕不觸發 editedAt 抬高或 pushCloud；(2) applyZhong7221 與 ensureAgentFeeWork 在雲端未載入前絕不修改 editedAt 或標記回寫；(3) mergePaidFields 對所有租客的 prepaidYm／prepaidOn 改採安全聯集合併（除非新的一側有明確的 payUndoYm／payUndoAt 取消紀錄），徹底杜絕舊快取縮減預繳月份。其餘功能與 worker 未更動。", head: "根治重開總覽頁洗掉預繳月份與實繳日", before: "changelog/2026-12-23-prepaid-merge-before.svg", after: "changelog/2026-12-23-prepaid-merge-after.svg", aud: ["開發者後台"] }
   ] },
   { ver: "2026-12-23-11-50-2642", items: [
@@ -5832,7 +5835,7 @@ function latestPayNudge(t) {
   const list = (t.inbox || []).filter(n => n && n.kind === "pay" && !hidden.has(String(n.id)));
   return list.length ? list[list.length - 1] : null;
 }
-function tenantNudgeNoteHtml(t) {
+function tenantNudgeNoteHtml(t, onPayPage) {
   const n = latestPayNudge(t);
   if (!n) return "";
   const title = n.title || "屋主催繳";
@@ -5840,7 +5843,7 @@ function tenantNudgeNoteHtml(t) {
       <button type="button" class="ann-hide" data-hide-nudge="${escapeHtml(n.id)}" aria-label="從我的畫面移除">×</button>
       <div class="label">${escapeHtml(title)}</div>
       <p>${escapeHtml(n.body || "本月租金尚未入帳，請盡快繳納。")}</p>
-      <button type="button" class="btn-navy" data-page="pay" style="margin-top:10px">前往繳費</button>
+      ${onPayPage ? "" : `<button type="button" class="btn-navy" data-page="pay" style="margin-top:10px">前往繳費</button>`}
     </div>`;
 }
 function renewMoveRoomOf(id) {
@@ -35936,19 +35939,31 @@ function foldAnnounceAway(id, btn) {
 }
 function announceCardsHtml() {
   ensureAnnSeenSeed();
-  const list = shownAnnouncements();
+  let list = shownAnnouncements();
   if (!list.length) {
     if (!tenantAnnounceList().length) return `<div class="card card-body slide-left"><div class="empty">目前沒有管理員公告</div></div>`;
     return "";
   }
   const burst = !!ui.annBurst;
+  const collapsed = !ui.annOpen;
+  if (collapsed) list = list.slice(0, 1);
+  const total = tenantAnnounceList().length;
+  const moreHint = total > 1 ? `共 ${total} 則，點擊展開` : "展開全文";
   return list.map((a, i) => {
     const fresh = burst || isAnnFresh(a.id);
-    return `<div class="ann-slot"><div class="card card-body ann-card${fresh ? " ann-from-dock" : ""}" data-read-announce="${a.id}"${fresh ? ` style="animation-delay:${(i * 0.05).toFixed(2)}s"` : ""}>
+    return `<div class="ann-slot"><div class="card card-body ann-card${fresh ? " ann-from-dock" : ""}${collapsed ? " ann-collapsed" : ""}" data-read-announce="${a.id}"${collapsed ? ` data-ann-collapsed="1" role="button" tabindex="0" aria-expanded="false"` : ""}${fresh ? ` style="animation-delay:${(i * 0.05).toFixed(2)}s"` : ""}>
       <button type="button" class="ann-hide" data-hide-announce="${a.id}" aria-label="收合這則公告">−</button>
       ${announceBodyHtml(a)}
+      ${collapsed ? `<div class="ann-more-hint">${moreHint} ▾</div>` : ""}
     </div></div>`;
   }).join("");
+}
+function setAnnOpenFromPreview(open) {
+  ui.annOpen = !!open;
+  ui.annDismissed = [];
+  ui.annBurst = !!ui.annOpen;
+  ui.keepScroll = true;
+  render();
 }
 
 function logoutBtnInner(label, px) {
@@ -35981,7 +35996,7 @@ function homeView() {
   let hasAnn = false;
   try {
     hasAnn = tenantAnnounceList().length > 0;
-    announceBlock = `<div class="section-title ann-dock" id="ann-dock" role="button" tabindex="0">
+    announceBlock = `<div class="section-title ann-dock" id="ann-dock" role="button" tabindex="0" aria-expanded="${ui.annOpen ? "true" : "false"}">
       <h2 class="ann-title">管理員公告</h2>
       ${chatEntryCardHtml()}
     </div>${hasAnn ? `<div class="ann-list" id="ann-list">${announceCardsHtml()}</div>` : ""}`;
@@ -36004,12 +36019,6 @@ function homeView() {
     </div>
     <div class="screen">
       ${prospectNote}
-      ${announceBlock}
-      ${tenantNudgeNoteHtml(t)}
-      ${leaveSentHomeHtml(t)}
-      ${renewAskCardHtml(t, r)}
-      ${homeWaitHtml(t)}
-      ${handoverNote}
       <div class="hero-card room-hero${festPrefOn() && tenantBirthdayOn(t, r) ? " is-bday" : ""}">
         ${roomBirthdayHtml(t, r)}
         ${roomFestHtml()}
@@ -36041,6 +36050,12 @@ function homeView() {
         <div class="row"><span class="k">實際匯款日</span><span class="v">${dueNow ? remitDateLabel(t) : "—"}</span></div>
         <div class="row"><span class="k">應繳日期</span><span class="v">${!dueNow ? "—" : rentDueNowLabel(t, pay.cls === "paid", stubNow)}</span></div>
       </div>
+      ${tenantNudgeNoteHtml(t)}
+      ${leaveSentHomeHtml(t)}
+      ${renewAskCardHtml(t, r)}
+      ${homeWaitHtml(t)}
+      ${handoverNote}
+      ${announceBlock}
       <div class="section-title"><h2 class="slide-right">內容</h2></div>
       <div class="btn-row slide-left">
         <button class="${(paidThisMonth(t) || signingRentCovered(t, r) || (!dueNow && !firstPay)) ? "ghost pay-rent" : "btn-navy"}" data-page="pay" data-scroll-pay="1">${(paidThisMonth(t) || signingRentCovered(t, r)) ? "已繳費租金" : "繳費租金"}</button>
@@ -36386,8 +36401,8 @@ function payView() {
       <button class="back" data-page="home">← 返回</button>
       <div class="eyebrow">PAY</div><h1>繳費租金</h1>
     </div></div>
-    <div class="screen">
-      ${tenantNudgeNoteHtml(t)}
+    <div class="screen pay-screen${paid ? " pay-screen-done" : ""}">
+      ${tenantNudgeNoteHtml(t, true)}
       ${tenantHandoverNoteHtml(t, r)}
       <div class="card card-body slide-left">
         <div class="small" id="pay-due">${firstPay ? "首次應繳（2押1租＋不足月＋水電）" : "本月應繳"}${stubNow ? `<span class="rent-sub">（不足月日拆）</span>` : ""}</div>
@@ -36408,7 +36423,7 @@ function payView() {
       ${payAccountCardHtml(pack.primary, acctTitle)}
       ${pack.extra.map(b => payAccountCardHtml(b, "也可匯" + b.bank)).join("")}${megaHint}` : ""}
       ${stepGuide}
-      <button type="button" class="btn-navy slide-left${payMode === "done" ? " pay-locked" : ""}${payMode === "mark" && !cashFirst ? " pay-next" : ""}" id="pay-step" data-pay-step="${payMode}" style="margin-top:14px"${payMode === "done" ? " disabled" : ""}>${payLabelText}</button>
+      <button type="button" class="btn-navy slide-left${payMode === "done" ? " pay-locked pay-done-clear" : ""}${payMode === "mark" && !cashFirst ? " pay-next" : ""}" id="pay-step" data-pay-step="${payMode}" style="margin-top:14px"${payMode === "done" ? " disabled" : ""}>${payLabelText}</button>
       ${proofHint}
     </div>`;
 }
@@ -47030,6 +47045,23 @@ function bindTenant() {
   document.querySelectorAll("[data-read-announce]").forEach(el => {
     el.onclick = e => {
       if (e.target && e.target.closest && e.target.closest("[data-hide-announce], [data-ann-heart], .ann-ig")) return;
+      if (el.dataset.annCollapsed === "1") {
+        e.preventDefault();
+        try {
+          const a0 = (state.announcements || []).find(x => x.id === el.dataset.readAnnounce);
+          if (a0 && ui.tenantId) {
+            if (isDevPreview()) { if (!ui.devReadAnns) ui.devReadAnns = {}; ui.devReadAnns[a0.id] = true; }
+            else { if (!a0.readBy) a0.readBy = []; if (!a0.readBy.includes(ui.tenantId)) { a0.readBy.push(ui.tenantId); save(); } }
+          }
+        } catch {}
+        setAnnOpenFromPreview(true);
+        return;
+      }
+      if (ui.annOpen && el.closest("#ann-list") && !(e.target && e.target.closest && e.target.closest("[data-view-media], a, button, input, textarea"))) {
+        e.preventDefault();
+        setAnnOpenFromPreview(false);
+        return;
+      }
       e.preventDefault();
       const a = (state.announcements || []).find(x => x.id === el.dataset.readAnnounce);
       if (!a || !ui.tenantId) return;
