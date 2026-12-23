@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" width="640" height="400" font-family="sans-serif">
+<rect width="640" height="400" fill="#f6f7fb"/>
+<text x="320" y="26" text-anchor="middle" font-size="17" font-weight="bold" fill="#223">租客報修與設定頁優化（更新後 · v2646）</text>
+<rect x="16" y="40" width="300" height="170" rx="14" fill="#fff" stroke="#d8dfe6"/>
+<text x="28" y="60" font-size="12" font-weight="bold" fill="#17211f">報修表單</text>
+<text x="28" y="78" font-size="10" font-weight="bold" fill="#17211f">報修類型（請先選擇）</text>
+<rect x="28" y="84" width="84" height="24" rx="12" fill="#fff" stroke="#d8dfe6"/><text x="70" y="100" text-anchor="middle" font-size="11" fill="#17211f">冷氣</text><rect x="120" y="84" width="84" height="24" rx="12" fill="#fff" stroke="#d8dfe6"/><text x="162" y="100" text-anchor="middle" font-size="11" fill="#17211f">馬桶</text><rect x="28" y="114" width="84" height="24" rx="12" fill="#fff" stroke="#d8dfe6"/><text x="70" y="130" text-anchor="middle" font-size="11" fill="#17211f">電燈</text><rect x="120" y="114" width="84" height="24" rx="12" fill="#fff" stroke="#d8dfe6"/><text x="162" y="130" text-anchor="middle" font-size="11" fill="#17211f">冰箱</text>
+<text x="28" y="160" font-size="10" font-weight="bold" fill="#17211f">方便維修時段（選填）</text>
+<rect x="28" y="166" width="64" height="20" rx="10" fill="#fff" stroke="#d8dfe6"/><text x="60" y="180" text-anchor="middle" font-size="9" fill="#17211f">平日上午</text>
+<rect x="98" y="166" width="64" height="20" rx="10" fill="#fff" stroke="#d8dfe6"/><text x="130" y="180" text-anchor="middle" font-size="9" fill="#17211f">平日下午</text>
+<rect x="168" y="166" width="64" height="20" rx="10" fill="#e6ede3" stroke="#62765b"/><text x="200" y="180" text-anchor="middle" font-size="9" fill="#17211f">平日晚上</text>
+<rect x="238" y="166" width="64" height="20" rx="10" fill="#fff" stroke="#d8dfe6"/><text x="270" y="180" text-anchor="middle" font-size="9" fill="#17211f">假日皆可</text>
+<text x="28" y="202" font-size="9" fill="#b42318">未選類型就送出 → 提醒「請先選擇報修類型」</text>
+<rect x="324" y="40" width="300" height="170" rx="14" fill="#fff" stroke="#d8dfe6"/>
+<text x="336" y="60" font-size="12" font-weight="bold" fill="#17211f">報修卡片（租客／管理員）</text>
+<rect x="336" y="70" width="276" height="34" rx="6" fill="#eef1f0"/><text x="474" y="91" text-anchor="middle" font-size="10" fill="#5f6f6a">維修車動畫</text>
+<text x="336" y="118" font-size="9" fill="#17211f">方便維修時段：平日晚上</text>
+<line x1="352" y1="132" x2="414" y2="132" stroke="#62765b" stroke-width="3"/><line x1="414" y1="132" x2="476" y2="132" stroke="#e4ebe8" stroke-width="3"/><line x1="476" y1="132" x2="538" y2="132" stroke="#e4ebe8" stroke-width="3"/><circle cx="352" cy="132" r="10" fill="#e6ede3" stroke="#62765b" stroke-width="2"/><text x="352" y="136" text-anchor="middle" font-size="10" font-weight="bold" fill="#17211f">✓</text><text x="352" y="158" text-anchor="middle" font-size="9" font-weight="bold" fill="#17211f">已送出</text><circle cx="414" cy="132" r="10" fill="#e6ede3" stroke="#62765b" stroke-width="2"/><text x="414" y="136" text-anchor="middle" font-size="10" font-weight="bold" fill="#17211f">2</text><text x="414" y="158" text-anchor="middle" font-size="9" font-weight="bold" fill="#17211f">已安排時間</text><circle cx="476" cy="132" r="10" fill="#fff" stroke="#e4ebe8" stroke-width="2"/><text x="476" y="136" text-anchor="middle" font-size="10" font-weight="bold" fill="#17211f">3</text><text x="476" y="158" text-anchor="middle" font-size="9" font-weight="normal" fill="#5f6f6a">處理中</text><circle cx="538" cy="132" r="10" fill="#fff" stroke="#e4ebe8" stroke-width="2"/><text x="538" y="136" text-anchor="middle" font-size="10" font-weight="bold" fill="#17211f">4</text><text x="538" y="158" text-anchor="middle" font-size="9" font-weight="normal" fill="#5f6f6a">已完成</text>
+<rect x="336" y="166" width="276" height="18" rx="6" fill="#e6ede3"/><text x="344" y="179" font-size="9" fill="#17211f">我的補充（1）＋「補充說明／補照片」</text>
+<text x="336" y="202" font-size="9" fill="#5f6f6a">四步驟文字進度，送出後可再補說明與照片</text>
+<rect x="16" y="220" width="300" height="166" rx="14" fill="#fff" stroke="#d8dfe6"/>
+<text x="28" y="240" font-size="12" font-weight="bold" fill="#17211f">租客設定頁 · 通知</text>
+<rect x="28" y="252" width="276" height="26" rx="10" fill="#e6ede3"/><text x="40" y="269" font-size="10" font-weight="bold" fill="#17211f">通知預覽範例（共 12 種，點擊展開）</text><text x="292" y="268" font-size="10" fill="#17211f">⌄</text>
+<text x="28" y="300" font-size="9" fill="#5f6f6a">預設收合，點一下才展開 12 種通知按鈕與範例</text>
+<rect x="324" y="220" width="300" height="166" rx="14" fill="#fff" stroke="#d8dfe6"/>
+<text x="336" y="240" font-size="12" font-weight="bold" fill="#17211f">首頁「我的房間」上下間距</text>
+<rect x="336" y="248" width="276" height="22" rx="4" fill="#16325a"/>
+<rect x="356" y="288" width="236" height="50" rx="10" fill="#f4f6f3" stroke="#d8dfe6"/><text x="368" y="310" font-size="10" font-weight="bold" fill="#17211f">我的房間</text>
+<text x="336" y="364" font-size="10" font-weight="bold" fill="#17211f">繳費狀態</text>
+<text x="600" y="283.0" text-anchor="end" font-size="9" fill="#46603e">上 18px</text>
+<text x="600" y="352" text-anchor="end" font-size="9" fill="#46603e">下 26px</text>
+</svg>
