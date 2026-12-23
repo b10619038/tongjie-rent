@@ -45,8 +45,8 @@ const ACCOUNT_BANKS = { "統潔": ["聯邦", "農會", "兆豐"], "信潔": ["�
 const BANK_PLACES = ["聯邦", "兆豐", "農會", "超商"];
 const PERSONAL_PEOPLE = ["趙文榮", "趙洪漳", "趙浩鈞", "趙文彬", "趙苡真", "趙海成、趙正賢", "趙貴美", "江秀霞", "黃思敏", "趙淑芬", "許喻涵"];
 const PERSONAL_ACCOUNTS = PERSONAL_PEOPLE.map(p => "個人戶·" + p);
-const APP_STAMP = "2026-12-22-23-00";
-const APP_EDIT_COUNT = 2641;
+const APP_STAMP = "2026-12-23-11-50";
+const APP_EDIT_COUNT = 2642;
 const APP_VERSION = APP_STAMP + "-" + String(APP_EDIT_COUNT);
 const FILE_VER = (function () {
   try {
@@ -633,6 +633,9 @@ const STUDIO_FEE_VER = "20260831-2120";
 // ---------------------------------------------------------------------------
 const CHANGELOG = [
   { ver: APP_VERSION, items: [
+    { text: "修正重開電腦版 App 時，雲端已記錄的預繳月份與實繳日被本機舊快取洗回的問題。先前在雲端資料還沒拉下來前，畫面重繪就會先執行 7221 內建初始化並把該筆租客的修改時間抬高到當下，導致隨後雲端合併時舊本機資料贏過較新的雲端紀錄，把 12 月與隔年 1 月預繳洗掉；此外，雲端較新時的內建初始化流程也缺少時間戳保護。現在：(1) 租客清單重繪只在雲端載入完成後才執行初始化，並加上時間戳保護，絕不抬高修改時間；(2) 雲端拉取後的內建初始化全程加上時間戳保護，不再讓 7221／7611 等內建資料蓋過雲端較新紀錄；(3) 內建初始化在雲端尚未載入前不會觸發自動回寫；(4) 合併繳費欄位時，若僅單邊已有當月繳費紀錄，一併保留該邊的預繳月份與日期。其餘功能、畫面與 worker 均未更動。", head: "修正重開 App 洗掉預繳月份與實繳日", before: "changelog/2026-12-23-prepaid-sync-before.svg", after: "changelog/2026-12-23-prepaid-sync-after.svg", aud: ["開發者後台"] }
+  ] },
+  { ver: "2026-12-22-23-00-2641", items: [
     {"text":"優化 App 介面互動流暢度（不改動任何業務規則與資料結構）：(1) 租客與資產搜尋框移除重複的 3 重同步監聽並加上 120ms 防抖（行程搜尋加 100ms 防抖），解決輸入關鍵字時的卡頓；(2) 將高頻呼叫的台北時間函式改為 UTC+8 直接運算（免去每次重繪反覆建立 Intl.DateTimeFormat），並為隱藏公告設定與帳務明細加上記憶體快取索引，大幅縮短總覽、行程、租客、資產與租客首頁重繪耗時；(3) 操作日誌頁改為預設顯示最新 60 筆並提供「顯示更多／顯示全部」，DOM 節點從 12,668 降至 1,808；(4) 非強制本機存檔避開分頁切換瞬間並改在空閒時寫入（關頁與切換背景仍立即同步寫入，確保不掉資料）。","head":"介面互動卡頓優化（搜尋／分頁／日誌）","before":"changelog/2026-12-22-ui-perf-before.svg","after":"changelog/2026-12-22-ui-perf-after.svg","aud":["開發者後台"]}
   ] },
   { ver: "2026-12-18-19-30-2640", items: [
@@ -13986,8 +13989,11 @@ function applyZhong7221(data) {
   if (!changed) return false;
   t.edited = true;
   t.editedAt = Date.now();
-  try { markCloudDirty(); } catch {}
-  try { pushCloud(); } catch {}
+  // 2642: never dirty/push from this built-in seed before cloud pull completes
+  if (typeof window === "undefined" || window.__cloudPulled) {
+    try { markCloudDirty(); } catch {}
+    try { pushCloud(); } catch {}
+  }
   return true;
 }
 function ensureDashu18Term(data) {
@@ -16121,6 +16127,15 @@ function mergePaidFields(out, a, b) {
   out.lineNotified = !!src.lineNotified;
   if (src.remitOn || out.remitOn) out.remitOn = src.remitOn || out.remitOn;
   if ((a && a.payToldYm === ym) || (b && b.payToldYm === ym)) out.payToldYm = ym;
+  // 2642: when only one side carries this month's paid mark, also preserve its prepaid fields so a stale non-pay record cannot wipe them
+  if (aMark !== bMark) {
+    const other = src === a ? b : a;
+    if (!(other && other.payUndoYm === ym && Number(other.payUndoAt) >= entityStamp(src))) {
+      if (Array.isArray(src.prepaidYm)) out.prepaidYm = src.prepaidYm.slice();
+      if (src.prepaidOn && typeof src.prepaidOn === "object") out.prepaidOn = Object.assign({}, src.prepaidOn);
+      if (src.prepaidCountOn && typeof src.prepaidCountOn === "object") out.prepaidCountOn = Object.assign({}, src.prepaidCountOn);
+    }
+  }
   return out;
 }
 // 2631: built-in seeds / migrations run on every start (normalize, cloud pulls, before a push) and used to stamp the records they touched with
@@ -18185,6 +18200,9 @@ async function pullCloudNow() {
     applyBookVaultGone(state);
     if (mineBooksVer && !state.booksImportVer) state.booksImportVer = mineBooksVer;
     if (mineDocsVer && !state.docsImportVer) state.docsImportVer = mineDocsVer;
+    // 2642: wrap built-in seeds in seedSnap/seedRestore (same as local-newer branch) so they never raise editedAt over cloud edits
+    const seedMark2 = seedSnap(state);
+    try {
     applyJuly115Books(state);
     applyAug31Docs(state);
     applyNonghui0909(state);
@@ -18296,6 +18314,7 @@ async function pullCloudNow() {
     try { applyStudioNovSheet(state); } catch {}
     try { releaseEndedCheckouts(state); } catch {}
     try { restoreStartedRenewalLeases(state); } catch {}
+    } finally { seedRestore(state, seedMark2); }
     localStorage.setItem(KEY, JSON.stringify(state));
     if (state.renew7032NeedPush || state.renewWaterBookNeedPush) flushSeededRenewal();
     try { onChatsUpdated(); } catch {}
@@ -43150,7 +43169,8 @@ function tenantApplyRank(t) {
   return 1;
 }
 function tenantListOfKind(kind, opts) {
-  if (kind !== "factory") { try { applyZhong7221(state); } catch {} }
+  // 2642: never let the 7221 seed raise editedAt during pre-pull render (wiping cloud prepaidYm/prepaidOn on reopen)
+  if (kind !== "factory" && window.__cloudPulled) { const seedMark = seedSnap(state); try { applyZhong7221(state); } catch {} finally { seedRestore(state, seedMark); } }
   try { ensureDemoTenant(state); } catch {}
   const factory = kind === "factory";
   const all = !!(opts && opts.all);
