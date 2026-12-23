@@ -45,8 +45,8 @@ const ACCOUNT_BANKS = { "統潔": ["聯邦", "農會", "兆豐"], "信潔": ["�
 const BANK_PLACES = ["聯邦", "兆豐", "農會", "超商"];
 const PERSONAL_PEOPLE = ["趙文榮", "趙洪漳", "趙浩鈞", "趙文彬", "趙苡真", "趙海成、趙正賢", "趙貴美", "江秀霞", "黃思敏", "趙淑芬", "許喻涵"];
 const PERSONAL_ACCOUNTS = PERSONAL_PEOPLE.map(p => "個人戶·" + p);
-const APP_STAMP = "2026-12-23-11-50";
-const APP_EDIT_COUNT = 2642;
+const APP_STAMP = "2026-12-23-13-10";
+const APP_EDIT_COUNT = 2643;
 const APP_VERSION = APP_STAMP + "-" + String(APP_EDIT_COUNT);
 const FILE_VER = (function () {
   try {
@@ -633,6 +633,9 @@ const STUDIO_FEE_VER = "20260831-2120";
 // ---------------------------------------------------------------------------
 const CHANGELOG = [
   { ver: APP_VERSION, items: [
+    { text: "根治手機（含已升級版本）重開總覽頁時，仍可能把 7221（鍾○○）等租客的預繳月份與實繳日洗回舊快取的問題。追查確認兩個根因：(1) 總覽／工作頁在雲端資料尚未拉回前重繪時，attachMemoRows、tabBadgeCount 與 adminAi 會無保護呼叫 ensureCycleJobs，連帶觸發 stampChengyiCheck2026 → pushCloud → applyZhong7221 及 ensureAgentFeeWork，在拉雲端前就把本機舊租客紀錄的 editedAt 抬高為當下，導致幾秒後拉回雲端合併時舊本機資料贏過雲端並反寫蓋掉 12 月與隔年 1 月預繳；(2) mergePaidFields 在雙方皆有當月已繳標記時，未保留雙方預繳聯集。本次修正：(1) render 期間所有 ensureCycleJobs 呼叫全程加上 seedSnap／seedRestore 時間戳保護，且拉雲端前絕不觸發 editedAt 抬高或 pushCloud；(2) applyZhong7221 與 ensureAgentFeeWork 在雲端未載入前絕不修改 editedAt 或標記回寫；(3) mergePaidFields 對所有租客的 prepaidYm／prepaidOn 改採安全聯集合併（除非新的一側有明確的 payUndoYm／payUndoAt 取消紀錄），徹底杜絕舊快取縮減預繳月份。其餘功能與 worker 未更動。", head: "根治重開總覽頁洗掉預繳月份與實繳日", before: "changelog/2026-12-23-prepaid-merge-before.svg", after: "changelog/2026-12-23-prepaid-merge-after.svg", aud: ["開發者後台"] }
+  ] },
+  { ver: "2026-12-23-11-50-2642", items: [
     { text: "修正重開電腦版 App 時，雲端已記錄的預繳月份與實繳日被本機舊快取洗回的問題。先前在雲端資料還沒拉下來前，畫面重繪就會先執行 7221 內建初始化並把該筆租客的修改時間抬高到當下，導致隨後雲端合併時舊本機資料贏過較新的雲端紀錄，把 12 月與隔年 1 月預繳洗掉；此外，雲端較新時的內建初始化流程也缺少時間戳保護。現在：(1) 租客清單重繪只在雲端載入完成後才執行初始化，並加上時間戳保護，絕不抬高修改時間；(2) 雲端拉取後的內建初始化全程加上時間戳保護，不再讓 7221／7611 等內建資料蓋過雲端較新紀錄；(3) 內建初始化在雲端尚未載入前不會觸發自動回寫；(4) 合併繳費欄位時，若僅單邊已有當月繳費紀錄，一併保留該邊的預繳月份與日期。其餘功能、畫面與 worker 均未更動。", head: "修正重開 App 洗掉預繳月份與實繳日", before: "changelog/2026-12-23-prepaid-sync-before.svg", after: "changelog/2026-12-23-prepaid-sync-after.svg", aud: ["開發者後台"] }
   ] },
   { ver: "2026-12-22-23-00-2641", items: [
@@ -9328,8 +9331,11 @@ function stampChengyiCheck2026(data) {
   try { persistMemoDone(data); } catch {}
   if (had && data.chengyiCheckVer === "v1") return;
   data.chengyiCheckVer = "v1";
-  try { markCloudDirty(); } catch {}
-  try { pushCloud(); } catch {}
+  // 2643: never dirty/push from cycle seed before cloud pull completes
+  if (typeof window === "undefined" || window.__cloudPulled) {
+    try { markCloudDirty(); } catch {}
+    try { pushCloud(); } catch {}
+  }
 }
 function ensureDevCycleJobs(data) {
   if (!data) data = typeof state !== "undefined" ? state : null;
@@ -13982,15 +13988,17 @@ function applyZhong7221(data) {
     room.rent = 7000;
     room.deposit = 14000;
     room.kind = room.kind || "studio";
-    room.edited = true;
-    room.editedAt = Date.now();
+    if (typeof window === "undefined" || window.__cloudPulled) {
+      room.edited = true;
+      room.editedAt = Date.now();
+    }
     changed = true;
   }
   if (!changed) return false;
-  t.edited = true;
-  t.editedAt = Date.now();
-  // 2642: never dirty/push from this built-in seed before cloud pull completes
+  // 2643: never raise editedAt or dirty/push from this built-in seed before cloud pull completes
   if (typeof window === "undefined" || window.__cloudPulled) {
+    t.edited = true;
+    t.editedAt = Date.now();
     try { markCloudDirty(); } catch {}
     try { pushCloud(); } catch {}
   }
@@ -16114,28 +16122,49 @@ function mergePaidFields(out, a, b) {
   const ym = payYmNow();
   const mark = x => x && x.paidTouched && x.paidYm === ym;
   const aMark = mark(a), bMark = mark(b);
-  if (!aMark && !bMark) return out;
-  let src = b;
-  if (aMark && !bMark) src = a;
-  else if (bMark && !aMark) src = b;
-  else src = entityStamp(a) >= entityStamp(b) ? a : b;
-  out.paid = !!src.paid;
-  out.paidAt = src.paidAt || "";
-  out.paidVia = src.paidVia || "";
-  out.paidTouched = true;
-  out.paidYm = ym;
-  out.lineNotified = !!src.lineNotified;
-  if (src.remitOn || out.remitOn) out.remitOn = src.remitOn || out.remitOn;
-  if ((a && a.payToldYm === ym) || (b && b.payToldYm === ym)) out.payToldYm = ym;
-  // 2642: when only one side carries this month's paid mark, also preserve its prepaid fields so a stale non-pay record cannot wipe them
-  if (aMark !== bMark) {
-    const other = src === a ? b : a;
-    if (!(other && other.payUndoYm === ym && Number(other.payUndoAt) >= entityStamp(src))) {
-      if (Array.isArray(src.prepaidYm)) out.prepaidYm = src.prepaidYm.slice();
-      if (src.prepaidOn && typeof src.prepaidOn === "object") out.prepaidOn = Object.assign({}, src.prepaidOn);
-      if (src.prepaidCountOn && typeof src.prepaidCountOn === "object") out.prepaidCountOn = Object.assign({}, src.prepaidCountOn);
+  if (aMark || bMark) {
+    let src = b;
+    if (aMark && !bMark) src = a;
+    else if (bMark && !aMark) src = b;
+    else src = entityStamp(a) >= entityStamp(b) ? a : b;
+    out.paid = !!src.paid;
+    out.paidAt = src.paidAt || "";
+    out.paidVia = src.paidVia || "";
+    out.paidTouched = true;
+    out.paidYm = ym;
+    out.lineNotified = !!src.lineNotified;
+    if (src.remitOn || out.remitOn) out.remitOn = src.remitOn || out.remitOn;
+    if ((a && a.payToldYm === ym) || (b && b.payToldYm === ym)) out.payToldYm = ym;
+    if (aMark !== bMark) {
+      const other = src === a ? b : a;
+      if (!(other && other.payUndoYm === ym && Number(other.payUndoAt) >= entityStamp(src))) {
+        if (src.prepaidCountOn && typeof src.prepaidCountOn === "object") out.prepaidCountOn = Object.assign({}, src.prepaidCountOn);
+      }
     }
   }
+  // 2643: always union prepaidYm / prepaidOn across both copies unless a month was explicitly undone via payUndoYm / payUndoAt
+  const aUndoYm = (a && a.payUndoYm) ? String(a.payUndoYm).slice(0, 7) : "";
+  const bUndoYm = (b && b.payUndoYm) ? String(b.payUndoYm).slice(0, 7) : "";
+  const aUndoAt = Number(a && a.payUndoAt) || 0;
+  const bUndoAt = Number(b && b.payUndoAt) || 0;
+  const aStamp = entityStamp(a), bStamp = entityStamp(b);
+  const isUndone = k => (aUndoYm === k && aUndoAt >= bStamp) || (bUndoYm === k && bUndoAt >= aStamp);
+  const mergedPrepaid = [];
+  const addPrepaid = arr => (Array.isArray(arr) ? arr : []).forEach(v => {
+    const k = String(v || "").slice(0, 7);
+    if (!k || isUndone(k) || mergedPrepaid.indexOf(k) >= 0) return;
+    mergedPrepaid.push(k);
+  });
+  addPrepaid(out.prepaidYm);
+  addPrepaid(a && a.prepaidYm);
+  addPrepaid(b && b.prepaidYm);
+  if (mergedPrepaid.length || Array.isArray(out.prepaidYm)) {
+    mergedPrepaid.sort();
+    out.prepaidYm = mergedPrepaid;
+  }
+  const mergedOn = Object.assign({}, (b && b.prepaidOn) || {}, (a && a.prepaidOn) || {}, out.prepaidOn || {});
+  Object.keys(mergedOn).forEach(k => { if (isUndone(String(k).slice(0, 7))) delete mergedOn[k]; });
+  if (Object.keys(mergedOn).length || (out.prepaidOn && typeof out.prepaidOn === "object")) out.prepaidOn = mergedOn;
   return out;
 }
 // 2631: built-in seeds / migrations run on every start (normalize, cloud pulls, before a push) and used to stamp the records they touched with
@@ -19049,7 +19078,7 @@ function buildWriteLog(remote, payload) {
 }
 async function pushCloud() {
   if (window.__tooOld) return false;
-  { const seedMark = seedSnap(state); try { applyZhong7221(state); } catch {} seedRestore(state, seedMark); }
+  if (window.__cloudPulled) { const seedMark = seedSnap(state); try { applyZhong7221(state); } catch {} finally { seedRestore(state, seedMark); } }
   if (!pushBusy && ui && ui.adminNavAt && Date.now() - ui.adminNavAt < 2500 && (cloudDirty || pushAgain)) {
     clearTimeout(pushCloud.navWait);
     pushCloud.navWait = setTimeout(() => { try { pushCloud(); } catch {} }, 2600);
@@ -28013,7 +28042,7 @@ function collectLedger() {
   return (_ledgerCache = attachMemoRows(dedupeLedger(rows)));
 }
 function attachMemoRows(rows) {
-  try { ensureCycleJobs(state); } catch {}
+  { const seedMark = seedSnap(state); try { ensureCycleJobs(state); } catch {} finally { seedRestore(state, seedMark); } }
   ensureCalMonth();
   const y = ui.calYear, m = ui.calMonth;
   const ym = y + "-" + String(m).padStart(2, "0");
@@ -32229,9 +32258,12 @@ function ensureAgentFeeWork(t, r, data) {
   if (!fee) return;
   if (Number(t.agentFee) !== fee) {
     t.agentFee = fee;
-    t.edited = true;
-    t.editedAt = Date.now();
-    try { markCloudDirty(); } catch {}
+    // 2643: never raise editedAt or dirty cloud before initial cloud pull completes
+    if (typeof window === "undefined" || window.__cloudPulled) {
+      t.edited = true;
+      t.editedAt = Date.now();
+      try { markCloudDirty(); } catch {}
+    }
   }
   const date = ymdOf(t.signAppointAt) || ymdOf(t.signOn) || ymdOf(t.leaseStart) || todayYmd();
   const no = (r && r.no) || t.roomNo || "";
@@ -38259,7 +38291,7 @@ function bindAdminPageSwipe() {
 }
 function tabBadgeCount(id) {
   if (id === "ai") {
-    try { ensureCycleJobs(state); } catch {}
+    { const seedMark = seedSnap(state); try { ensureCycleJobs(state); } catch {} finally { seedRestore(state, seedMark); } }
     try { if (typeof isDeveloper === "function" && isDeveloper()) ensureDevCycleJobs(state); } catch {}
     try { return groupUpcomingMemos().overdue.length; } catch { return 0; }
   }
@@ -39975,7 +40007,7 @@ function adminAi() {
   const errands = (state.errands || []).filter(e => e.kind !== "doc").slice().reverse();
   const parts = {
     work: (() => {
-      try { ensureCycleJobs(state); } catch {}
+      { const seedMark = seedSnap(state); try { ensureCycleJobs(state); } catch {} finally { seedRestore(state, seedMark); } }
       try { if (typeof isDeveloper === "function" && isDeveloper()) ensureDevCycleJobs(state); } catch {}
       const g = groupUpcomingMemos();
       const bits = [];
