@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 300" width="640" height="300">
+<rect width="640" height="300" fill="#f6f7fb"/>
+<text x="320" y="34" text-anchor="middle" font-size="17" font-weight="bold" font-family="sans-serif" fill="#223">重開 App 同步預繳紀錄（修正前 · v2641）</text>
+<rect x="40" y="54" width="560" height="218" rx="16" fill="#fff" stroke="#d8cfc4" stroke-width="1.5"/>
+<rect x="64" y="76" width="160" height="72" rx="10" fill="#fdecec" stroke="#e56b5d" stroke-width="1.5"/>
+<text x="144" y="102" text-anchor="middle" font-size="13" font-weight="bold" font-family="sans-serif" fill="#a83226">1. 啟動重繪（拉雲端前）</text>
+<text x="144" y="122" text-anchor="middle" font-size="12" font-family="sans-serif" fill="#555">7221 內建初始化抬高</text>
+<text x="144" y="138" text-anchor="middle" font-size="12" font-family="sans-serif" fill="#555">舊快取 editedAt = 當下</text>
+<text x="238" y="116" text-anchor="middle" font-size="18" font-family="sans-serif" fill="#999">→</text>
+<rect x="252" y="76" width="160" height="72" rx="10" fill="#fff5e6" stroke="#e89b48" stroke-width="1.5"/>
+<text x="332" y="102" text-anchor="middle" font-size="13" font-weight="bold" font-family="sans-serif" fill="#9c5910">2. 雲端合併比對</text>
+<text x="332" y="122" text-anchor="middle" font-size="12" font-family="sans-serif" fill="#555">舊本機 editedAt 較新</text>
+<text x="332" y="138" text-anchor="middle" font-size="12" font-family="sans-serif" fill="#555">贏過雲端較新預繳</text>
+<text x="426" y="116" text-anchor="middle" font-size="18" font-family="sans-serif" fill="#999">→</text>
+<rect x="440" y="76" width="136" height="72" rx="10" fill="#fdecec" stroke="#e56b5d" stroke-width="1.5"/>
+<text x="508" y="102" text-anchor="middle" font-size="13" font-weight="bold" font-family="sans-serif" fill="#a83226">3. 寫回雲端</text>
+<text x="508" y="122" text-anchor="middle" font-size="12" font-family="sans-serif" fill="#555">12月/1月預繳被洗掉</text>
+<text x="508" y="138" text-anchor="middle" font-size="12" font-family="sans-serif" fill="#555">實繳日顯示錯誤</text>
+<rect x="64" y="170" width="512" height="78" rx="10" fill="#faf7f5" stroke="#e2d9d0" stroke-width="1"/>
+<text x="84" y="196" font-size="13" font-weight="bold" font-family="sans-serif" fill="#333">7221 鍾○○ 繳費紀錄表（異常）</text>
+<text x="84" y="218" font-size="12" font-family="sans-serif" fill="#b43d30">• 115/12/1 實繳日：115/12/1（應為 115/11/16）</text>
+<text x="84" y="236" font-size="12" font-family="sans-serif" fill="#b43d30">• 116/1/1 實繳日：—（12/23 預繳被洗掉）</text>
+</svg>
