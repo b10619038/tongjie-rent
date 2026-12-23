@@ -10490,3 +10490,43 @@ html[data-theme="void"] .map-hot.on { outline-color: #d9efd0; background: rgba(1
 html[data-theme="void"] .map-dot.paid { background: rgba(112,160,98,.85); }
 html[data-theme="void"] .map-dot.unpaid { background: rgba(214,78,66,.85); }
 html[data-theme="void"] .map-dot.vacant { background: rgba(170,170,170,.6); }
+
+/* v2644 租客首頁：管理員公告預設收合（最新一則標題＋兩行摘要） */
+.ann-card.ann-collapsed { cursor: pointer; }
+.ann-card.ann-collapsed > p {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  white-space: normal !important;
+}
+.ann-card.ann-collapsed .ann-thumbs { display: none; }
+.ann-more-hint {
+  margin-top: 8px;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--teal-mid, var(--teal));
+  text-align: right;
+}
+/* v2644 繳費頁：已回報本月已繳費 改為清楚的淺綠底深綠字，並完整停在底部導覽列上方 */
+#pay-step.pay-locked.pay-done-clear,
+.btn-navy.pay-locked.pay-done-clear {
+  opacity: 1 !important;
+  filter: none !important;
+  background: #e3f5e9 !important;
+  color: #146c36 !important;
+  -webkit-text-fill-color: #146c36;
+  border: 1.5px solid #8fcfa5 !important;
+  font-weight: 800;
+}
+#pay-step.pay-done-clear {
+  position: sticky;
+  bottom: calc(110px + var(--safe-b, 0px));
+  z-index: 5;
+  animation: none !important;
+  box-shadow: 0 6px 18px rgba(23, 33, 31, .10);
+}
+.screen.pay-screen-done {
+  padding-bottom: calc(124px + var(--safe-b, 0px));
+}
