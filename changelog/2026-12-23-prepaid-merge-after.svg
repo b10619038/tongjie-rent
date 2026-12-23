@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 300" width="640" height="300">
+<rect width="640" height="300" fill="#f6f7fb"/>
+<text x="320" y="34" text-anchor="middle" font-size="17" font-weight="bold" font-family="sans-serif" fill="#223">手機重開總覽頁同步預繳（修正後 · v2643）</text>
+<rect x="36" y="54" width="568" height="218" rx="16" fill="#fff" stroke="#cfe5d7" stroke-width="1.5"/>
+<rect x="56" y="76" width="164" height="84" rx="10" fill="#edf7f0" stroke="#3c9a63" stroke-width="1.5"/>
+<text x="138" y="100" text-anchor="middle" font-size="13" font-weight="bold" font-family="sans-serif" fill="#1e6b3e">1. 總覽頁先重繪</text>
+<text x="138" y="120" text-anchor="middle" font-size="11" font-family="sans-serif" fill="#335">seedSnap/seedRestore</text>
+<text x="138" y="138" text-anchor="middle" font-size="11" font-family="sans-serif" fill="#1e6b3e">拉雲端前絕不抬高 editedAt</text>
+<text x="236" y="122" text-anchor="middle" font-size="20" fill="#3c9a63">→</text>
+<rect x="252" y="76" width="164" height="84" rx="10" fill="#edf7f0" stroke="#3c9a63" stroke-width="1.5"/>
+<text x="334" y="100" text-anchor="middle" font-size="13" font-weight="bold" font-family="sans-serif" fill="#1e6b3e">2. 安全聯集合併</text>
+<text x="334" y="120" text-anchor="middle" font-size="11" font-family="sans-serif" fill="#335">mergePaidFields 聯集</text>
+<text x="334" y="138" text-anchor="middle" font-size="11" font-family="sans-serif" fill="#1e6b3e">無 payUndo 絕不縮減預繳</text>
+<text x="432" y="122" text-anchor="middle" font-size="20" fill="#3c9a63">→</text>
+<rect x="448" y="76" width="136" height="84" rx="10" fill="#e6f5ec" stroke="#2d8a55" stroke-width="1.5"/>
+<text x="516" y="100" text-anchor="middle" font-size="13" font-weight="bold" font-family="sans-serif" fill="#1e6b3e">3. 雲端完整保留</text>
+<text x="516" y="120" text-anchor="middle" font-size="11" font-family="sans-serif" fill="#1e6b3e">11/12/1 三個月皆在</text>
+<text x="516" y="138" text-anchor="middle" font-size="11" font-family="sans-serif" fill="#335">不誤觸反寫雲端</text>
+<rect x="56" y="180" width="528" height="72" rx="10" fill="#f2faf5" stroke="#c8e6d4"/>
+<text x="320" y="206" text-anchor="middle" font-size="12" font-weight="bold" font-family="sans-serif" fill="#1e6b3e">7221 鍾○○ 結果：115/11/20、115/12/1 實繳日 115/11/16</text>
+<text x="320" y="230" text-anchor="middle" font-size="11" font-family="sans-serif" fill="#2d5a40">116/1/1 維持 $ 7,000 + 12/23 預繳，實繳日 115/12/23，重開與切頁均穩定保留</text>
+</svg>

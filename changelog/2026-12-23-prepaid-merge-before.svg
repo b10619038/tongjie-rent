@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 300" width="640" height="300">
+<rect width="640" height="300" fill="#f6f7fb"/>
+<text x="320" y="34" text-anchor="middle" font-size="17" font-weight="bold" font-family="sans-serif" fill="#223">手機重開總覽頁同步預繳（修正前 · v2642）</text>
+<rect x="36" y="54" width="568" height="218" rx="16" fill="#fff" stroke="#e4c9c9" stroke-width="1.5"/>
+<rect x="56" y="76" width="164" height="84" rx="10" fill="#fff3f3" stroke="#d9534f" stroke-width="1.5"/>
+<text x="138" y="100" text-anchor="middle" font-size="13" font-weight="bold" font-family="sans-serif" fill="#a92b27">1. 總覽頁先重繪</text>
+<text x="138" y="120" text-anchor="middle" font-size="11" font-family="sans-serif" fill="#555">ensureCycleJobs 無保護</text>
+<text x="138" y="138" text-anchor="middle" font-size="11" font-family="sans-serif" fill="#a92b27">→ 抬高 7221 editedAt</text>
+<text x="236" y="122" text-anchor="middle" font-size="20" fill="#d9534f">→</text>
+<rect x="252" y="76" width="164" height="84" rx="10" fill="#fff8ec" stroke="#e09a2b" stroke-width="1.5"/>
+<text x="334" y="100" text-anchor="middle" font-size="13" font-weight="bold" font-family="sans-serif" fill="#9a5f00">2. 拉雲端合併</text>
+<text x="334" y="120" text-anchor="middle" font-size="11" font-family="sans-serif" fill="#555">雙方皆有 12 月已繳</text>
+<text x="334" y="138" text-anchor="middle" font-size="11" font-family="sans-serif" fill="#9a5f00">舊本機 editedAt 較新勝出</text>
+<text x="432" y="122" text-anchor="middle" font-size="20" fill="#d9534f">→</text>
+<rect x="448" y="76" width="136" height="84" rx="10" fill="#fdeaea" stroke="#d9534f" stroke-width="1.5"/>
+<text x="516" y="100" text-anchor="middle" font-size="13" font-weight="bold" font-family="sans-serif" fill="#a92b27">3. 反寫蓋掉雲端</text>
+<text x="516" y="120" text-anchor="middle" font-size="11" font-family="sans-serif" fill="#a92b27">12月/1月預繳消失</text>
+<text x="516" y="138" text-anchor="middle" font-size="11" font-family="sans-serif" fill="#555">115/12/1 變 115/12/1</text>
+<rect x="56" y="180" width="528" height="72" rx="10" fill="#f9f5f5" stroke="#e8d4d4"/>
+<text x="320" y="206" text-anchor="middle" font-size="12" font-weight="bold" font-family="sans-serif" fill="#8a2b27">7221 鍾○○ 結果：prepaidYm 被洗回 ["2026-11"]</text>
+<text x="320" y="230" text-anchor="middle" font-size="11" font-family="sans-serif" fill="#666">116/1/1 預繳 7,000（12/23 預繳）消失，115/12/1 實繳日錯顯示為 115/12/1</text>
+</svg>
