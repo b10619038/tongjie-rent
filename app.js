@@ -45,8 +45,8 @@ const ACCOUNT_BANKS = { "統潔": ["聯邦", "農會", "兆豐"], "信潔": ["�
 const BANK_PLACES = ["聯邦", "兆豐", "農會", "超商"];
 const PERSONAL_PEOPLE = ["趙文榮", "趙洪漳", "趙浩鈞", "趙文彬", "趙苡真", "趙海成、趙正賢", "趙貴美", "江秀霞", "黃思敏", "趙淑芬", "許喻涵"];
 const PERSONAL_ACCOUNTS = PERSONAL_PEOPLE.map(p => "個人戶·" + p);
-const APP_STAMP = "2026-12-23-14-06";
-const APP_EDIT_COUNT = 2644;
+const APP_STAMP = "2026-12-23-18-39";
+const APP_EDIT_COUNT = 2645;
 const APP_VERSION = APP_STAMP + "-" + String(APP_EDIT_COUNT);
 const FILE_VER = (function () {
   try {
@@ -633,6 +633,7 @@ const STUDIO_FEE_VER = "20260831-2120";
 // ---------------------------------------------------------------------------
 const CHANGELOG = [
   { ver: APP_VERSION, items: [
+    { text: "色彩搭配與閱讀對比優化：(1) 全站灰綠色次要說明文字由 #7a8a85 加深為 #5f6f6a，極白、極灰主題由 #8a8a8a 加深為 #666666，奶油主題由 #8d8a82 加深為 #6b6861，部分原本寫死的淡灰綠也改為跟著主題的次要字色；(2) 首頁「本月已繳」印章字由 9px 放大為 11px，顏色由 #5e7a55 加深為 #46603e 並取消淡化；(3) 租約行事曆星期列平日加深，週日、週六改為清楚的紅色；行程行事曆的平日由 #9aa3af 加深為 #5f6873，週末由 #e25b5b 加深為 #b23b34；(4)「看租約」等標題旁連結改用較深的主題色，沙金主題另用深古銅金 #8a6a35；(5) 租客卡左滑露出的 LINE 綠底由 #06c755 加深為 #047a34，白字更清楚；(6) 沙金主題的白字按鈕底色由 #b08948 加深為 #8a6a35。未繳的紅色系維持不變，其他功能、資料與 worker 未更動。", head: "色彩搭配與閱讀對比優化", before: "changelog/2026-12-23-contrast-before.svg", after: "changelog/2026-12-23-contrast-after.svg", aud: ["開發者後台"] },
     { text: "租客端介面優化：(1) 租客首頁把「我的房間」與「繳費狀態」移到最上方，租金繳費通知、續約詢問等提醒卡與「管理員公告」改排在其下方，手機一打開就先看到自己的房間和繳費狀態；(2) 管理員公告預設只顯示最新一則的標題加兩行摘要，下方提示「展開全文」或「共 N 則，點擊展開」，點擊公告或「管理員公告」標題即展開全文與其餘公告，再點一次收合；原本的「發送訊息」、單則收合「−」、愛心、留言、圖片檢視與已讀邏輯都維持不變；(3) 繳費頁的「租金繳費通知」不再顯示重複的「前往繳費」按鈕（首頁的「前往繳費」保留），讓「回報已繳費並附上截圖」更容易看到；(4) 已繳時的「已回報本月已繳費」改為清楚的淺綠底深綠字加細邊框，並固定停在底部導覽列上方，不再被遮住。其他功能、資料與 worker 未更動。", head: "租客首頁排序與繳費頁優化", before: "changelog/2026-12-23-tenant-home-pay-before.svg", after: "changelog/2026-12-23-tenant-home-pay-after.svg", aud: ["開發者後台"] }
   ] },
   { ver: "2026-12-23-13-10-2643", items: [
@@ -1780,10 +1781,10 @@ const THEMES = [
   { id: "slate", name: "岩灰", teal: "#5c6568", mid: "#6e787c", soft: "#e8ecec", chip: "#f0f2f2", ink: "#1c2224" },
   { id: "ink", name: "墨黑", teal: "#2f3330", mid: "#454a46", soft: "#e6e7e6", chip: "#f0f0ef", ink: "#141615" },
   { id: "wine", name: "酒紅", teal: "#7a3e48", mid: "#8f515b", soft: "#f3e4e6", chip: "#f7eef0", ink: "#2a1518" },
-  { id: "snow", name: "極白", teal: "#111111", mid: "#2a2a2a", soft: "#f2f2f2", chip: "#f7f7f7", ink: "#111111", paper: "#ffffff", card: "#ffffff", line: "#e6e6e6", muted: "#8a8a8a", inkSoft: "#4a4a4a", onTeal: "#ffffff", bar: "#ffffff" },
-  { id: "mist", name: "極灰", teal: "#6e6e6e", mid: "#858585", soft: "#ececec", chip: "#f1f1f1", ink: "#2a2a2a", paper: "#f2f2f2", card: "#f6f6f6", line: "#e2e2e2", muted: "#8a8a8a", inkSoft: "#5a5a5a", onTeal: "#ffffff", bar: "#f2f2f2" },
+  { id: "snow", name: "極白", teal: "#111111", mid: "#2a2a2a", soft: "#f2f2f2", chip: "#f7f7f7", ink: "#111111", paper: "#ffffff", card: "#ffffff", line: "#e6e6e6", muted: "#666666", inkSoft: "#4a4a4a", onTeal: "#ffffff", bar: "#ffffff" },
+  { id: "mist", name: "極灰", teal: "#6e6e6e", mid: "#858585", soft: "#ececec", chip: "#f1f1f1", ink: "#2a2a2a", paper: "#f2f2f2", card: "#f6f6f6", line: "#e2e2e2", muted: "#666666", inkSoft: "#5a5a5a", onTeal: "#ffffff", bar: "#f2f2f2" },
   { id: "void", name: "極黑", teal: "#f0f0f0", mid: "#d6d6d6", soft: "#383838", chip: "#3e3e3e", ink: "#f5f5f5", paper: "#111111", card: "#2b2b2b", line: "#5e5e5e", muted: "#b0b0b0", inkSoft: "#d0d0d0", onTeal: "#111111", bar: "#111111" },
-  { id: "yuhan", name: "奶油", teal: "#6d7b6c", mid: "#80907e", soft: "#e6ebe2", chip: "#f3eee6", ink: "#353430", paper: "#f7f4ee", card: "#fffcf8", line: "#d6ccb8", muted: "#8d8a82", inkSoft: "#5e5c56", onTeal: "#f7f4ee", bar: "#e7dfd4" },
+  { id: "yuhan", name: "奶油", teal: "#6d7b6c", mid: "#80907e", soft: "#e6ebe2", chip: "#f3eee6", ink: "#353430", paper: "#f7f4ee", card: "#fffcf8", line: "#d6ccb8", muted: "#6b6861", inkSoft: "#5e5c56", onTeal: "#f7f4ee", bar: "#e7dfd4" },
   { id: "caramel", name: "焦糖", teal: "#5a4332", mid: "#6e5642", soft: "#f3e6d4", chip: "#f6eee3", ink: "#2c241c", paper: "#ffffff", card: "#ffffff", line: "#cbb89a", muted: "#7d6b5c", inkSoft: "#5c5146", onTeal: "#fbf6ef", bar: "#ffffff" }
 ];
 function canUseYuhanTheme() {
@@ -1900,7 +1901,7 @@ function applyTheme(id) {
   r.style.setProperty("--chip", t.chip);
   r.style.setProperty("--ink", t.ink);
   r.style.setProperty("--ink-soft", t.inkSoft || "#4b5b57");
-  r.style.setProperty("--muted", t.muted || "#7a8a85");
+  r.style.setProperty("--muted", t.muted || "#5f6f6a");
   r.style.setProperty("--line", t.line || "#e4ebe8");
   r.style.setProperty("--paper", t.paper || "#ffffff");
   r.style.setProperty("--card", t.card || "#ffffff");

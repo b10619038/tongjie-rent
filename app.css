@@ -1,7 +1,7 @@
 :root {
   --ink: #17211f;
   --ink-soft: #4b5b57;
-  --muted: #7a8a85;
+  --muted: #5f6f6a;
   --line: #e4ebe8;
   --paper: #ffffff;
   --card: #ffffff;
@@ -857,9 +857,9 @@ input, textarea, select {
   0%, 100% { opacity: .25; transform: translateY(2px); }
   50% { opacity: 1; transform: translateY(-3px); }
 }
-.hero-card .label { color: #7a8a85; font-size: 13px; display: block; margin-bottom: 10px; }
+.hero-card .label { color: var(--muted); font-size: 13px; display: block; margin-bottom: 10px; }
 .hero-card .room-name { font-size: 22px; font-weight: 700; margin: 0 0 16px; color: #17211f; }
-.hero-card .small { color: #7a8a85; }
+.hero-card .small { color: var(--muted); }
 .room-head { position: relative; z-index: 2; }
 .hero-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: stretch; overflow: visible; }
 .stat {
@@ -871,7 +871,7 @@ input, textarea, select {
   overflow: visible;
   min-height: 92px;
 }
-.stat .label { display: block; margin-bottom: 8px; color: #7a8a85; min-height: 1.35em; }
+.stat .label { display: block; margin-bottom: 8px; color: var(--muted); min-height: 1.35em; }
 .rent-sub { display: block; font-size: 12px; font-weight: 500; margin-top: 2px; line-height: 1.3; }
 .stat b {
   display: flex;
@@ -908,7 +908,7 @@ input, textarea, select {
 }
 .stat.is-paid .label { padding-right: 40px; margin-bottom: 8px; }
 .rent-stamp {
-  --stamp: #5e7a55;
+  --stamp: #46603e;
   position: absolute;
   top: 6px;
   right: 6px;
@@ -922,15 +922,15 @@ input, textarea, select {
   box-shadow: inset 0 0 0 2px var(--stamp);
   border-radius: 6px;
   color: var(--stamp);
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 800;
   letter-spacing: 0;
   line-height: 1;
   transform: rotate(-10deg);
   transform-origin: 68% 32%;
   pointer-events: none;
-  background: rgba(94, 122, 85, 0.08);
-  opacity: 0.9;
+  background: rgba(70, 96, 62, 0.12);
+  opacity: 1;
 }
 .rent-stamp i { font-style: normal; }
 .rent-stamp.chop-wait {
@@ -1089,7 +1089,7 @@ button.lease-gcal-title {
 .lease-cal-mask.is-full::-webkit-scrollbar { width: 0; height: 0; display: none; }
 .lease-sheet { overflow: visible; }
 .pay-sheet { width: 100%; border-collapse: collapse; font-size: 13px; }
-.pay-sheet th { text-align: left; color: #7a8a85; font-size: 11px; font-weight: 700; padding: 0 4px 6px; }
+.pay-sheet th { text-align: left; color: var(--muted); font-size: 11px; font-weight: 700; padding: 0 4px 6px; }
 .pay-sheet td { padding: 8px 4px; border-top: 1px solid rgba(23, 33, 31, .08); vertical-align: middle; white-space: nowrap; }
 .pay-sheet td:first-child { font-weight: 800; }
 .pay-sheet .pay-amt { font-variant-numeric: tabular-nums; font-weight: 800; white-space: normal; }
@@ -1165,7 +1165,7 @@ button.lease-gcal-title {
 .lease-cal-grid { overflow: visible; padding-top: 20px; }
 .lease-cal-week {
   margin-bottom: 4px;
-  color: #7a8a85;
+  color: var(--muted);
   font-size: 11px;
   text-align: center;
 }
@@ -1263,7 +1263,7 @@ button.lease-gcal-title {
   flex-wrap: wrap;
   gap: 8px 12px;
   margin-top: 10px;
-  color: #7a8a85;
+  color: var(--muted);
   font-size: 11px;
 }
 .lc-legend i {
@@ -1971,7 +1971,7 @@ button.pay-toggle.is-pop { transform: scale(1.14); }
 }
 .section-title h2 { font-size: 16px; margin: 0; }
 .section-title span, .linkish {
-  color: var(--teal-mid); font-size: 13px; font-weight: 600; cursor: pointer;
+  color: var(--teal); font-size: 13px; font-weight: 600; cursor: pointer;
 }
 button.linkish { background: none; border: 0; padding: 4px 2px; font: inherit; }
 a.addr-nav { color: var(--teal); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
@@ -5665,8 +5665,8 @@ html[data-theme="void"] .ai-empty { color: #9a9a9a; }
   color: #1c2430; font-size: 26px; line-height: 1; padding: 0; cursor: pointer;
 }
 .work-cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); row-gap: 6px; align-content: start; height: auto; }
-.work-cal-w { text-align: center; font-size: 13px; font-weight: 700; color: #9aa3af; padding: 2px 0 4px; line-height: 1.2; }
-.work-cal-w.sun, .work-cal-w.sat { color: #e25b5b; }
+.work-cal-w { text-align: center; font-size: 13px; font-weight: 700; color: #5f6873; padding: 2px 0 4px; line-height: 1.2; }
+.work-cal-w.sun, .work-cal-w.sat { color: #b23b34; }
 .work-cal-d {
   position: relative;
   border: 0; background: transparent; padding: 0; margin: 0;
@@ -5679,7 +5679,7 @@ html[data-theme="void"] .ai-empty { color: #9a9a9a; }
   width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%;
 }
 .work-cal-d.out { color: #c5cad3; }
-.work-cal-d.wk:not(.on) { color: #e25b5b; }
+.work-cal-d.wk:not(.on) { color: #b23b34; }
 .work-cal-d.typhoon:not(.on) { color: #e25b5b; }
 .work-cal-d.typhoon.on em { background: #e25b5b; color: #fff; }
 .work-cal-d.on em { background: var(--teal); color: #fff; }
@@ -7913,7 +7913,7 @@ a.vendor-tel { color: inherit; font-weight: 800; text-decoration: none; }
 .swipe-reveal {
   position: absolute; top: 6px; right: 0; bottom: auto;
   width: 48px; height: 32px;
-  background: #06c755; color: #fff; display: grid; place-items: center;
+  background: #047a34; color: #fff; display: grid; place-items: center;
   text-align: center; font-weight: 800; font-size: 11px; line-height: 1.15;
   border-radius: 10px 0 0 10px;
 }
@@ -9929,7 +9929,7 @@ html[data-theme="void"] .site-chip {
 .chat-bar span {
   font-size: 13px;
   font-weight: 600;
-  color: #7a8a85;
+  color: var(--muted);
 }
 .chat-log {
   flex: 1;
@@ -10530,3 +10530,39 @@ html[data-theme="void"] .map-dot.vacant { background: rgba(170,170,170,.6); }
 .screen.pay-screen-done {
   padding-bottom: calc(124px + var(--safe-b, 0px));
 }
+
+/* v2645: reading contrast */
+.lease-cal-week { color: #596863; }
+html[data-theme="snow"] .lease-cal-week,
+html[data-theme="mist"] .lease-cal-week { color: #5e5e5e; }
+html[data-theme="yuhan"] .lease-cal-week { color: #63605a; }
+.lease-cal-week span:first-child,
+.lease-cal-week span:last-child { color: #b23b34; }
+html[data-theme="void"] .lease-cal-week span:first-child,
+html[data-theme="void"] .lease-cal-week span:last-child { color: #ff8a8a; }
+html[data-theme="sand"] .section-title span,
+html[data-theme="sand"] .linkish { color: #8a6a35; }
+html[data-theme="sand"] .primary,
+html[data-theme="sand"] .btn-navy,
+html[data-theme="sand"] .btn-row .btn-solid,
+html[data-theme="sand"] .esign-cta,
+html[data-theme="sand"] .top-hint,
+html[data-theme="sand"] .toast,
+html[data-theme="sand"] .home-upd,
+html[data-theme="sand"] .theme-fab,
+html[data-theme="sand"] .renew-year-picks button.on,
+html[data-theme="sand"] .history-cats .ghost.on,
+html[data-theme="sand"] .log-filters .ghost.on,
+html[data-theme="sand"] .ann-aud.on,
+html[data-theme="sand"] #work-card .work-add,
+html[data-theme="sand"] .work-cal-d.on em,
+html[data-theme="sand"] #move-share-fill { background: #8a6a35; }
+html[data-theme="sand"] .btn-navy:hover,
+html[data-theme="sand"] #move-share-fill:hover,
+html[data-theme="sand"] #move-share-fill:active,
+html[data-theme="sand"] #move-share-fill.is-press { background: #7f6029; }
+html[data-theme="yuhan"] .section-title span,
+html[data-theme="yuhan"] .linkish { color: #626f61; }
+html[data-theme="void"] .lease-cal-week { color: #b0b0b0; }
+html[data-theme="void"] .work-cal-w { color: #b0b0b0; }
+html[data-theme="void"] .swipe-reveal { background: #06c755; }

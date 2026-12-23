@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360" font-family="sans-serif">
+<rect width="640" height="360" fill="#f6f7fb"/>
+<text x="320" y="28" text-anchor="middle" font-size="17" font-weight="bold" fill="#223">色彩搭配與閱讀對比（更新前 · v2644）</text>
+<rect x="24" y="44" width="286" height="140" rx="14" fill="#fff" stroke="#d8dfe6"/>
+<text x="38" y="68" font-size="13" font-weight="bold" fill="#17211f">本月租金</text>
+<text x="38" y="92" font-size="12" fill="#7a8a85">次要說明文字（灰綠）</text>
+<text x="38" y="112" font-size="11" fill="#7a8a85">極白／極灰／奶油主題同步加深</text>
+<text x="38" y="150" font-size="20" font-weight="bold" fill="#17211f">$ 9,000</text>
+<g transform="rotate(-10 274 98)"><rect x="256" y="80" width="36" height="36" rx="6" fill="none" stroke="#5e7a55" stroke-width="1.5" opacity=".9"/><text x="266" y="92" text-anchor="middle" font-size="9" font-weight="800" fill="#5e7a55" opacity=".9">本</text><text x="282" y="92" text-anchor="middle" font-size="9" font-weight="800" fill="#5e7a55" opacity=".9">月</text><text x="266" y="106" text-anchor="middle" font-size="9" font-weight="800" fill="#5e7a55" opacity=".9">已</text><text x="282" y="106" text-anchor="middle" font-size="9" font-weight="800" fill="#5e7a55" opacity=".9">繳</text></g>
+<text x="38" y="174" font-size="11" fill="#667">首頁「本月已繳」印章 9px、偏淡</text>
+<rect x="330" y="44" width="286" height="140" rx="14" fill="#ececec" stroke="#d8dfe6"/>
+<text x="344" y="66" font-size="13" font-weight="bold" fill="#17211f">租約行事曆</text>
+<text x="350" y="92" text-anchor="middle" font-size="12" fill="#7a8a85">日</text><text x="388" y="92" text-anchor="middle" font-size="12" fill="#7a8a85">一</text><text x="426" y="92" text-anchor="middle" font-size="12" fill="#7a8a85">二</text><text x="464" y="92" text-anchor="middle" font-size="12" fill="#7a8a85">三</text><text x="502" y="92" text-anchor="middle" font-size="12" fill="#7a8a85">四</text><text x="540" y="92" text-anchor="middle" font-size="12" fill="#7a8a85">五</text><text x="578" y="92" text-anchor="middle" font-size="12" fill="#7a8a85">六</text>
+<rect x="337" y="102" width="28" height="28" rx="6" fill="#fff"/><rect x="375" y="102" width="28" height="28" rx="6" fill="#fff"/><rect x="413" y="102" width="28" height="28" rx="6" fill="#fff"/><rect x="451" y="102" width="28" height="28" rx="6" fill="#fff"/><rect x="489" y="102" width="28" height="28" rx="6" fill="#fff"/><rect x="527" y="102" width="28" height="28" rx="6" fill="#fff"/><rect x="565" y="102" width="28" height="28" rx="6" fill="#fff"/>
+<text x="344" y="156" font-size="12" fill="#555">圖例說明文字</text>
+<text x="470" y="156" font-size="11" fill="#7a8a85">偏淡的小字</text>
+<text x="344" y="176" font-size="11" fill="#667">平日偏淡、週末與平日同為淡灰</text>
+<rect x="24" y="200" width="180" height="140" rx="14" fill="#fff" stroke="#d8dfe6"/>
+<text x="38" y="226" font-size="14" font-weight="bold" fill="#17211f">繳費狀態</text>
+<text x="190" y="226" text-anchor="end" font-size="13" font-weight="600" fill="#738a6c">看租約</text>
+<rect x="38" y="244" width="150" height="30" rx="8" fill="#fde8e6"/>
+<text x="113" y="264" text-anchor="middle" font-size="12" font-weight="bold" fill="#b42318">未繳（紅色不變）</text>
+<text x="38" y="300" font-size="11" fill="#7a8a85">次要說明文字</text>
+<text x="38" y="326" font-size="11" fill="#667">「看租約」偏淡</text>
+<rect x="224" y="200" width="180" height="140" rx="14" fill="#fff" stroke="#d8dfe6"/>
+<text x="238" y="226" font-size="13" font-weight="bold" fill="#17211f">租客卡左滑</text>
+<rect x="238" y="240" width="110" height="56" rx="10" fill="#f4f6f5" stroke="#dde3e0"/>
+<text x="252" y="272" font-size="12" fill="#555">A 房客</text>
+<rect x="350" y="250" width="44" height="36" rx="8" fill="#06c755"/>
+<text x="372" y="273" text-anchor="middle" font-size="12" font-weight="bold" fill="#fff">LINE</text>
+<text x="238" y="326" font-size="11" fill="#667">LINE 綠底白字對比不足</text>
+<rect x="424" y="200" width="192" height="140" rx="14" fill="#fff" stroke="#d8dfe6"/>
+<text x="438" y="226" font-size="13" font-weight="bold" fill="#2c2414">沙金主題按鈕</text>
+<rect x="438" y="242" width="164" height="36" rx="18" fill="#b08948"/>
+<text x="520" y="265" text-anchor="middle" font-size="13" font-weight="bold" fill="#fff">白字按鈕</text>
+<text x="438" y="306" font-size="11" fill="#7a8a85">次要說明文字</text>
+<text x="438" y="326" font-size="11" fill="#667">底色偏淺、白字不清</text>
+</svg>
