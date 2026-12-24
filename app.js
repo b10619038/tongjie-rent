@@ -45,8 +45,8 @@ const ACCOUNT_BANKS = { "統潔": ["聯邦", "農會", "兆豐"], "信潔": ["�
 const BANK_PLACES = ["聯邦", "兆豐", "農會", "超商"];
 const PERSONAL_PEOPLE = ["趙文榮", "趙洪漳", "趙浩鈞", "趙文彬", "趙苡真", "趙海成、趙正賢", "趙貴美", "江秀霞", "黃思敏", "趙淑芬", "許喻涵"];
 const PERSONAL_ACCOUNTS = PERSONAL_PEOPLE.map(p => "個人戶·" + p);
-const APP_STAMP = "2026-12-24-16-01";
-const APP_EDIT_COUNT = 2650;
+const APP_STAMP = "2026-12-24-16-20";
+const APP_EDIT_COUNT = 2651;
 const APP_VERSION = APP_STAMP + "-" + String(APP_EDIT_COUNT);
 const FILE_VER = (function () {
   try {
@@ -697,6 +697,7 @@ const STUDIO_FEE_VER = "20260831-2120";
 // ---------------------------------------------------------------------------
 const CHANGELOG = [
   { ver: APP_VERSION, items: [
+    {"text":"後台租客頁「兆豐金流明細」每一筆（待確認入帳、已自動對帳、手動指定、已忽略、測試小額、歷史紀錄，以及日後的出帳）都新增「紀錄備註」按鈕：點擊開啟小型編輯視窗，可用快速選項（退押金、水電費、修繕費、家人代匯、測試轉帳）填入或附加，也可自行輸入，按儲存、Enter 儲存、Esc 或取消關閉；已有備註的筆數顯示「備註：…」小標籤，按鈕改為「編輯備註」，並可「清除備註」。備註存在雲端 state.megaMemos（依每筆入帳編號），同步時逐筆以修改時間較新者為準，清除也會同步，不會被兆豐入帳更新或其他裝置蓋掉，並同步寫在該筆紀錄的 memo 欄位。紀錄清單改列出全部歷史筆數（原本只列最近 15 筆），讓舊紀錄也能補備註。不增加任何網路請求或輪詢。","head":"兆豐金流明細新增紀錄備註","before":"changelog/2026-12-24-mega-memo-before.svg","after":"changelog/2026-12-24-mega-memo-after.svg","aud":["開發者後台"]},
     {"text": "7651 租客端新增互動音效（先只開放 7651 試用）：(1) 以瀏覽器內建 Web Audio 即時合成音效，不下載任何音檔、不增加網路請求；(2) 租約合約（原合約與新合約）點一下或左右滑翻頁時播放柔和的紙張翻頁聲，下一頁與上一頁音色不同；(3) 一般按鈕與卡片輕點、底部導覽列切換、開啟彈窗、返回／關閉、開關切換、複製成功／送出、錯誤提示各有對應的輕柔音效，同一次點擊只會響一聲；(4) 7651 租客端（含開發者代操 7651）頁首右上角新增「音效開／關」小按鈕，可隨時靜音，設定會記住；其他房間與後台畫面完全不發聲，也不會出現此按鈕。其他功能、資料與 worker 未更動。", "head": "7651 租客端互動音效", "before": "changelog/2026-12-24-tenant-sfx-7651-before.svg", "after": "changelog/2026-12-24-tenant-sfx-7651-after.svg", "aud": ["開發者後台"]},
     {"text": "開立發票總覽每一格都能點擊編輯：套房與廠房、A4 直式與橫式預覽中，點任一格子（匯款日期、發票日期、買受人、房號、金額、帳戶、轉帳末五碼、合約開始、合約結束、剩餘天數、續約、備註）會跳出小編輯框，可直接修改並儲存；儲存後預覽與下載的 PDF 立即更新，修改內容存成雲端同步資料（依月份、套房／廠房、該列分別記錄，各裝置取較新的修改），重新整理也不會消失。已修改的格子可按「恢復自動值」還原系統原本算出的內容；在有對應租客的列修改「轉帳末五碼」時，租客資料的轉帳末五碼也會一起更新。預覽上方新增「點擊任一格子可編輯」提示（不會出現在 PDF）。", "head": "開立發票總覽格子可點擊編輯", "before": "changelog/2026-12-24-invoice-cell-edit-before.svg", "after": "changelog/2026-12-24-invoice-cell-edit-after.svg", "aud": ["開發者後台"]},
     {"text":"租客圖卡與開立發票總覽自動新增「轉帳末五碼」：(1) 新增純前端抽取函式 tenantLast5()，自動由租客帳戶後五碼（bankLast5／remitLast5 等）、兆豐已配對入帳紀錄（megaDeposits.payerLast5）、付款帳號欄位或備註中整理轉帳末五碼，不發起任何額外網路請求；(2) 每個租客名單圖卡在房號旁自動顯示精簡「末五碼 XXXXX」標籤（390px 手機版不換行不溢出，支援全主題含極黑），展開詳情亦固定提供「轉帳末五碼」可編輯欄位；(3) 套房與廠房「開立發票總覽」（A4 直式／橫式預覽與 PDF 下載）在「帳戶（農或兆）」旁新增「轉帳末五碼」欄並自動帶入；(4) 順手修補 app.js 中 SLIP_0915_VER 未宣告與 SEP115_CLOSE_VER 提前參考兩個常數宣告問題。其他功能、資料與 worker 未更動。","head":"租客圖卡與發票總覽新增末五碼","before":"changelog/2026-12-24-tenant-last5-before.svg","after":"changelog/2026-12-24-tenant-last5-after.svg","aud":["開發者後台"]}
@@ -10377,6 +10378,7 @@ function normalizeSeedsCore(data) {
   if (!Array.isArray(data.bankSlips)) data.bankSlips = [];
   if (!Array.isArray(data.megaDeposits)) data.megaDeposits = [];
   if (!data.invoiceOverrides || typeof data.invoiceOverrides !== "object" || Array.isArray(data.invoiceOverrides)) data.invoiceOverrides = {};
+  if (!data.megaMemos || typeof data.megaMemos !== "object" || Array.isArray(data.megaMemos)) data.megaMemos = {};
   try { retitlePayOutErrands(data); } catch {}
   if (!Array.isArray(data.ledgerGone)) data.ledgerGone = [];
   if (!Array.isArray(data.checkouts)) data.checkouts = [];
@@ -17639,6 +17641,8 @@ function mergeSharedInto(target, other) {
   target.paidMarks = mergePaidMarkMaps(target.paidMarks, other.paidMarks);
   target.megaDeposits = mergeMegaDeposits(target.megaDeposits, other.megaDeposits);
   target.invoiceOverrides = mergeInvoiceOverrides(target.invoiceOverrides, other.invoiceOverrides);
+  target.megaMemos = mergeMegaMemos(target.megaMemos, other.megaMemos);
+  applyMegaMemosToDeposits(target);
   applyPaidMarks(target);
   return target;
 }
@@ -18130,6 +18134,7 @@ async function pullCloudNow() {
       paidMarks: state.paidMarks,
       megaDeposits: state.megaDeposits,
       invoiceOverrides: state.invoiceOverrides,
+      megaMemos: state.megaMemos,
       devChats: state.devChats || chatStore(),
       chatImages: state.chatImages,
       chatImageGone: state.chatImageGone,
@@ -19252,6 +19257,7 @@ async function pushCloud() {
     try { stampTenantWaits(state); } catch {}
     const payload = Object.assign({}, remote || {}, state, {
       invoiceOverrides: mergeInvoiceOverrides(remote && remote.invoiceOverrides, state.invoiceOverrides),
+      megaMemos: mergeMegaMemos(remote && remote.megaMemos, state.megaMemos),
       updatedAt: state.updatedAt,
       company: state.company,
       ledgerGone: gone,
@@ -19467,6 +19473,7 @@ async function pushCloud() {
     if (!res.ok && remote) {
       const slim = Object.assign({}, remote, {
         invoiceOverrides: payload.invoiceOverrides,
+        megaMemos: payload.megaMemos,
         updatedAt: Date.now(),
         books: payload.books,
         errands: payload.errands,
@@ -46532,6 +46539,173 @@ function bindTenantListTools() {
   bindMegaDeposits();
 }
 
+
+// ---- 2651: 後台兆豐金流明細「紀錄備註」 (state.megaMemos, keyed by deposit id / noticeId / seq) ----
+const MEGA_MEMO_CHIPS = ["退押金", "水電費", "修繕費", "家人代匯", "測試轉帳"];
+function megaEntryKey(x) {
+  if (!x || typeof x !== "object") return "";
+  return String(x.id || x.noticeId || x.seq || x.noticeSeq || "");
+}
+function megaIsOutflow(x) {
+  if (!x) return false;
+  const d = String(x.direction || x.flow || x.kind || x.type || "").toLowerCase();
+  return d === "out" || d === "withdraw" || d === "withdrawal" || d === "debit" || d === "出帳";
+}
+function mergeMegaMemos(a, b) {
+  const out = {};
+  [a, b].forEach(src => {
+    if (!src || typeof src !== "object" || Array.isArray(src)) return;
+    Object.keys(src).forEach(k => {
+      const x = src[k];
+      if (!x || typeof x !== "object") return;
+      const prev = out[k];
+      if (!prev || (Number(x.editedAt) || 0) >= (Number(prev.editedAt) || 0)) {
+        out[k] = { text: String(x.text == null ? "" : x.text), editedAt: Number(x.editedAt) || 0, by: String(x.by || "") };
+      }
+    });
+  });
+  const keys = Object.keys(out);
+  if (keys.length > 2000) {
+    keys.sort((p, q) => (out[p].editedAt || 0) - (out[q].editedAt || 0)).slice(0, keys.length - 2000).forEach(k => delete out[k]);
+  }
+  return out;
+}
+// mirror the winning memo onto each deposit entry (memo / memoEditedAt) so the row itself carries it
+function applyMegaMemosToDeposits(st) {
+  if (!st || !Array.isArray(st.megaDeposits)) return;
+  const m = (st.megaMemos && typeof st.megaMemos === "object" && !Array.isArray(st.megaMemos)) ? st.megaMemos : {};
+  st.megaDeposits.forEach(d => {
+    if (!d || typeof d !== "object") return;
+    const k = megaEntryKey(d);
+    const e = k ? m[k] : null;
+    if (e && typeof e === "object") {
+      if ((Number(e.editedAt) || 0) >= (Number(d.memoEditedAt) || 0)) { d.memo = String(e.text || ""); d.memoEditedAt = Number(e.editedAt) || 0; }
+    }
+  });
+}
+function megaMemoText(x) {
+  if (!x) return "";
+  const k = megaEntryKey(x);
+  const m = state && state.megaMemos;
+  const e = (k && m && typeof m === "object" && !Array.isArray(m)) ? m[k] : null;
+  if (e && typeof e === "object" && (Number(e.editedAt) || 0) >= (Number(x.memoEditedAt) || 0)) return String(e.text || "").trim();
+  return String(x.memo || "").trim();
+}
+function setMegaMemo(key, text) {
+  key = String(key || "");
+  if (!key) return false;
+  if (!state.megaMemos || typeof state.megaMemos !== "object" || Array.isArray(state.megaMemos)) state.megaMemos = {};
+  const now = Date.now();
+  const t = String(text == null ? "" : text).replace(/\s+/g, " ").trim().slice(0, 200);
+  let by = "";
+  try { by = String((ui && (ui.adminName || ui.adminCode)) || ""); } catch {}
+  state.megaMemos[key] = { text: t, editedAt: now, by };
+  const dep = (state.megaDeposits || []).find(d => d && megaEntryKey(d) === key);
+  if (dep) { dep.memo = t; dep.memoEditedAt = now; }
+  try { addAudit(t ? "兆豐金流紀錄備註" : "清除兆豐金流備註", (dep ? money(Math.round(Number(dep.amount) || 0)) + (dep.txDate ? " " + dep.txDate : "") : key) + (t ? "：" + t : "")); } catch {}
+  try { markCloudDirty(); } catch {}
+  save();
+  return true;
+}
+function megaMemoHtml(x) {
+  const key = escapeHtml(megaEntryKey(x));
+  if (!key) return "";
+  const memo = megaMemoText(x);
+  return '<div class="mega-memo-line">' +
+    (memo ? '<span class="mega-memo-pill">備註：' + escapeHtml(memo) + '</span>' : '') +
+    '<button type="button" class="mega-memo-btn" data-mega-memo="' + key + '">' + (memo ? '編輯備註' : '紀錄備註') + '</button>' +
+  '</div>';
+}
+function closeMegaMemoEditor() {
+  const el = document.getElementById("mega-memo-editor");
+  if (el) el.remove();
+}
+function openMegaMemoEditor(key) {
+  closeMegaMemoEditor();
+  key = String(key || "");
+  const dep = (state.megaDeposits || []).find(d => d && megaEntryKey(d) === key);
+  if (!key || !dep) return;
+  const cur = megaMemoText(dep);
+  const when = [dep.txDate || "", (dep.txTime || "").slice(0, 5)].filter(Boolean).join(" ");
+  const ed = document.createElement("div");
+  ed.id = "mega-memo-editor";
+  ed.className = "mega-memo-editor";
+  ed.setAttribute("role", "dialog");
+  ed.setAttribute("aria-modal", "true");
+  ed.innerHTML = '<div class="mega-memo-card">'
+    + '<div class="mega-memo-title">紀錄備註</div>'
+    + '<div class="mega-memo-sub"></div>'
+    + '<div class="mega-memo-chips">' + MEGA_MEMO_CHIPS.map(c => '<button type="button" class="mega-memo-chip" data-mega-chip="' + escapeHtml(c) + '">' + escapeHtml(c) + '</button>').join("") + '</div>'
+    + '<textarea class="mega-memo-input" rows="2" maxlength="200" placeholder="例如：退押金、水電費…" enterkeyhint="done"></textarea>'
+    + '<div class="mega-memo-btns">'
+    + '<button type="button" class="mega-memo-clear">清除備註</button>'
+    + '<span class="mega-memo-spacer"></span>'
+    + '<button type="button" class="mega-memo-cancel">取消</button>'
+    + '<button type="button" class="mega-memo-save">儲存</button>'
+    + '</div></div>';
+  ed.querySelector(".mega-memo-sub").textContent = (megaIsOutflow(dep) ? "出帳 " : "入帳 ") + money(Math.round(Number(dep.amount) || 0)) + (when ? " · " + when : "") + (dep.payerLast5 ? " · 末五碼 " + dep.payerLast5 : "");
+  const input = ed.querySelector(".mega-memo-input");
+  input.value = cur;
+  const clearBtn = ed.querySelector(".mega-memo-clear");
+  clearBtn.hidden = !cur;
+  ["pointerdown", "pointerup", "click", "dblclick", "wheel", "touchstart", "touchmove"].forEach(t => ed.addEventListener(t, e => e.stopPropagation()));
+  const openedAt = Date.now();
+  // mobile taps can deliver a late click after opening; ignore backdrop clicks right after opening
+  ed.addEventListener("click", e => { if (e.target === ed && Date.now() - openedAt > 700) closeMegaMemoEditor(); });
+  const rerender = () => {
+    const det = document.getElementById("mega-log-details");
+    const wasOpen = !!(det && det.open);
+    try { render(); } catch {}
+    // render() repaints on the next animation frame, so restore the open 明細 list afterwards
+    if (wasOpen) {
+      const reopen = () => { const d2 = document.getElementById("mega-log-details"); if (d2 && !d2.open) d2.open = true; };
+      requestAnimationFrame(() => { reopen(); setTimeout(reopen, 60); setTimeout(reopen, 250); });
+    }
+  };
+  ed.querySelectorAll("[data-mega-chip]").forEach(ch => {
+    ch.onclick = e => {
+      e.preventDefault();
+      const c = ch.dataset.megaChip;
+      const v = input.value.trim();
+      if (!v) input.value = c;
+      else if (!v.split(/[、,，\s]+/).includes(c)) input.value = v + "、" + c;
+      try { input.focus(); } catch {}
+    };
+  });
+  ed.querySelector(".mega-memo-cancel").onclick = e => { e.preventDefault(); closeMegaMemoEditor(); };
+  ed.querySelector(".mega-memo-save").onclick = e => {
+    e.preventDefault();
+    const v = input.value.trim();
+    setMegaMemo(key, v);
+    closeMegaMemoEditor();
+    rerender();
+    try { toast(v ? "已儲存備註：" + v : "已清除備註"); } catch {}
+  };
+  clearBtn.onclick = e => {
+    e.preventDefault();
+    setMegaMemo(key, "");
+    closeMegaMemoEditor();
+    rerender();
+    try { toast("已清除備註"); } catch {}
+  };
+  input.addEventListener("keydown", e => {
+    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); ed.querySelector(".mega-memo-save").click(); }
+    else if (e.key === "Escape") { e.preventDefault(); closeMegaMemoEditor(); }
+  });
+  ed.addEventListener("keydown", e => { if (e.key === "Escape") { e.preventDefault(); closeMegaMemoEditor(); } });
+  document.body.appendChild(ed);
+  setTimeout(() => { try { input.focus(); } catch {} }, 60);
+}
+function bindMegaMemos() {
+  document.querySelectorAll("[data-mega-memo]").forEach(btn => {
+    btn.onclick = e => {
+      e.preventDefault();
+      e.stopPropagation();
+      openMegaMemoEditor(btn.dataset.megaMemo);
+    };
+  });
+}
+
 function megaUnmatchedList() {
   return (Array.isArray(state.megaDeposits) ? state.megaDeposits : [])
     .filter(x => x && x.status === "unmatched")
@@ -46591,7 +46765,7 @@ function megaDepositsCardHtml() {
   const all = Array.isArray(state.megaDeposits) ? state.megaDeposits : [];
   if (!all.length) return "";
   const unmatched = megaUnmatchedList();
-  const recent = all.filter(x => x && x.status !== "unmatched").slice().sort((a, b) => (Number(b.receivedAt) || 0) - (Number(a.receivedAt) || 0)).slice(0, 15);
+  const recent = all.filter(x => x && x.status !== "unmatched").slice().sort((a, b) => (Number(b.receivedAt) || 0) - (Number(a.receivedAt) || 0));
   const unmHtml = unmatched.length ? (
     '<div class="card card-body mega-card" id="mega-deposits-card">' +
       '<div class="mega-head">' +
@@ -46606,6 +46780,7 @@ function megaDepositsCardHtml() {
         return '<div class="mega-row" data-mega-row="' + key + '">' +
           '<div class="mega-meta"><b>' + money(Math.round(Number(x.amount) || 0)) + '</b><span>' + escapeHtml(when) + ' · ' + escapeHtml(payerBits) + '</span></div>' +
           '<div class="small mega-reason">' + escapeHtml(megaReasonText(x)) + '</div>' +
+          megaMemoHtml(x) +
           '<div class="mega-controls">' +
             '<select class="mega-select" data-mega-tenant="' + key + '">' + megaActiveTenantOptions(x) + '</select>' +
             (hasLast5 ? '<label class="mega-rem"><input type="checkbox" data-mega-rem="' + key + '" checked /> 順便記住後五碼 ' + escapeHtml(x.payerLast5) + '</label>' : '') +
@@ -46620,14 +46795,16 @@ function megaDepositsCardHtml() {
   ) : "";
   const logHtml = recent.length ? (
     '<details class="card card-body mega-log-details" id="mega-log-details">' +
-      '<summary class="mega-log-sum">近期兆豐自動對帳紀錄（最近 ' + recent.length + ' 筆）</summary>' +
+      '<summary class="mega-log-sum">兆豐金流明細 · 自動對帳紀錄（' + recent.length + ' 筆）</summary>' +
       '<div class="mega-log-list">' +
         recent.map(x => {
           const when = [x.txDate || "", (x.txTime || "").slice(0, 5)].filter(Boolean).join(" ");
           const who = x.roomNo ? (x.roomNo + " " + (x.tenantName || "")) : (x.payerLast5 ? "末五碼 " + x.payerLast5 : "—");
-          return '<div class="mega-log-item">' +
-            '<span>' + escapeHtml(when) + ' · <b>' + escapeHtml(who) + '</b> · ' + money(Math.round(Number(x.amount) || 0)) + '</span>' +
-            '<span class="small">' + escapeHtml(megaStatusLabel(x.status)) + (x.forYm ? '（' + escapeHtml(x.forYm) + '）' : '') + '</span>' +
+          const out = megaIsOutflow(x);
+          return '<div class="mega-log-item" data-mega-log="' + escapeHtml(megaEntryKey(x)) + '">' +
+            '<span>' + (out ? '<span class="mega-dir-out">出帳</span> ' : '') + escapeHtml(when) + ' · <b>' + escapeHtml(who) + '</b> · ' + money(Math.round(Number(x.amount) || 0)) + '</span>' +
+            '<span class="small">' + escapeHtml(out && x.status !== "unmatched" && !x.roomNo ? "出帳" : megaStatusLabel(x.status)) + (x.forYm ? '（' + escapeHtml(x.forYm) + '）' : '') + '</span>' +
+            megaMemoHtml(x) +
           '</div>';
         }).join("") +
       '</div>' +
@@ -46636,6 +46813,7 @@ function megaDepositsCardHtml() {
   return unmHtml + logHtml;
 }
 function bindMegaDeposits() {
+  bindMegaMemos();
   document.querySelectorAll("[data-mega-assign]").forEach(btn => {
     btn.onclick = () => {
       const key = btn.dataset.megaAssign;

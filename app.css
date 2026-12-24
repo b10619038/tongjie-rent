@@ -10682,3 +10682,23 @@ html[data-theme="void"] .inv-cell-btns .inv-cell-save { background: #5a5a5a; col
 }
 .tenant-sfx-pill.is-muted { color: #7a8a85; }
 .tenant-sfx-pill svg { display: block; }
+
+/* ---- 2651: 兆豐金流明細 紀錄備註 ---- */
+.mega-memo-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; flex: 1 1 100%; min-width: 0; }
+.mega-memo-pill { display: inline-block; max-width: 100%; padding: 2px 9px; border-radius: 999px; background: rgba(44, 62, 58, .07); color: var(--ink); font-size: 12.5px; line-height: 1.5; overflow-wrap: anywhere; }
+.mega-memo-btn { flex: 0 0 auto; margin-left: auto; padding: 4px 11px; border-radius: 999px; border: 1px solid var(--line, rgba(0,0,0,.18)); background: var(--card, #fff); color: var(--ink); font-size: 12.5px; line-height: 1.4; cursor: pointer; }
+.mega-memo-btn:active { transform: scale(.97); }
+.mega-log-item .mega-memo-line { margin-top: 2px; }
+.mega-dir-out { display: inline-block; padding: 0 6px; border-radius: 6px; background: #fbe9e7; color: #b23b34; font-size: 12px; font-weight: 700; }
+.mega-memo-editor { position: fixed; inset: 0; z-index: 9990; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(0,0,0,.38); }
+.mega-memo-card { width: min(420px, 100%); display: grid; gap: 10px; padding: 16px; border-radius: 16px; background: var(--card, #fff); color: var(--ink); box-shadow: 0 12px 40px rgba(0,0,0,.25); }
+.mega-memo-title { font-size: 17px; font-weight: 700; }
+.mega-memo-sub { font-size: 13px; color: var(--muted, #5f6f6a); overflow-wrap: anywhere; }
+.mega-memo-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.mega-memo-chip { padding: 5px 11px; border-radius: 999px; border: 1px solid var(--line, rgba(0,0,0,.16)); background: rgba(44, 62, 58, .05); color: var(--ink); font-size: 13px; cursor: pointer; }
+.mega-memo-input { width: 100%; box-sizing: border-box; padding: 9px 11px; border-radius: 10px; border: 1px solid var(--line, rgba(0,0,0,.18)); background: var(--card, #fff); color: var(--ink); font: inherit; font-size: 15px; resize: vertical; }
+.mega-memo-btns { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.mega-memo-spacer { flex: 1 1 auto; }
+.mega-memo-btns button { padding: 8px 14px; border-radius: 10px; font-size: 14px; cursor: pointer; border: 1px solid var(--line, rgba(0,0,0,.16)); background: var(--card, #fff); color: var(--ink); }
+.mega-memo-btns .mega-memo-save { background: #2c3e3a; color: #fff; border-color: #2c3e3a; font-weight: 700; }
+.mega-memo-btns .mega-memo-clear { color: #b23b34; }
