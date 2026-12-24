@@ -45,8 +45,8 @@ const ACCOUNT_BANKS = { "統潔": ["聯邦", "農會", "兆豐"], "信潔": ["�
 const BANK_PLACES = ["聯邦", "兆豐", "農會", "超商"];
 const PERSONAL_PEOPLE = ["趙文榮", "趙洪漳", "趙浩鈞", "趙文彬", "趙苡真", "趙海成、趙正賢", "趙貴美", "江秀霞", "黃思敏", "趙淑芬", "許喻涵"];
 const PERSONAL_ACCOUNTS = PERSONAL_PEOPLE.map(p => "個人戶·" + p);
-const APP_STAMP = "2026-12-24-15-05";
-const APP_EDIT_COUNT = 2649;
+const APP_STAMP = "2026-12-24-16-01";
+const APP_EDIT_COUNT = 2650;
 const APP_VERSION = APP_STAMP + "-" + String(APP_EDIT_COUNT);
 const FILE_VER = (function () {
   try {
@@ -697,6 +697,7 @@ const STUDIO_FEE_VER = "20260831-2120";
 // ---------------------------------------------------------------------------
 const CHANGELOG = [
   { ver: APP_VERSION, items: [
+    {"text": "7651 租客端新增互動音效（先只開放 7651 試用）：(1) 以瀏覽器內建 Web Audio 即時合成音效，不下載任何音檔、不增加網路請求；(2) 租約合約（原合約與新合約）點一下或左右滑翻頁時播放柔和的紙張翻頁聲，下一頁與上一頁音色不同；(3) 一般按鈕與卡片輕點、底部導覽列切換、開啟彈窗、返回／關閉、開關切換、複製成功／送出、錯誤提示各有對應的輕柔音效，同一次點擊只會響一聲；(4) 7651 租客端（含開發者代操 7651）頁首右上角新增「音效開／關」小按鈕，可隨時靜音，設定會記住；其他房間與後台畫面完全不發聲，也不會出現此按鈕。其他功能、資料與 worker 未更動。", "head": "7651 租客端互動音效", "before": "changelog/2026-12-24-tenant-sfx-7651-before.svg", "after": "changelog/2026-12-24-tenant-sfx-7651-after.svg", "aud": ["開發者後台"]},
     {"text": "開立發票總覽每一格都能點擊編輯：套房與廠房、A4 直式與橫式預覽中，點任一格子（匯款日期、發票日期、買受人、房號、金額、帳戶、轉帳末五碼、合約開始、合約結束、剩餘天數、續約、備註）會跳出小編輯框，可直接修改並儲存；儲存後預覽與下載的 PDF 立即更新，修改內容存成雲端同步資料（依月份、套房／廠房、該列分別記錄，各裝置取較新的修改），重新整理也不會消失。已修改的格子可按「恢復自動值」還原系統原本算出的內容；在有對應租客的列修改「轉帳末五碼」時，租客資料的轉帳末五碼也會一起更新。預覽上方新增「點擊任一格子可編輯」提示（不會出現在 PDF）。", "head": "開立發票總覽格子可點擊編輯", "before": "changelog/2026-12-24-invoice-cell-edit-before.svg", "after": "changelog/2026-12-24-invoice-cell-edit-after.svg", "aud": ["開發者後台"]},
     {"text":"租客圖卡與開立發票總覽自動新增「轉帳末五碼」：(1) 新增純前端抽取函式 tenantLast5()，自動由租客帳戶後五碼（bankLast5／remitLast5 等）、兆豐已配對入帳紀錄（megaDeposits.payerLast5）、付款帳號欄位或備註中整理轉帳末五碼，不發起任何額外網路請求；(2) 每個租客名單圖卡在房號旁自動顯示精簡「末五碼 XXXXX」標籤（390px 手機版不換行不溢出，支援全主題含極黑），展開詳情亦固定提供「轉帳末五碼」可編輯欄位；(3) 套房與廠房「開立發票總覽」（A4 直式／橫式預覽與 PDF 下載）在「帳戶（農或兆）」旁新增「轉帳末五碼」欄並自動帶入；(4) 順手修補 app.js 中 SLIP_0915_VER 未宣告與 SEP115_CLOSE_VER 提前參考兩個常數宣告問題。其他功能、資料與 worker 未更動。","head":"租客圖卡與發票總覽新增末五碼","before":"changelog/2026-12-24-tenant-last5-before.svg","after":"changelog/2026-12-24-tenant-last5-after.svg","aud":["開發者後台"]}
   ] },
@@ -23354,6 +23355,14 @@ function formVal(form, name) {
   return String(el.value || "");
 }
 function toast(msg) {
+  try {
+    if (typeof playTenantSfx === "function" && msg && isTenantSfxRoom()) {
+      const m = String(msg);
+      const since = ((typeof performance !== "undefined" && performance.now) ? performance.now() : Date.now()) - (window.__tenantSfx ? window.__tenantSfx.lastAt : 0);
+      if (/失敗|錯誤|無法|請先|不正確|無效/.test(m)) playTenantSfx("error");
+      else if (/^(已複製|已送出|已提交|已回報|已儲存|已完成|已澆水|送出成功)/.test(m) && since > 400) playTenantSfx("success");
+    }
+  } catch {}
   ui.toast = msg;
   if (ui.role && msg && /^(已|登錄成功)/.test(String(msg))) audit("操作", String(msg));
   if (ui.role === "tenant") {
@@ -33352,6 +33361,7 @@ function showLeaseFlip(box, index, jump, fast) {
   if (i > last) i = last;
   const from = Number(box.dataset.flipAt);
   const dir = Number.isFinite(from) && from !== i ? (i > from ? 1 : -1) : 0;
+  if (dir && typeof playTenantSfx === "function") { try { playTenantSfx(dir > 0 ? "page-next" : "page-prev"); } catch {} }
   const reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   const paint = () => {
     const label = box.querySelector("[data-lease-page]");
@@ -55272,3 +55282,343 @@ setInterval(() => { try { persistLogin(); } catch {} }, 4000);
 armTenantGoLaunch();
 boot();
 
+
+// ---------------------------------------------------------------------------
+// v2650: tenant UI sound effects (Web Audio, zero network), ONLY for room 7651 tenant view
+// ---------------------------------------------------------------------------
+const TENANT_SFX_ROOM = "7651";
+const TENANT_SFX_MUTE_KEY = "tongjie_sfx_muted";
+const tenantSfx = { ctx: null, noise: null, lastAt: 0, lastKind: "", bound: false, unlockBound: false, log: [] };
+function tenantSfxRoomNo() {
+  try {
+    if (typeof ui === "undefined" || !ui || ui.role !== "tenant") return "";
+    if (ui.staffLook) return "";
+    let r = null;
+    try { r = typeof myRoom === "function" ? myRoom() : null; } catch {}
+    if (r && r.no != null && String(r.no).trim()) return String(r.no).trim();
+    if (ui.roomNo) return String(ui.roomNo).trim();
+    return "";
+  } catch { return ""; }
+}
+function tenantSfxViewActive() {
+  try { return tenantSfxRoomNo() === TENANT_SFX_ROOM; } catch { return false; }
+}
+function tenantSfxMuted() {
+  try { return localStorage.getItem(TENANT_SFX_MUTE_KEY) === "1"; } catch { return false; }
+}
+function isTenantSfxRoom() {
+  try { return tenantSfxViewActive() && !tenantSfxMuted(); } catch { return false; }
+}
+function tenantSfxCtx() {
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    if (!tenantSfx.ctx) tenantSfx.ctx = new AC();
+    const c = tenantSfx.ctx;
+    if (c && c.state === "suspended" && typeof c.resume === "function") { try { const p = c.resume(); if (p && p.catch) p.catch(() => {}); } catch {} }
+    return c;
+  } catch { return null; }
+}
+function tenantSfxNoiseBuf(ctx) {
+  try {
+    if (tenantSfx.noise && tenantSfx.noise.sampleRate === ctx.sampleRate) return tenantSfx.noise;
+    const len = Math.floor(ctx.sampleRate * 0.3);
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    let b0 = 0, b1 = 0, b2 = 0;
+    for (let i = 0; i < len; i++) {
+      const w = Math.random() * 2 - 1;
+      b0 = 0.99765 * b0 + w * 0.0990460;
+      b1 = 0.96300 * b1 + w * 0.2965164;
+      b2 = 0.57000 * b2 + w * 1.0526913;
+      d[i] = (b0 + b1 + b2 + w * 0.1848) * 0.22;
+    }
+    tenantSfx.noise = buf;
+    return buf;
+  } catch { return null; }
+}
+// soft tone: type, f0 -> f1 glide, duration, peak gain, delay, optional lowpass
+function tenantSfxTone(ctx, o) {
+  try {
+    const t0 = ctx.currentTime + (o.delay || 0);
+    const dur = o.dur || 0.06;
+    const osc = ctx.createOscillator();
+    osc.type = o.type || "sine";
+    osc.frequency.setValueAtTime(o.f0, t0);
+    if (o.f1 && o.f1 !== o.f0) osc.frequency.exponentialRampToValueAtTime(o.f1, t0 + dur);
+    const g = ctx.createGain();
+    const peak = Math.max(0.0002, o.gain == null ? 0.1 : o.gain);
+    const atk = o.atk == null ? 0.004 : o.atk;
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(peak, t0 + atk);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    let node = osc;
+    if (o.lp) {
+      const f = ctx.createBiquadFilter();
+      f.type = "lowpass";
+      f.frequency.setValueAtTime(o.lp, t0);
+      osc.connect(f);
+      node = f;
+    }
+    node.connect(g);
+    g.connect(ctx.destination);
+    osc.start(t0);
+    osc.stop(t0 + dur + 0.03);
+  } catch {}
+}
+function tenantSfxPaper(ctx, next) {
+  try {
+    const buf = tenantSfxNoiseBuf(ctx);
+    if (!buf) return;
+    const t0 = ctx.currentTime;
+    const dur = next ? 0.17 : 0.155;
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const bp = ctx.createBiquadFilter();
+    bp.type = "bandpass";
+    bp.Q.setValueAtTime(1.1, t0);
+    bp.frequency.setValueAtTime(next ? 900 : 2000, t0);
+    bp.frequency.exponentialRampToValueAtTime(next ? 2400 : 850, t0 + dur);
+    const hp = ctx.createBiquadFilter();
+    hp.type = "highpass";
+    hp.frequency.setValueAtTime(500, t0);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(0.16, t0 + 0.025);
+    g.gain.exponentialRampToValueAtTime(0.07, t0 + dur * 0.55);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    src.connect(bp); bp.connect(hp); hp.connect(g); g.connect(ctx.destination);
+    src.start(t0);
+    src.stop(t0 + dur + 0.02);
+    // tiny paper-settle thump
+    tenantSfxTone(ctx, { type: "sine", f0: 190, f1: 95, dur: 0.07, gain: 0.07, delay: dur * 0.72, atk: 0.006 });
+    // a faint second rustle for texture
+    const src2 = ctx.createBufferSource();
+    src2.buffer = buf;
+    const bp2 = ctx.createBiquadFilter();
+    bp2.type = "bandpass";
+    bp2.Q.setValueAtTime(2.2, t0);
+    bp2.frequency.setValueAtTime(next ? 3200 : 2800, t0);
+    bp2.frequency.exponentialRampToValueAtTime(next ? 4200 : 1600, t0 + dur * 0.8);
+    const g2 = ctx.createGain();
+    const s0 = t0 + dur * 0.3;
+    g2.gain.setValueAtTime(0.0001, s0);
+    g2.gain.exponentialRampToValueAtTime(0.05, s0 + 0.012);
+    g2.gain.exponentialRampToValueAtTime(0.0001, s0 + dur * 0.6);
+    src2.connect(bp2); bp2.connect(g2); g2.connect(ctx.destination);
+    src2.start(s0);
+    src2.stop(s0 + dur * 0.65);
+  } catch {}
+}
+function playTenantSfx(kind, opts) {
+  try {
+    opts = opts || {};
+    const force = !!opts.force;
+    if (!tenantSfxViewActive()) return false;
+    if (!force && tenantSfxMuted()) return false;
+    const now = (typeof performance !== "undefined" && performance.now) ? performance.now() : Date.now();
+    if (!opts.noDebounce && now - tenantSfx.lastAt < 35) return false;
+    tenantSfx.lastAt = now;
+    tenantSfx.lastKind = kind;
+    try { tenantSfx.log.push({ kind, at: Math.round(now) }); if (tenantSfx.log.length > 200) tenantSfx.log.shift(); } catch {}
+    const ctx = tenantSfxCtx();
+    if (!ctx) return false;
+    switch (kind) {
+      case "page-next": tenantSfxPaper(ctx, true); break;
+      case "page-prev": tenantSfxPaper(ctx, false); break;
+      case "nav":
+        tenantSfxTone(ctx, { type: "sine", f0: 440, f1: 560, dur: 0.075, gain: 0.09, atk: 0.012 });
+        tenantSfxTone(ctx, { type: "triangle", f0: 880, f1: 1120, dur: 0.06, gain: 0.025, delay: 0.015, atk: 0.012, lp: 2400 });
+        break;
+      case "open":
+        tenantSfxTone(ctx, { type: "sine", f0: 420, f1: 620, dur: 0.11, gain: 0.1, atk: 0.008 });
+        tenantSfxTone(ctx, { type: "sine", f0: 840, f1: 1240, dur: 0.09, gain: 0.03, delay: 0.01, atk: 0.008 });
+        break;
+      case "close":
+        tenantSfxTone(ctx, { type: "sine", f0: 520, f1: 340, dur: 0.1, gain: 0.09, atk: 0.006 });
+        break;
+      case "toggle-on":
+        tenantSfxTone(ctx, { type: "triangle", f0: 620, f1: 900, dur: 0.05, gain: 0.08, atk: 0.003, lp: 3000 });
+        break;
+      case "toggle-off":
+        tenantSfxTone(ctx, { type: "triangle", f0: 820, f1: 520, dur: 0.05, gain: 0.075, atk: 0.003, lp: 3000 });
+        break;
+      case "success":
+        tenantSfxTone(ctx, { type: "sine", f0: 1046.5, dur: 0.18, gain: 0.1, atk: 0.006 });
+        tenantSfxTone(ctx, { type: "sine", f0: 1318.5, dur: 0.24, gain: 0.1, delay: 0.085, atk: 0.006 });
+        tenantSfxTone(ctx, { type: "triangle", f0: 2637, dur: 0.16, gain: 0.018, delay: 0.085, atk: 0.006, lp: 5000 });
+        break;
+      case "error":
+        tenantSfxTone(ctx, { type: "sine", f0: 220, f1: 170, dur: 0.09, gain: 0.11, atk: 0.006, lp: 700 });
+        tenantSfxTone(ctx, { type: "sine", f0: 196, f1: 150, dur: 0.11, gain: 0.1, delay: 0.12, atk: 0.006, lp: 700 });
+        break;
+      case "tap":
+      default:
+        tenantSfxTone(ctx, { type: "sine", f0: 680, f1: 340, dur: 0.05, gain: 0.12, atk: 0.002 });
+        tenantSfxTone(ctx, { type: "triangle", f0: 1360, f1: 700, dur: 0.03, gain: 0.035, atk: 0.002, lp: 3500 });
+        break;
+    }
+    return true;
+  } catch { return false; }
+}
+try { window.playTenantSfx = playTenantSfx; window.isTenantSfxRoom = isTenantSfxRoom; window.__tenantSfx = tenantSfx; } catch {}
+
+const TENANT_SFX_INTERACTIVE = 'button, a, [role="button"], [role="switch"], [role="checkbox"], [role="tab"], .clickable, summary, label, input, select, textarea, [data-page], [onclick], [tabindex="0"]';
+function tenantSfxVisibleMasks() {
+  const set = new Set();
+  try {
+    document.querySelectorAll('[id$="-mask"], .mask, [class*="-mask"], .sheet, [role="dialog"], .lease-cal-mask, .cl-viewer, .img-viewer, .photo-viewer').forEach(el => {
+      if (el.closest && el.closest("#tenant-sfx-toggle")) return;
+      const cs = getComputedStyle(el);
+      if (cs.display === "none" || cs.visibility === "hidden") return;
+      set.add(el);
+    });
+  } catch {}
+  return set;
+}
+function tenantSfxClassify(el) {
+  try {
+    if (!el || !el.closest) return null;
+    if (el.closest("#tenant-sfx-toggle")) return null;
+    if (el.closest("[data-lease-flip]")) return { skip: true };
+    const hit = el.closest(TENANT_SFX_INTERACTIVE);
+    if (!hit) return null;
+    if (hit.disabled || hit.getAttribute("aria-disabled") === "true") return { skip: true };
+    const tag = hit.tagName;
+    const txt = String(hit.textContent || "").trim();
+    const aria = String(hit.getAttribute("aria-label") || "");
+    const cls = String(hit.className && hit.className.baseVal != null ? hit.className.baseVal : hit.className || "");
+    const id = String(hit.id || "");
+    if (hit.closest("nav.nav")) return { kind: "nav" };
+    if (tag === "INPUT") {
+      const type = String(hit.getAttribute("type") || "text").toLowerCase();
+      if (type === "checkbox" || type === "radio") return { kind: hit.checked || type === "radio" ? "toggle-on" : "toggle-off" };
+      if (type === "submit" || type === "button") { /* fallthrough */ }
+      else return { skip: true };
+    }
+    if (tag === "TEXTAREA" || tag === "SELECT") return tag === "SELECT" ? { kind: "tap" } : { skip: true };
+    if (hit.matches('[role="switch"], [role="checkbox"], .pref-knob') || /switch|toggle/.test(cls) || /toggle$/.test(id)) {
+      return { kind: tenantSfxIsOn(hit) ? "toggle-off" : "toggle-on", flip: true, el: hit };
+    }
+    if (/複製|copy/i.test(txt) || hit.hasAttribute("data-copy") || /copy/.test(cls) || /copy/.test(id)) return { kind: "success" };
+    if (hit.closest(".avatar-open") || hit.id === "lease-remain") return { kind: "open" };
+    const backish = hit.classList.contains("back") || /close|關閉|返回|取消/.test(aria) || /^(×|✕|✖|關閉|取消|返回)$/.test(txt) || /^←/.test(txt) || /(^|-)close($|-)/.test(id) || /close/.test(cls);
+    if (backish) return { kind: "close" };
+    if (tag === "BUTTON" && (hit.getAttribute("type") === "submit" || hit.closest("form") && !hit.getAttribute("type"))) {
+      if (/送出|提交|回報|儲存|確認|完成/.test(txt)) return { kind: "success" };
+    }
+    if (/^(送出|提交|確認送出|儲存)/.test(txt) || /回報已繳費|送出回報/.test(txt)) return { kind: "success" };
+    if (hit.hasAttribute("data-page")) return { kind: "nav" };
+    if (hit.hasAttribute("aria-haspopup") || /^(open|sheet)$/.test(hit.getAttribute("aria-haspopup") || "")) return { kind: "open" };
+    return { kind: "tap", probe: true };
+  } catch { return null; }
+}
+function tenantSfxIsOn(el) {
+  try {
+    if (el.hasAttribute("aria-checked")) return el.getAttribute("aria-checked") === "true";
+    if (el.hasAttribute("aria-pressed")) return el.getAttribute("aria-pressed") === "true";
+    if (el.hasAttribute("aria-expanded") && /toggle/.test(el.id || "")) return el.getAttribute("aria-expanded") === "true";
+    return el.classList.contains("on") || el.classList.contains("active") || !!el.checked;
+  } catch { return false; }
+}
+function tenantSfxOnClick(e) {
+  try {
+    if (!tenantSfxViewActive()) return;
+    const c = tenantSfxClassify(e.target);
+    if (!c || c.skip) return;
+    if (c.flip && c.el) {
+      // read state after the app toggles it
+      const el = c.el;
+      setTimeout(() => {
+        try {
+          playTenantSfx(tenantSfxIsOn(el) ? "toggle-on" : "toggle-off");
+        } catch {}
+      }, 0);
+      return;
+    }
+    if (c.probe) {
+      const before = tenantSfxVisibleMasks();
+      const pg = ui && ui.page;
+      playTenantSfx("tap");
+      setTimeout(() => {
+        try {
+          if (!tenantSfxViewActive() || (ui && ui.page !== pg)) return;
+          const after = tenantSfxVisibleMasks();
+          for (const m of after) if (!before.has(m)) { playTenantSfx("open", { noDebounce: true }); return; }
+        } catch {}
+      }, 90);
+      return;
+    }
+    playTenantSfx(c.kind);
+  } catch {}
+}
+function tenantSfxUnlock() {
+  try { if (tenantSfxViewActive() && !tenantSfxMuted()) tenantSfxCtx(); } catch {}
+}
+function syncTenantSfxToggle() {
+  try {
+    const active = tenantSfxViewActive();
+    let btn = document.getElementById("tenant-sfx-toggle");
+    if (!active) { if (btn) btn.remove(); return; }
+    const muted = tenantSfxMuted();
+    if (!btn) {
+      btn = document.createElement("button");
+      btn.type = "button";
+      btn.id = "tenant-sfx-toggle";
+      btn.className = "tenant-sfx-pill";
+      document.body.appendChild(btn);
+    }
+    const host = document.querySelector("#app .topbar") || document.querySelector(".topbar");
+    if (host) {
+      if (btn.parentNode !== host) host.appendChild(btn);
+      btn.classList.remove("floating");
+    } else {
+      if (btn.parentNode !== document.body) document.body.appendChild(btn);
+      btn.classList.add("floating");
+    }
+    btn.setAttribute("aria-pressed", muted ? "false" : "true");
+    btn.setAttribute("aria-label", muted ? "開啟音效" : "關閉音效");
+    btn.title = muted ? "音效已關閉，點擊開啟" : "音效已開啟，點擊關閉";
+    const html = muted
+      ? '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16 9l5 6M21 9l-5 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg><span>音效關</span>'
+      : '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16 8.5a4.5 4.5 0 0 1 0 7M18.5 6a8 8 0 0 1 0 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg><span>音效開</span>';
+    if (btn.innerHTML !== html) btn.innerHTML = html;
+    btn.classList.toggle("is-muted", muted);
+    btn.classList.toggle("has-logout", !!(host && host.querySelector("#logout-tenant, .logout-ico-btn")));
+  } catch {}
+}
+function tenantSfxToggleClick(e) {
+  try {
+    const btn = e.target && e.target.closest && e.target.closest("#tenant-sfx-toggle");
+    if (!btn) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const muted = tenantSfxMuted();
+    try { localStorage.setItem(TENANT_SFX_MUTE_KEY, muted ? "0" : "1"); } catch {}
+    syncTenantSfxToggle();
+    if (muted) playTenantSfx("toggle-on", { force: true });
+  } catch {}
+}
+function installTenantSfx() {
+  try {
+    if (tenantSfx.bound) return;
+    tenantSfx.bound = true;
+    document.addEventListener("pointerdown", tenantSfxUnlock, { capture: true, passive: true });
+    document.addEventListener("touchstart", tenantSfxUnlock, { capture: true, passive: true });
+    document.addEventListener("click", tenantSfxToggleClick, true);
+    document.addEventListener("click", tenantSfxOnClick, true);
+    if (typeof renderNow === "function") {
+      const orig = renderNow;
+      renderNow = function () {
+        const ret = orig.apply(this, arguments);
+        try { syncTenantSfxToggle(); } catch {}
+        return ret;
+      };
+    }
+    try { syncTenantSfxToggle(); } catch {}
+  } catch {}
+}
+try {
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(installTenantSfx, 0));
+  else setTimeout(installTenantSfx, 0);
+} catch {}

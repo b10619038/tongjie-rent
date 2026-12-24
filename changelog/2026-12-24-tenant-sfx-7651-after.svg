@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 900" width="800" height="900">
+  <rect width="800" height="900" fill="#f7f5f0"/>
+  <rect x="28" y="24" width="744" height="72" rx="16" fill="#1f3d2b"/>
+  <text x="56" y="68" font-family="sans-serif" font-size="26" font-weight="700" fill="#ffffff">更新後：7651 租客端點擊與合約翻頁有音效</text>
+  <rect x="215" y="116" width="370" height="660" rx="34" fill="#ffffff" stroke="#cfd8d2" stroke-width="3"/>
+  <text x="240" y="160" font-family="sans-serif" font-size="14" fill="#7a8a85">LEASE</text>
+  <text x="240" y="196" font-family="sans-serif" font-size="30" font-weight="800" fill="#1f2c27">租約</text>
+  <rect x="462" y="128" width="82" height="26" rx="13" fill="#ffffff" stroke="#cfd8d2"/><text x="503" y="146" text-anchor="middle" font-family="sans-serif" font-size="13" font-weight="700" fill="#2f5a45">🔊 音效開</text>
+  <rect x="236" y="220" width="328" height="400" rx="10" fill="#fffdf8" stroke="#c1121f" stroke-width="3"/>
+  <rect x="246" y="230" width="308" height="380" fill="none" stroke="#c1121f" stroke-width="1"/>
+  <text x="400" y="275" text-anchor="middle" font-family="sans-serif" font-size="20" font-weight="700" fill="#222">房屋租賃契約書</text>
+  <text x="270" y="320" font-family="sans-serif" font-size="15" fill="#333">承租房間：7651 辦公室</text>
+  <text x="270" y="350" font-family="sans-serif" font-size="15" fill="#333">承租人：王小明（示意）</text>
+  <text x="270" y="380" font-family="sans-serif" font-size="15" fill="#333">每月租金：$ 0,000</text>
+  <g stroke="#d8d2c4" stroke-width="3"><line x1="270" y1="410" x2="530" y2="410"/><line x1="270" y1="436" x2="530" y2="436"/><line x1="270" y1="462" x2="530" y2="462"/><line x1="270" y1="488" x2="530" y2="488"/><line x1="270" y1="514" x2="530" y2="514"/><line x1="270" y1="540" x2="530" y2="540"/></g>
+  <path d="M564 620 L564 560 Q520 575 470 560 L470 620 Z" fill="#f1ead9" stroke="#c9bfa8"/>
+  <text x="400" y="600" text-anchor="middle" font-family="sans-serif" font-size="13" fill="#8a8a8a">第二頁</text>
+  
+  <g fill="#e08a1e" font-family="sans-serif" font-size="22">
+    <text x="352" y="470">♪</text><text x="352" y="560">♪</text>
+  </g>
+  <rect x="372" y="640" width="180" height="34" rx="17" fill="#fff4e3" stroke="#e08a1e"/>
+  <text x="462" y="663" text-anchor="middle" font-family="sans-serif" font-size="15" font-weight="700" fill="#9a5a0a">往左滑：紙張翻頁聲</text>
+  <rect x="236" y="690" width="328" height="64" rx="32" fill="#f3f5f3"/>
+  <text x="277" y="728" text-anchor="middle" font-family="sans-serif" font-size="15" font-weight="500" fill="#7a8a85">首頁</text><text x="359" y="728" text-anchor="middle" font-family="sans-serif" font-size="15" font-weight="500" fill="#7a8a85">房間</text><text x="441" y="728" text-anchor="middle" font-family="sans-serif" font-size="15" font-weight="800" fill="#2f5a45">租約</text><text x="523" y="728" text-anchor="middle" font-family="sans-serif" font-size="15" font-weight="500" fill="#7a8a85">報修</text>
+  <text x="440" y="716" font-family="sans-serif" font-size="18" fill="#e08a1e">♪</text>
+  <text x="48" y="812" font-family="sans-serif" font-size="16" fill="#1f3d2b">• 合約翻頁（點一下／左右滑）：柔和紙張翻頁聲，下一頁與上一頁音色不同</text>
+  <text x="48" y="834" font-family="sans-serif" font-size="16" fill="#1f3d2b">• 按鈕輕點、底部導覽切換、開啟／返回、開關切換各有對應音效</text>
+  <text x="48" y="856" font-family="sans-serif" font-size="16" fill="#1f3d2b">• 複製成功是溫暖的兩音提示，錯誤是低沉柔和的兩聲</text>
+  <text x="48" y="878" font-family="sans-serif" font-size="16" fill="#1f3d2b">• 右上「音效開／關」可隨時靜音；只在 7651 租客端（含開發者代操）生效</text>
+</svg>

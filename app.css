@@ -10650,3 +10650,35 @@ html[data-theme="void"] .inv-cell-input:focus { border-color: #8a8a8a; box-shado
 html[data-theme="void"] .inv-cell-auto { color: #a8a8a8; }
 html[data-theme="void"] .inv-cell-btns button { background: #333; color: #e6e6e6; }
 html[data-theme="void"] .inv-cell-btns .inv-cell-save { background: #5a5a5a; color: #fff; }
+
+/* v2650: 7651 tenant sound toggle pill */
+.topbar { position: relative; }
+.tenant-sfx-pill {
+  position: absolute;
+  top: 10px;
+  right: 14px;
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 9px 4px 7px;
+  border-radius: 999px;
+  border: 1px solid rgba(31, 61, 43, 0.18);
+  background: rgba(255, 255, 255, 0.82);
+  color: #2f5a45;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.tenant-sfx-pill.has-logout { top: auto; bottom: 2px; right: 20px; }
+.tenant-sfx-pill.floating {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 8px);
+  right: 12px;
+  z-index: 60;
+}
+.tenant-sfx-pill.is-muted { color: #7a8a85; }
+.tenant-sfx-pill svg { display: block; }
