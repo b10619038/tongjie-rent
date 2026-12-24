@@ -45,8 +45,8 @@ const ACCOUNT_BANKS = { "統潔": ["聯邦", "農會", "兆豐"], "信潔": ["�
 const BANK_PLACES = ["聯邦", "兆豐", "農會", "超商"];
 const PERSONAL_PEOPLE = ["趙文榮", "趙洪漳", "趙浩鈞", "趙文彬", "趙苡真", "趙海成、趙正賢", "趙貴美", "江秀霞", "黃思敏", "趙淑芬", "許喻涵"];
 const PERSONAL_ACCOUNTS = PERSONAL_PEOPLE.map(p => "個人戶·" + p);
-const APP_STAMP = "2026-12-24-17-50";
-const APP_EDIT_COUNT = 2653;
+const APP_STAMP = "2026-12-24-18-40";
+const APP_EDIT_COUNT = 2654;
 const APP_VERSION = APP_STAMP + "-" + String(APP_EDIT_COUNT);
 const FILE_VER = (function () {
   try {
@@ -697,6 +697,7 @@ const STUDIO_FEE_VER = "20260831-2120";
 // ---------------------------------------------------------------------------
 const CHANGELOG = [
   { ver: APP_VERSION, items: [
+    {"text": "7651 租客端「音效開／關」開關移到設定頁（延續 7651 音效試用）：(1) 移除頁首右上角的「🔊 音效開／關」小按鈕，租客端各頁頁首恢復乾淨；(2) 改放在租客端「設定」頁（通知卡片下方），新增「互動與情境音效」設定卡，說明文字為「按鈕點擊、合約翻頁與生活情境影片音效」，右側以和其他設定相同的開關顯示「音效開」或「音效關」，淺色、深色與極黑主題樣式一致；(3) 功能範圍與行為不變：只在 7651 租客端（含開發者代操 7651）的設定頁出現，其他房間與後台不會出現；開關狀態沿用原本記憶（tongjie_sfx_muted），關閉立即靜音按鈕音效、合約翻頁音效與四支生活情境影片音效，重新開啟立即恢復並播放開啟提示音。(4) 租客端繳費頁「已回報本月已繳費」狀態列的小字由「本月租金已完成回報，謝謝你」改為「本月租金已完成回報，謝謝您」。其他功能、資料與 worker 未更動。", "head": "7651 音效開關移至設定頁", "before": "changelog/2026-12-24-sfx-toggle-settings-before.svg", "after": "changelog/2026-12-24-sfx-toggle-settings-after.svg", "aud": ["開發者後台"]},
     {"text": "7651 租客端四支生活情境影片加上情境音效（延續 7651 音效試用）：(1) 套房房間影片：輕柔的室內冷氣微風與冰箱低鳴底噪，配合畫面加上開冰箱、關冰箱、坐上椅子、翻書與翻頁的紙張聲、起身腳步與躺上床的布料聲；(2) 公共露臺頂樓洗衣曬衣影片：洗衣機滾筒運轉的輕微律動與頂樓微風，配合提籃走動的腳步、掛衣與衣物飄動的布料沙沙聲；(3) 機車停車位影片：戶外微風，配合機車推進車格的滑行聲、煞車停妥與腳架喀噠到位聲；(4) 子母車垃圾集中區影片：戶外微風，配合提垃圾袋走動的腳步與塑膠袋沙沙聲、掀開子母車蓋、丟入垃圾袋與蓋上的輕響。音效全部以瀏覽器內建 Web Audio 即時合成，沿用既有音效的同一個音訊引擎，不下載任何音檔、不增加網路請求或輪詢；動作音效依影片播放時間同步，影片循環時也跟著重複。只在 7651 租客端（含開發者代操 7651）發聲，並跟隨右上角「音效開／關」：關閉立即淡出停止，重新開啟時若影片仍在畫面上會接著播放；需先在畫面上點一下才會開始發聲（符合瀏覽器規定），同一時間只會有一支影片的音效，離開頁面、影片捲出畫面、影片暫停或切換到其他分頁／背景時都會停止。私人陽台影片與其他房間、後台不受影響。", "head": "7651 四支生活情境影片配上情境音效", "before": "changelog/2026-12-24-scene-sfx-7651-before.svg", "after": "changelog/2026-12-24-scene-sfx-7651-after.svg", "aud": ["開發者後台"]},
   ] },
   { ver: "2026-12-24-17-30-2652", items: [
@@ -36773,7 +36774,7 @@ function payView() {
         <div style="margin-top:10px"><span class="pay-pill ${pay.cls}">${pay.text}</span>
           ${t && t.paidVia === "mega-auto" ? `<span class="badge rented" style="margin-left:6px">兆豐自動對帳</span>` : t && t.paidVia === "line" ? `<span class="badge rented" style="margin-left:6px">LINE 已通知</span>` : t && t.paidVia === "app" ? `<span class="badge doing" style="margin-left:6px">App 回報</span>` : ""}</div>
         <div class="row" style="margin-top:10px"><span class="k">${firstPay ? "收款方式" : "實際匯款日"}</span><span class="v">${firstPay ? (paid ? firstPayWayLabel(t, firstPay) + "已收" : firstPayWayLabel(t, firstPay)) : remitDateLabel(t)}</span></div>
-        ${paid ? `<div class="pay-done-badge slide-left" id="pay-step" data-pay-step="done" role="status"><span class="pay-done-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="pay-done-txt"><b>已回報本月已繳費</b><small>本月租金已完成回報，謝謝你</small></span></div>` : ""}
+        ${paid ? `<div class="pay-done-badge slide-left" id="pay-step" data-pay-step="done" role="status"><span class="pay-done-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="pay-done-txt"><b>已回報本月已繳費</b><small>本月租金已完成回報，謝謝您</small></span></div>` : ""}
       </div>
       ${firstPay && split && split.way === "cash" ? `<div class="card card-body slide-left" style="margin-top:12px"><div class="small">第一次付款</div><div style="font-weight:700;margin-top:4px">簽約現場現金 ${money(firstPay.total)}</div><div class="small" style="margin-top:6px">之後每月租金匯兆豐。電費每度 NT$ 5.5。</div></div>` : ""}
       ${firstPay && split && split.way !== "cash" ? `<div class="section-title"><h2 class="slide-right">匯款帳戶</h2></div>
@@ -53036,6 +53037,7 @@ function tenantSettings() {
         <div class="pref-preview notify-catalog-wrap${ui.notifyCatalogOpen ? " open" : ""}" id="notify-catalog-wrap"><div class="pref-preview-in">${tenantNotifyCatalogHtml()}</div></div>
       </div>
       ${geoSettingsHtml()}
+      ${typeof tenantSfxSettingCardHtml === "function" ? tenantSfxSettingCardHtml() : ""}
       <div class="card card-body clickable" data-page="howto">
         <div class="label">操作教學</div>
         <p class="small" style="margin-top:8px">首頁、繳費、房間、租約與報修的用法。</p>
@@ -56181,7 +56183,7 @@ function tenantSfxVisibleMasks() {
 function tenantSfxClassify(el) {
   try {
     if (!el || !el.closest) return null;
-    if (el.closest("#tenant-sfx-toggle")) return null;
+    if (el.closest("#tenant-sfx-toggle") || el.closest("#tenant-sfx-setting")) return null;
     if (el.closest("[data-lease-flip]")) return { skip: true };
     const hit = el.closest(TENANT_SFX_INTERACTIVE);
     if (!hit) return null;
@@ -56257,42 +56259,44 @@ function tenantSfxOnClick(e) {
 function tenantSfxUnlock() {
   try { if (tenantSfxViewActive() && !tenantSfxMuted()) tenantSfxCtx(); } catch {}
 }
+// v2654: the 7651 sound toggle moved from the top bar into the tenant 設定 page.
+function tenantSfxSettingCardHtml() {
+  try {
+    if (!tenantSfxViewActive()) return "";
+    const muted = tenantSfxMuted();
+    return `
+      <div class="card card-body tenant-sfx-setting-card" id="tenant-sfx-setting-card">
+        <div class="label">互動與情境音效</div>
+        <div class="pref-switch">
+          <span>${muted ? "音效關" : "音效開"}</span>
+          <button type="button" class="pref-knob${muted ? "" : " on"}" id="tenant-sfx-setting" role="switch" aria-checked="${muted ? "false" : "true"}" aria-pressed="${muted ? "false" : "true"}" aria-label="互動與情境音效"></button>
+        </div>
+        <p class="small">按鈕點擊、合約翻頁與生活情境影片音效。關掉後這台手機會記住。</p>
+      </div>`;
+  } catch { return ""; }
+}
 function syncTenantSfxToggle() {
   try {
-    const active = tenantSfxViewActive();
-    let btn = document.getElementById("tenant-sfx-toggle");
-    if (!active) { if (btn) btn.remove(); return; }
+    // remove any legacy top-bar pill
+    document.querySelectorAll("#tenant-sfx-toggle").forEach(el => el.remove());
+    const btn = document.getElementById("tenant-sfx-setting");
+    if (!btn) return;
+    const card = btn.closest("#tenant-sfx-setting-card");
+    if (!tenantSfxViewActive()) { if (card) card.remove(); return; }
     const muted = tenantSfxMuted();
-    if (!btn) {
-      btn = document.createElement("button");
-      btn.type = "button";
-      btn.id = "tenant-sfx-toggle";
-      btn.className = "tenant-sfx-pill";
-      document.body.appendChild(btn);
-    }
-    const host = document.querySelector("#app .topbar") || document.querySelector(".topbar");
-    if (host) {
-      if (btn.parentNode !== host) host.appendChild(btn);
-      btn.classList.remove("floating");
-    } else {
-      if (btn.parentNode !== document.body) document.body.appendChild(btn);
-      btn.classList.add("floating");
-    }
+    btn.classList.toggle("on", !muted);
     btn.setAttribute("aria-pressed", muted ? "false" : "true");
-    btn.setAttribute("aria-label", muted ? "開啟音效" : "關閉音效");
-    btn.title = muted ? "音效已關閉，點擊開啟" : "音效已開啟，點擊關閉";
-    const html = muted
-      ? '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16 9l5 6M21 9l-5 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg><span>音效關</span>'
-      : '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16 8.5a4.5 4.5 0 0 1 0 7M18.5 6a8 8 0 0 1 0 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg><span>音效開</span>';
-    if (btn.innerHTML !== html) btn.innerHTML = html;
-    btn.classList.toggle("is-muted", muted);
-    btn.classList.toggle("has-logout", !!(host && host.querySelector("#logout-tenant, .logout-ico-btn")));
+    btn.setAttribute("aria-checked", muted ? "false" : "true");
+    btn.setAttribute("aria-label", muted ? "開啟互動與情境音效" : "關閉互動與情境音效");
+    const lab = btn.parentElement && btn.parentElement.querySelector("span");
+    const txt = muted ? "音效關" : "音效開";
+    if (lab && lab.textContent !== txt) lab.textContent = txt;
   } catch {}
 }
 function tenantSfxToggleClick(e) {
   try {
-    const btn = e.target && e.target.closest && e.target.closest("#tenant-sfx-toggle");
-    if (!btn) return;
+    const btn = e.target && e.target.closest && e.target.closest("#tenant-sfx-setting");
+    if (!btn || !tenantSfxViewActive()) return;
     e.preventDefault();
     e.stopPropagation();
     const muted = tenantSfxMuted();
