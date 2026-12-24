@@ -45,8 +45,8 @@ const ACCOUNT_BANKS = { "統潔": ["聯邦", "農會", "兆豐"], "信潔": ["�
 const BANK_PLACES = ["聯邦", "兆豐", "農會", "超商"];
 const PERSONAL_PEOPLE = ["趙文榮", "趙洪漳", "趙浩鈞", "趙文彬", "趙苡真", "趙海成、趙正賢", "趙貴美", "江秀霞", "黃思敏", "趙淑芬", "許喻涵"];
 const PERSONAL_ACCOUNTS = PERSONAL_PEOPLE.map(p => "個人戶·" + p);
-const APP_STAMP = "2026-12-24-13-15";
-const APP_EDIT_COUNT = 2647;
+const APP_STAMP = "2026-12-24-14-25";
+const APP_EDIT_COUNT = 2648;
 const APP_VERSION = APP_STAMP + "-" + String(APP_EDIT_COUNT);
 const FILE_VER = (function () {
   try {
@@ -485,11 +485,75 @@ const JINFANG_ENG_0921_VER = "jinfang-eng-0921-v1";
 const JINFANG_ENG_0921_BOOKS = [
   ["2026-09-21", "in", 14000, "現金(保險箱)", "增建收入　錦芳　牛8 9月工程款", "現金", "牛8-77"]
 ];
+const SLIP_0915_VER = "slip0915-v1";
 const SLIP_0915_BOOKS = [
   ["2026-09-15", "out", 14000, "信潔", "太陽能險　超商繳", "超商"],
   ["2026-09-15", "out", 25456, "信潔", "火險　超商繳", "超商"],
   ["2026-09-15", "in", 39900, "統潔", "租金收入　拉皮 93-2B 禹旺　存現", "聯邦", "拉皮-2B"],
   ["2026-09-15", "out", 10094, "統潔", "電費　楠梓", "聯邦"]
+];
+const SEP115_CLOSE_VER = "sep115-close-v1";
+const SEP115_CLOSE_BOOKS = [
+  ["2026-09-01", "in", 38850, "統潔", "租金收入　拉皮 93-1A 南溢　9月", "聯邦", "拉皮-1A"],
+  ["2026-09-10", "in", 68250, "統潔", "租金收入　牛7 93-63 1F 驊勝　9月", "聯邦", "牛7-1F"],
+  ["2026-09-11", "in", 63000, "統潔", "租金收入　牛7 93-63 2F 陳慧玲　9月存現", "聯邦", "牛7-2F"],
+  ["2026-09-11", "out", 207507, "統潔", "營所暫繳", "聯邦", ""],
+  ["2026-09-11", "out", 51417, "統潔", "工程支出　台水工程（拉皮）", "聯邦", ""],
+  ["2026-09-14", "out", 112314, "統潔", "電費支出　93-1", "聯邦", ""],
+  ["2026-09-21", "out", 430, "統潔", "電話費", "聯邦", ""],
+  ["2026-09-23", "out", 31530, "統潔", "工程支出　屏東臨時電（宏立成）", "聯邦", ""],
+  ["2026-09-30", "out", 11064, "統潔", "健保費", "聯邦", ""],
+  ["2026-09-30", "out", 9809, "統潔", "勞退金", "聯邦", ""],
+  ["2026-09-30", "out", 18693, "統潔", "勞保費", "聯邦", ""],
+  ["2026-09-09", "in", 200, "統潔", "租金收入　牛10 7231 林安安　5,400尾數", "兆豐", "7231"],
+  ["2026-09-10", "in", 7000, "統潔", "租金收入　牛10 6821 黃宥宇", "農會", "6821"],
+  ["2026-09-10", "in", 9000, "統潔", "租金收入　牛10 6841 劉冠德", "農會", "6841"],
+  ["2026-09-10", "in", 7000, "統潔", "租金收入　牛10 7622 邱育琳", "農會", "7622"],
+  ["2026-09-10", "in", 14000, "統潔", "租金收入　牛10 6842 蘇冠達、吳汶修", "農會", "6842"],
+  ["2026-09-15", "in", 9000, "統潔", "租金收入　牛10 7631 蔡文銘", "農會", "7631"],
+  ["2026-09-21", "in", 7000, "統潔", "租金收入　牛10 7022 郭雅萱", "農會", "7022"],
+  ["2026-09-15", "out", 3600, "統潔", "其他支出　鳳仁傢俱行（床墊）", "農會", ""],
+  ["2026-09-10", "in", 105000, "信潔", "租金收入　牛6 93-61、93-62 驊勝食品", "聯邦", "牛6-61"],
+  ["2026-09-14", "in", 38000, "信潔", "租金收入　牛5 97-76 陳雅琪", "聯邦", "牛5-97-76"],
+  ["2026-09-15", "in", 44100, "信潔", "租金收入　牛5 97-75 力胤", "聯邦", "牛5-97-75"],
+  ["2026-09-20", "in", 44100, "信潔", "租金收入　牛5 97-67 弘翔音響", "聯邦", "牛5-97-67"],
+  ["2026-09-21", "in", 42000, "信潔", "租金收入　牛5 97-71 莊記綠豆鑽", "聯邦", "牛5-97-71"],
+  ["2026-09-29", "in", 44100, "信潔", "租金收入　牛5 97-68 樂芯食品", "聯邦", "牛5-97-68"],
+  ["2026-09-11", "out", 299220, "信潔", "營所暫繳", "聯邦", ""],
+  ["2026-09-11", "out", 93885, "信潔", "營業稅", "聯邦", ""],
+  ["2026-09-04", "out", 5455, "現金(保險箱)", "其他支出　文東61　租賃10% 4,500＋保費950＋手續費5", "現金", "牛1-61"],
+  ["2026-09-04", "in", 46000, "現金(保險箱)", "租金收入　牛2 文東21號", "現金", "牛2-21"],
+  ["2026-09-07", "in", 55000, "現金(保險箱)", "租金收入　牛2 文東23號", "現金", "牛2-23"],
+  ["2026-09-08", "in", 48300, "現金(保險箱)", "其他收入　即時通仲介費48,300＋補大樹4月租金", "現金", ""],
+  ["2026-09-08", "out", 40000, "現金(保險箱)", "薪水支出　趙洪漳20,000、趙文榮20,000", "現金", ""],
+  ["2026-09-08", "out", 500, "現金(保險箱)", "其他支出　賀峻淨水換濾心（牛10）", "現金", ""],
+  ["2026-09-08", "out", 699, "現金(保險箱)", "其他支出　計算機485、郵局寄信214", "現金", ""],
+  ["2026-09-08", "out", 1520, "現金(保險箱)", "其他支出　電子鎖電池244、門牌更換1,276", "現金", ""],
+  ["2026-09-08", "in", 5235, "現金(保險箱)", "水費收入　鳳仁97-71 莊記 115/6/11～115/8/10", "現金", "牛5-97-71"],
+  ["2026-09-08", "out", 1000, "現金(保險箱)", "清潔費支出　成500、賢500", "現金", ""],
+  ["2026-09-08", "in", 15939, "現金(保險箱)", "其他收入　開信潔發票，信潔聯邦轉出", "現金", ""],
+  ["2026-09-09", "out", 9558, "現金(保險箱)", "水費支出　文東59號840、文東61號8,718", "現金", ""],
+  ["2026-09-09", "out", 140, "現金(保險箱)", "其他支出　招待客戶飲料", "現金", ""],
+  ["2026-09-10", "in", 1000, "現金(保險箱)", "其他收入　鳳仁93-63 2F公共設施（電梯）", "現金", "牛7-2F"],
+  ["2026-09-10", "out", 210, "現金(保險箱)", "其他支出　發票印章180、配鎖30（牛10）", "現金", ""],
+  ["2026-09-11", "in", 1515, "現金(保險箱)", "水費收入　鳳仁97-69 喜憨兒 115/6/11～115/8/10", "現金", "牛5-97-69"],
+  ["2026-09-14", "out", 400000, "現金(保險箱)", "個人支出　趙海成200,000、趙正賢200,000", "現金", ""],
+  ["2026-09-21", "in", 14000, "現金(保險箱)", "其他收入　97-77、78 錦芳增建", "現金", "牛8-77"],
+  ["2026-09-29", "in", 95200, "現金(保險箱)", "電費收入　93-1B 鈺晟 115/7/1～115/9/1", "現金", "拉皮-1B"],
+  ["2026-09-30", "in", 25300, "現金(保險箱)", "電費收入　儲值機（牛10）", "現金", ""],
+  ["2026-09-30", "out", 804, "現金(保險箱)", "其他支出　浴簾695、垃圾袋、文件袋109（牛10）", "現金", ""],
+  ["2026-09-01", "in", 45000, "個人戶·趙洪漳", "租金收入　文東61號", "聯邦", "牛1-61"],
+  ["2026-09-01", "in", 58015, "個人戶·趙洪漳", "租金收入　57巷1弄25號　多付手續費15", "聯邦", "牛2-25"],
+  ["2026-09-14", "out", 500030, "個人戶·趙洪漳", "個人轉出　手續費30", "聯邦", ""],
+  ["2026-09-14", "out", 500030, "個人戶·趙浩鈞", "個人轉出　手續費30", "聯邦", ""],
+  ["2026-09-20", "in", 20000, "個人戶·趙浩鈞", "租金收入　57巷1弄33號", "聯邦", "牛2-33"],
+  ["2026-09-21", "in", 15500, "個人戶·趙浩鈞", "租金收入　57巷1弄33號", "聯邦", "牛2-33"],
+  ["2026-09-14", "out", 300000, "個人戶·趙文榮", "個人轉出", "聯邦", ""],
+  ["2026-09-10", "in", 70000, "個人戶·趙文彬", "租金收入　57巷6號　9、10月", "聯邦", "牛1-57巷6"],
+  ["2026-09-14", "out", 300000, "個人戶·趙文彬", "個人轉出", "聯邦", ""],
+  ["2026-09-10", "in", 36000, "個人戶·趙苡真", "租金收入　57巷8號", "聯邦", "牛1-57巷8"],
+  ["2026-09-14", "out", 400000, "個人戶·趙苡真", "個人轉出", "聯邦", ""],
+  ["2026-09-15", "in", 70312, "個人戶·趙苡真", "租金收入　57巷1弄35號　9、10月", "聯邦", "牛2-35"]
 ];
 const XUXU_AUG_CASH_VER = "xuxu-aug-cash-v1";
 const XUXU_AUG_CASH_BOOKS = [
@@ -633,6 +697,9 @@ const STUDIO_FEE_VER = "20260831-2120";
 // ---------------------------------------------------------------------------
 const CHANGELOG = [
   { ver: APP_VERSION, items: [
+    {"text":"租客圖卡與開立發票總覽自動新增「轉帳末五碼」：(1) 新增純前端抽取函式 tenantLast5()，自動由租客帳戶後五碼（bankLast5／remitLast5 等）、兆豐已配對入帳紀錄（megaDeposits.payerLast5）、付款帳號欄位或備註中整理轉帳末五碼，不發起任何額外網路請求；(2) 每個租客名單圖卡在房號旁自動顯示精簡「末五碼 XXXXX」標籤（390px 手機版不換行不溢出，支援全主題含極黑），展開詳情亦固定提供「轉帳末五碼」可編輯欄位；(3) 套房與廠房「開立發票總覽」（A4 直式／橫式預覽與 PDF 下載）在「帳戶（農或兆）」旁新增「轉帳末五碼」欄並自動帶入；(4) 順手修補 app.js 中 SLIP_0915_VER 未宣告與 SEP115_CLOSE_VER 提前參考兩個常數宣告問題。其他功能、資料與 worker 未更動。","head":"租客圖卡與發票總覽新增末五碼","before":"changelog/2026-12-24-tenant-last5-before.svg","after":"changelog/2026-12-24-tenant-last5-after.svg","aud":["開發者後台"]}
+  ] },
+  { ver: "2026-12-24-13-15-2647", items: [
     {"text":"兆豐銀行即時入帳通知「零 AI 全自動對帳」：(1) 新增 Pages Function 端點 /api/mega-deposit，接收統潔 Gmail 腳本送入的兆豐入帳通知信（支援結構化欄位與 HTML 備援解析），以通知序號嚴格去重，完全不消耗 AI 用量；(2) 金額與房客帳戶後五碼唯一吻合時自動標記本月已繳（paidVia: mega-auto），並自動寫入帳本與操作日誌；若本月已繳，則依預繳規則自動記為下個月預繳（實繳日記實際轉帳日、發票開立日記預繳月份 1 號）；100 元以下測試轉帳自動歸為測試紀錄不誤判；(3) 找不到後五碼、金額不符或多戶重複時不誤標，改記為待確認並推播 App 提醒（不發官方 LINE），管理員可在租客頁「兆豐入帳待確認」卡片一鍵指定房客並標已繳（可順便記住後五碼）或忽略非租金款項，下方另附預設收合的近期對帳紀錄；(4) 不增加額外輪詢迴圈，沿用現有雲端同步，並在 tools/mega-gmail-gas.gs 備妥可直接貼上的 Gmail 排程腳本。其他功能、資料與 worker 未更動。","head":"兆豐入帳零 AI 自動對帳","before":"changelog/2026-12-24-mega-auto-reconcile-before.svg","after":"changelog/2026-12-24-mega-auto-reconcile-after.svg","aud":["開發者後台"]}
   ] },
   { ver: "2026-12-23-18-58-2646", items: [
@@ -5498,6 +5565,57 @@ function rememberBankTail(t, tail) {
   t.edited = true;
   t.editedAt = Date.now();
   return true;
+}
+function tenantLast5(t, info) {
+  const found = [];
+  const pushCode = raw => {
+    if (raw == null) return;
+    const s = String(raw).normalize("NFKC").trim();
+    if (!s) return;
+    const parts = s.split(/[^0-9]+/).filter(v => /^\d{4,5}$/.test(v));
+    for (const p of parts) { if (found.indexOf(p) < 0) found.push(p); }
+  };
+  const pushAcctTail = raw => {
+    if (raw == null) return;
+    const digits = String(raw).normalize("NFKC").replace(/\D+/g, "");
+    if (digits.length >= 5) { const tail = digits.slice(-5); if (found.indexOf(tail) < 0) found.push(tail); }
+  };
+  if (t) {
+    pushCode(t.bankLast5); pushCode(t.remitLast5); pushCode(t.megaLast5); pushCode(t.last5);
+    if (!found.length && typeof state !== "undefined" && state && Array.isArray(state.megaDeposits)) {
+      let best = null;
+      for (const d of state.megaDeposits) {
+        if (!d || !d.payerLast5) continue;
+        const okStatus = d.status === "matched" || d.status === "matched_manual" || !!d.matchedTenantId;
+        if (!okStatus) continue;
+        if (d.matchedTenantId === t.id || d.tenantId === t.id) {
+          if (!best || (Number(d.receivedAt || d.editedAt) || 0) > (Number(best.receivedAt || best.editedAt) || 0)) best = d;
+        }
+      }
+      if (best) pushCode(best.payerLast5);
+    }
+    if (!found.length) { pushAcctTail(t.remitAcct); pushAcctTail(t.bankAcct); pushAcctTail(t.payAccount); }
+    if (!found.length && typeof state !== "undefined" && state && state.paidMarks && t.id && state.paidMarks[t.id]) {
+      const pm = state.paidMarks[t.id];
+      pushCode(pm.bankLast5 || pm.payerLast5 || pm.remitLast5 || pm.last5);
+    }
+    if (!found.length && typeof state !== "undefined" && state && Array.isArray(state.bankSlips) && t.id) {
+      for (const sl of state.bankSlips) {
+        if (sl && (sl.tenantId === t.id || sl.linkedTenantId === t.id)) { pushCode(sl.bankLast5 || sl.payerLast5 || sl.last5); if (found.length) break; }
+      }
+    }
+    if (!found.length && t.note) {
+      const m = String(t.note).normalize("NFKC").match(/(?:末|後)[45四五]碼[：:\s]*(\d{4,5})/);
+      if (m) pushCode(m[1]);
+    }
+  }
+  if (!found.length && info) pushCode(info.bankLast5 || info.remitLast5 || info.last5);
+  if (!found.length && t && t.roomId && typeof state !== "undefined" && state && Array.isArray(state.rooms) && typeof TENANT_INFO !== "undefined") {
+    const rm = state.rooms.find(r => r && r.id === t.roomId);
+    const ti = rm && rm.no ? TENANT_INFO[String(rm.no)] : null;
+    if (ti && ti.bankLast5) pushCode(ti.bankLast5);
+  }
+  return found.join("、");
 }
 function xferDupOn(t, u) {
   // this tenant already has a payment recorded on the transfer's day for the same amount (the transfer may already be counted for them)
@@ -12515,69 +12633,6 @@ function applySlip0915(data) {
   }
   data.slip0915Ver = SLIP_0915_VER;
 }
-const SEP115_CLOSE_VER = "sep115-close-v1";
-const SEP115_CLOSE_BOOKS = [
-  ["2026-09-01", "in", 38850, "統潔", "租金收入　拉皮 93-1A 南溢　9月", "聯邦", "拉皮-1A"],
-  ["2026-09-10", "in", 68250, "統潔", "租金收入　牛7 93-63 1F 驊勝　9月", "聯邦", "牛7-1F"],
-  ["2026-09-11", "in", 63000, "統潔", "租金收入　牛7 93-63 2F 陳慧玲　9月存現", "聯邦", "牛7-2F"],
-  ["2026-09-11", "out", 207507, "統潔", "營所暫繳", "聯邦", ""],
-  ["2026-09-11", "out", 51417, "統潔", "工程支出　台水工程（拉皮）", "聯邦", ""],
-  ["2026-09-14", "out", 112314, "統潔", "電費支出　93-1", "聯邦", ""],
-  ["2026-09-21", "out", 430, "統潔", "電話費", "聯邦", ""],
-  ["2026-09-23", "out", 31530, "統潔", "工程支出　屏東臨時電（宏立成）", "聯邦", ""],
-  ["2026-09-30", "out", 11064, "統潔", "健保費", "聯邦", ""],
-  ["2026-09-30", "out", 9809, "統潔", "勞退金", "聯邦", ""],
-  ["2026-09-30", "out", 18693, "統潔", "勞保費", "聯邦", ""],
-  ["2026-09-09", "in", 200, "統潔", "租金收入　牛10 7231 林安安　5,400尾數", "兆豐", "7231"],
-  ["2026-09-10", "in", 7000, "統潔", "租金收入　牛10 6821 黃宥宇", "農會", "6821"],
-  ["2026-09-10", "in", 9000, "統潔", "租金收入　牛10 6841 劉冠德", "農會", "6841"],
-  ["2026-09-10", "in", 7000, "統潔", "租金收入　牛10 7622 邱育琳", "農會", "7622"],
-  ["2026-09-10", "in", 14000, "統潔", "租金收入　牛10 6842 蘇冠達、吳汶修", "農會", "6842"],
-  ["2026-09-15", "in", 9000, "統潔", "租金收入　牛10 7631 蔡文銘", "農會", "7631"],
-  ["2026-09-21", "in", 7000, "統潔", "租金收入　牛10 7022 郭雅萱", "農會", "7022"],
-  ["2026-09-15", "out", 3600, "統潔", "其他支出　鳳仁傢俱行（床墊）", "農會", ""],
-  ["2026-09-10", "in", 105000, "信潔", "租金收入　牛6 93-61、93-62 驊勝食品", "聯邦", "牛6-61"],
-  ["2026-09-14", "in", 38000, "信潔", "租金收入　牛5 97-76 陳雅琪", "聯邦", "牛5-97-76"],
-  ["2026-09-15", "in", 44100, "信潔", "租金收入　牛5 97-75 力胤", "聯邦", "牛5-97-75"],
-  ["2026-09-20", "in", 44100, "信潔", "租金收入　牛5 97-67 弘翔音響", "聯邦", "牛5-97-67"],
-  ["2026-09-21", "in", 42000, "信潔", "租金收入　牛5 97-71 莊記綠豆鑽", "聯邦", "牛5-97-71"],
-  ["2026-09-29", "in", 44100, "信潔", "租金收入　牛5 97-68 樂芯食品", "聯邦", "牛5-97-68"],
-  ["2026-09-11", "out", 299220, "信潔", "營所暫繳", "聯邦", ""],
-  ["2026-09-11", "out", 93885, "信潔", "營業稅", "聯邦", ""],
-  ["2026-09-04", "out", 5455, "現金(保險箱)", "其他支出　文東61　租賃10% 4,500＋保費950＋手續費5", "現金", "牛1-61"],
-  ["2026-09-04", "in", 46000, "現金(保險箱)", "租金收入　牛2 文東21號", "現金", "牛2-21"],
-  ["2026-09-07", "in", 55000, "現金(保險箱)", "租金收入　牛2 文東23號", "現金", "牛2-23"],
-  ["2026-09-08", "in", 48300, "現金(保險箱)", "其他收入　即時通仲介費48,300＋補大樹4月租金", "現金", ""],
-  ["2026-09-08", "out", 40000, "現金(保險箱)", "薪水支出　趙洪漳20,000、趙文榮20,000", "現金", ""],
-  ["2026-09-08", "out", 500, "現金(保險箱)", "其他支出　賀峻淨水換濾心（牛10）", "現金", ""],
-  ["2026-09-08", "out", 699, "現金(保險箱)", "其他支出　計算機485、郵局寄信214", "現金", ""],
-  ["2026-09-08", "out", 1520, "現金(保險箱)", "其他支出　電子鎖電池244、門牌更換1,276", "現金", ""],
-  ["2026-09-08", "in", 5235, "現金(保險箱)", "水費收入　鳳仁97-71 莊記 115/6/11～115/8/10", "現金", "牛5-97-71"],
-  ["2026-09-08", "out", 1000, "現金(保險箱)", "清潔費支出　成500、賢500", "現金", ""],
-  ["2026-09-08", "in", 15939, "現金(保險箱)", "其他收入　開信潔發票，信潔聯邦轉出", "現金", ""],
-  ["2026-09-09", "out", 9558, "現金(保險箱)", "水費支出　文東59號840、文東61號8,718", "現金", ""],
-  ["2026-09-09", "out", 140, "現金(保險箱)", "其他支出　招待客戶飲料", "現金", ""],
-  ["2026-09-10", "in", 1000, "現金(保險箱)", "其他收入　鳳仁93-63 2F公共設施（電梯）", "現金", "牛7-2F"],
-  ["2026-09-10", "out", 210, "現金(保險箱)", "其他支出　發票印章180、配鎖30（牛10）", "現金", ""],
-  ["2026-09-11", "in", 1515, "現金(保險箱)", "水費收入　鳳仁97-69 喜憨兒 115/6/11～115/8/10", "現金", "牛5-97-69"],
-  ["2026-09-14", "out", 400000, "現金(保險箱)", "個人支出　趙海成200,000、趙正賢200,000", "現金", ""],
-  ["2026-09-21", "in", 14000, "現金(保險箱)", "其他收入　97-77、78 錦芳增建", "現金", "牛8-77"],
-  ["2026-09-29", "in", 95200, "現金(保險箱)", "電費收入　93-1B 鈺晟 115/7/1～115/9/1", "現金", "拉皮-1B"],
-  ["2026-09-30", "in", 25300, "現金(保險箱)", "電費收入　儲值機（牛10）", "現金", ""],
-  ["2026-09-30", "out", 804, "現金(保險箱)", "其他支出　浴簾695、垃圾袋、文件袋109（牛10）", "現金", ""],
-  ["2026-09-01", "in", 45000, "個人戶·趙洪漳", "租金收入　文東61號", "聯邦", "牛1-61"],
-  ["2026-09-01", "in", 58015, "個人戶·趙洪漳", "租金收入　57巷1弄25號　多付手續費15", "聯邦", "牛2-25"],
-  ["2026-09-14", "out", 500030, "個人戶·趙洪漳", "個人轉出　手續費30", "聯邦", ""],
-  ["2026-09-14", "out", 500030, "個人戶·趙浩鈞", "個人轉出　手續費30", "聯邦", ""],
-  ["2026-09-20", "in", 20000, "個人戶·趙浩鈞", "租金收入　57巷1弄33號", "聯邦", "牛2-33"],
-  ["2026-09-21", "in", 15500, "個人戶·趙浩鈞", "租金收入　57巷1弄33號", "聯邦", "牛2-33"],
-  ["2026-09-14", "out", 300000, "個人戶·趙文榮", "個人轉出", "聯邦", ""],
-  ["2026-09-10", "in", 70000, "個人戶·趙文彬", "租金收入　57巷6號　9、10月", "聯邦", "牛1-57巷6"],
-  ["2026-09-14", "out", 300000, "個人戶·趙文彬", "個人轉出", "聯邦", ""],
-  ["2026-09-10", "in", 36000, "個人戶·趙苡真", "租金收入　57巷8號", "聯邦", "牛1-57巷8"],
-  ["2026-09-14", "out", 400000, "個人戶·趙苡真", "個人轉出", "聯邦", ""],
-  ["2026-09-15", "in", 70312, "個人戶·趙苡真", "租金收入　57巷1弄35號　9、10月", "聯邦", "牛2-35"]
-];
 function dropEmptyLeaveElecBooks(data) {
   if (!data || !Array.isArray(data.books)) return;
   if (!Array.isArray(data.ledgerGone)) data.ledgerGone = [];
@@ -24736,6 +24791,7 @@ function studioInvoiceRow(no, room, t, info) {
     room: invNo,
     amount: rent,
     bank,
+    last5: tenantLast5(invT || t, info),
     start: rocSlash(start),
     end: rocSlash(end),
     left: leaseDaysLeft(end, viewingNow ? "" : monthEndYmd(billYm)),
@@ -24919,6 +24975,7 @@ function factoryInvoiceOverviewRows() {
       room: remarks.join("、") || (site ? site + " " + nos : nos),
       amount,
       bank,
+      last5: tenantLast5(src) || tenants.map(x => tenantLast5(x)).find(Boolean) || "",
       start: rocSlash(src.leaseStart),
       end: rocSlash(src.leaseEnd),
       left: leaseDaysLeft(src.leaseEnd, ym === payYmNow() ? "" : monthEndYmd(ym)),
@@ -25293,29 +25350,31 @@ function drawInvoiceOverviewCanvas(rows, kind, orient, ym) {
   ctx.fillText(stamp, W - pad, portrait ? 36 : 38);
   ctx.textAlign = "left";
   const cols = portrait ? [
-    { k: "remitDate", h: "匯款日期", h2: "（年月日）", w: 0.10 },
-    { k: "invoiceDate", h: "發票日期", w: 0.10, big: true },
-    { k: "buyer", h: "買受人", w: 0.15, big: true },
-    { k: "room", h: "房號", w: 0.07, big: true },
-    { k: "amount", h: "金額", w: 0.08, big: true },
-    { k: "bank", h: "帳戶", h2: "（農或兆）", w: 0.06 },
-    { k: "start", h: "合約開始", w: 0.09 },
-    { k: "end", h: "合約結束", w: 0.09 },
-    { k: "left", h: "剩餘天數", w: 0.07 },
+    { k: "remitDate", h: "匯款日期", h2: "（年月日）", w: 0.095 },
+    { k: "invoiceDate", h: "發票日期", w: 0.095, big: true },
+    { k: "buyer", h: "買受人", w: 0.135, big: true },
+    { k: "room", h: "房號", w: 0.065, big: true },
+    { k: "amount", h: "金額", w: 0.075, big: true },
+    { k: "bank", h: "帳戶", h2: "（農或兆）", w: 0.055 },
+    { k: "last5", h: "轉帳", h2: "末五碼", w: 0.065 },
+    { k: "start", h: "合約開始", w: 0.085 },
+    { k: "end", h: "合約結束", w: 0.085 },
+    { k: "left", h: "剩餘天數", w: 0.065 },
     { k: "renew", h: "續約", w: 0.05 },
-    { k: "remark", h: "備註", w: 0.14, left: true }
+    { k: "remark", h: "備註", w: 0.13, left: true }
   ] : [
-    { k: "remitDate", h: "匯款日期", h2: "（年月日）", w: 0.09 },
-    { k: "invoiceDate", h: "發票日期", w: 0.09, big: true },
-    { k: "buyer", h: "買受人", w: 0.13, big: true },
-    { k: "room", h: "房號", w: 0.07, big: true },
-    { k: "amount", h: "金額", w: 0.08, big: true },
-    { k: "bank", h: "帳戶", h2: "（農或兆）", w: 0.06 },
-    { k: "start", h: "合約開始", w: 0.10 },
-    { k: "end", h: "合約結束", w: 0.10 },
-    { k: "left", h: "剩餘天數", w: 0.07 },
-    { k: "renew", h: "續約", w: 0.06 },
-    { k: "remark", h: "備註", w: 0.15, left: true }
+    { k: "remitDate", h: "匯款日期", h2: "（年月日）", w: 0.085 },
+    { k: "invoiceDate", h: "發票日期", w: 0.085, big: true },
+    { k: "buyer", h: "買受人", w: 0.125, big: true },
+    { k: "room", h: "房號", w: 0.065, big: true },
+    { k: "amount", h: "金額", w: 0.075, big: true },
+    { k: "bank", h: "帳戶", h2: "（農或兆）", w: 0.055 },
+    { k: "last5", h: "轉帳", h2: "末五碼", w: 0.065 },
+    { k: "start", h: "合約開始", w: 0.095 },
+    { k: "end", h: "合約結束", w: 0.095 },
+    { k: "left", h: "剩餘天數", w: 0.065 },
+    { k: "renew", h: "續約", w: 0.055 },
+    { k: "remark", h: "備註", w: 0.135, left: true }
   ];
   const tableTop = portrait ? 86 : 92;
   const headH = portrait ? 64 : 68;
@@ -25372,7 +25431,7 @@ function drawInvoiceOverviewCanvas(rows, kind, orient, ym) {
       if (c.k === "left") val = val === "" || val == null ? "" : String(val);
       if (c.k === "remark") val = val || "";
       ctx.fillStyle = "#24332a";
-      const size = c.k === "remark" ? 20 : 28;
+      const size = c.k === "remark" ? 20 : (c.k === "last5" ? 22 : 28);
       ctx.font = (c.k === "buyer" ? "700 " : "600 ") + size + "px \"Noto Sans TC\",\"PingFang TC\",\"Microsoft JhengHei\",sans-serif";
       ctx.textAlign = (c.k === "buyer" || c.left) ? "left" : "center";
       ctx.textBaseline = "middle";
@@ -45207,7 +45266,7 @@ function tenantEntryDetailsHtml(kind, entry) {
       ${kind !== "factory" ? teField("身分證", "idNo", t.id, r && r.id, slashPair(t.idNo || ""), "text", splitPair(t.name).length > 1 ? "兩人請用／分開" : "") + teField("戶籍地址", "address", t.id, r && r.id, slashPair(t.address || ""), "text", splitPair(t.name).length > 1 ? "兩人請用／分開" : "身分證上的戶籍地址") + teField("緊急聯絡人", "emergencyName", t.id, r && r.id, slashPair(t.emergencyName || ""), "text", splitPair(t.name).length > 1 ? "兩人請用／分開" : "") + teField("緊急電話", "emergencyPhone", t.id, r && r.id, slashPair(normalizeMobile(t.emergencyPhone || "")), "tel", splitPair(t.name).length > 1 ? "兩人請用／分開" : "") : ""}
       ${t.contactName ? teField("聯絡人", "contactName", t.id, r && r.id, t.contactName || "") : ""}
       ${t.taxId ? teField("統編", "taxId", t.id, r && r.id, t.taxId || "") : ""}
-      ${t.bankLast5 ? teField("帳戶後五碼", "bankLast5", t.id, r && r.id, t.bankLast5 || "") : ""}
+      ${teField("轉帳末五碼", "bankLast5", t.id, r && r.id, tenantLast5(t) || "", "text", "例如 45675")}
       ${kind === "factory" ? (rentsSame
         ? teField("月租", "rent", t.id, r && r.id, r && r.rent ? r.rent : "", "number", "0")
         : tenants.map(tt => {
@@ -45311,14 +45370,16 @@ function tenantEntryCardHtml(kind, entry) {
   const countUndo = undoRenew ? `<button type="button" class="pay-pill paid only-count" data-undo-renew="${escapeHtml(undoRenew.id)}">已續約</button>` : "";
   const waits = roomWaitList(t);
   const waitPill = waits.length ? `<span class="pay-pill hand">${waits.length === 1 ? ("想排" + escapeHtml(waits[0].roomNo || "")) : ("想排" + waits.length + "間")}</span>` : "";
+  const last5 = tenantLast5(t) || tenants.map(x => tenantLast5(x)).find(Boolean) || "";
+  const whoSubHtml = ((r && r.no) || last5) ? (`<span class="who-sub">` + (r && r.no ? `<span class="who-room">${escapeHtml(listRoomNo(r))}</span>` : "") + (last5 ? `<span class="who-last5">末五碼 ${escapeHtml(last5)}</span>` : "") + `</span>`) : "";
   return `<div class="tenant-renew-block" data-pay="${payFlag}" style="--count-order:${countOrder}">
       <div class="swipe-wrap slim" data-swipe-tenant="${t.id}">
       <div class="swipe-reveal">LINE</div>
       <div class="card card-body clickable swipe-front tenant-slim${payOpen ? (unpaid ? " pay-hit unpaid" : " pay-hit paid") : ""}" data-fold-tenant="${escapeHtml(foldId)}">
       ${unread || (renew && renew.status !== "done") || early || tenantLeaveApplied(t) || waits.length ? `<em class="apply-dot" aria-hidden="true"></em>` : ""}
       <div class="row tenant-slim-head"><span class="who-mini">${tenantAvatarLookHtml(t, tenants.map(x => x && x.id).filter(Boolean))}${isDeveloper()
-        ? `<button type="button" class="who-chat" data-open-chat="${escapeHtml(t.id)}"><span class="who-text"><span class="k">${tenantCardWhoHtml(t, r, inc)}</span>${r && r.no ? `<span class="who-room">${escapeHtml(listRoomNo(r))}</span>` : ""}</span>${chatUnreadOf(t.id) ? `<em class="badge-dot badge-dot-only"></em>` : ""}</button>`
-        : `<span class="who-text"><span class="k">${tenantCardWhoHtml(t, r, inc)}</span>${r && r.no ? `<span class="who-room">${escapeHtml(listRoomNo(r))}</span>` : ""}</span>`}</span><span class="row-end">${t.demo || (r && r.demo) ? `<span class="pay-pill">測試</span>` : ""}${r && r.status === "office" ? `<span class="pay-pill">補助掛名</span>` : ""}${normalRenew}${pill ? `<span class="pay-pill ${pill.cls} only-normal">${pill.text}</span>` : ""}${countRenew}${restoreBtn}${tenantLeaveApplied(t) ? `<button type="button" class="pay-pill hand${leaveOpen ? " on" : ""}" data-open-norenew="${escapeHtml(t.id)}">正退申請</button>` : (tenantRenewNo(t, r) ? `<button type="button" class="pay-pill unpaid${leaveOpen ? " on" : ""}" data-open-norenew="${escapeHtml(t.id)}">不續約</button>` : "")}${countUndo}${early ? `<button type="button" class="pay-pill hand${earlyOpen ? " on" : ""}" data-open-early="${escapeHtml(t.id)}">中退申請</button>` : ""}${waitPill}<span class="pay-pill count-left only-count${leftCls}">${tenantRemainLabel(t, r)}</span><button type="button" class="pay-pill pay-toggle only-normal ${pay.cls}${payOpen ? " on" : ""}" data-toggle-pay="${escapeHtml(t.id)}">${pay.text}</button><span class="fold-caret go-right"></span></span></div>
+        ? `<button type="button" class="who-chat" data-open-chat="${escapeHtml(t.id)}"><span class="who-text"><span class="k">${tenantCardWhoHtml(t, r, inc)}</span>${whoSubHtml}</span>${chatUnreadOf(t.id) ? `<em class="badge-dot badge-dot-only"></em>` : ""}</button>`
+        : `<span class="who-text"><span class="k">${tenantCardWhoHtml(t, r, inc)}</span>${whoSubHtml}</span>`}</span><span class="row-end">${t.demo || (r && r.demo) ? `<span class="pay-pill">測試</span>` : ""}${r && r.status === "office" ? `<span class="pay-pill">補助掛名</span>` : ""}${normalRenew}${pill ? `<span class="pay-pill ${pill.cls} only-normal">${pill.text}</span>` : ""}${countRenew}${restoreBtn}${tenantLeaveApplied(t) ? `<button type="button" class="pay-pill hand${leaveOpen ? " on" : ""}" data-open-norenew="${escapeHtml(t.id)}">正退申請</button>` : (tenantRenewNo(t, r) ? `<button type="button" class="pay-pill unpaid${leaveOpen ? " on" : ""}" data-open-norenew="${escapeHtml(t.id)}">不續約</button>` : "")}${countUndo}${early ? `<button type="button" class="pay-pill hand${earlyOpen ? " on" : ""}" data-open-early="${escapeHtml(t.id)}">中退申請</button>` : ""}${waitPill}<span class="pay-pill count-left only-count${leftCls}">${tenantRemainLabel(t, r)}</span><button type="button" class="pay-pill pay-toggle only-normal ${pay.cls}${payOpen ? " on" : ""}" data-toggle-pay="${escapeHtml(t.id)}">${pay.text}</button><span class="fold-caret go-right"></span></span></div>
     </div>
     </div>
     ${payOpen ? `<div class="sheet-drop sheet-drop-ready"><div class="sheet-drop-inner">${payAdminCardHtml(t, r)}</div></div>` : ""}
@@ -54980,3 +55041,4 @@ window.addEventListener("visibilitychange", () => {
 setInterval(() => { try { persistLogin(); } catch {} }, 4000);
 armTenantGoLaunch();
 boot();
+

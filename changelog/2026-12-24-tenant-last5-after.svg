@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 980" width="800" height="980">
+  <rect width="800" height="980" fill="#f7f5f0"/>
+  <rect x="28" y="24" width="744" height="72" rx="16" fill="#1f3d2b"/>
+  <text x="56" y="68" font-family="sans-serif" font-size="26" font-weight="700" fill="#ffffff">更新後：租客圖卡與開立發票總覽自動帶入轉帳末五碼</text>
+
+  <!-- Section 1: Tenant Card After -->
+  <text x="48" y="138" font-family="sans-serif" font-size="22" font-weight="700" fill="#1f3d2b">1. 租客名單圖卡（房號旁自動顯示末五碼）</text>
+  <rect x="40" y="156" width="720" height="96" rx="16" fill="#ffffff" stroke="#5e7a55" stroke-width="2.5"/>
+  <circle cx="92" cy="204" r="24" fill="#e7eee8"/>
+  <text x="92" y="212" text-anchor="middle" font-family="sans-serif" font-size="20" font-weight="700" fill="#1f3d2b">林</text>
+  <text x="134" y="193" font-family="sans-serif" font-size="18" font-weight="700" fill="#5f6f6a">7691</text>
+  <rect x="192" y="173" width="128" height="28" rx="14" fill="#e7eee8" stroke="#5e7a55" stroke-width="1"/>
+  <text x="256" y="192" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="700" fill="#1f3d2b">末五碼 45675</text>
+  <text x="134" y="226" font-family="sans-serif" font-size="24" font-weight="700" fill="#1f2c27">林小明</text>
+  <rect x="530" y="186" width="84" height="36" rx="18" fill="#e4efe2"/>
+  <text x="572" y="210" text-anchor="middle" font-family="sans-serif" font-size="16" font-weight="700" fill="#3a6334">已入住</text>
+  <rect x="624" y="186" width="84" height="36" rx="18" fill="#e4efe2"/>
+  <text x="666" y="210" text-anchor="middle" font-family="sans-serif" font-size="16" font-weight="700" fill="#3a6334">已繳</text>
+  <text x="730" y="212" font-family="sans-serif" font-size="22" fill="#8b9691">›</text>
+
+  <rect x="40" y="268" width="720" height="96" rx="16" fill="#ffffff" stroke="#5e7a55" stroke-width="2.5"/>
+  <circle cx="92" cy="316" r="24" fill="#e7eee8"/>
+  <text x="92" y="324" text-anchor="middle" font-family="sans-serif" font-size="20" font-weight="700" fill="#1f3d2b">陳</text>
+  <text x="134" y="305" font-family="sans-serif" font-size="18" font-weight="700" fill="#5f6f6a">7692</text>
+  <rect x="192" y="285" width="128" height="28" rx="14" fill="#e7eee8" stroke="#5e7a55" stroke-width="1"/>
+  <text x="256" y="304" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="700" fill="#1f3d2b">末五碼 80176</text>
+  <text x="134" y="338" font-family="sans-serif" font-size="24" font-weight="700" fill="#1f2c27">陳小華</text>
+  <rect x="530" y="298" width="84" height="36" rx="18" fill="#e4efe2"/>
+  <text x="572" y="322" text-anchor="middle" font-family="sans-serif" font-size="16" font-weight="700" fill="#3a6334">已入住</text>
+  <rect x="624" y="298" width="84" height="36" rx="18" fill="#f7e2e0"/>
+  <text x="666" y="322" text-anchor="middle" font-family="sans-serif" font-size="16" font-weight="700" fill="#b23b34">未繳</text>
+  <text x="730" y="324" font-family="sans-serif" font-size="22" fill="#8b9691">›</text>
+  <text x="48" y="396" font-family="sans-serif" font-size="18" fill="#2c5a37">✓ 自動由租客紀錄／兆豐已配對入帳抽取末五碼；展開詳情也可隨時編輯</text>
+
+  <!-- Section 2: Invoice Overview After -->
+  <text x="48" y="458" font-family="sans-serif" font-size="22" font-weight="700" fill="#1f3d2b">2. 開立發票總覽（帳戶欄旁新增「轉帳末五碼」）</text>
+  <rect x="40" y="476" width="720" height="404" rx="14" fill="#ffffff" stroke="#1f3d2b" stroke-width="2"/>
+  <text x="60" y="514" font-family="sans-serif" font-size="20" font-weight="700" fill="#1f3d2b">統潔開發有限公司　開立發票總覽</text>
+  <rect x="56" y="534" width="688" height="48" fill="#e7eee8" stroke="#1f3d2b" stroke-width="1.5"/>
+  <rect x="526" y="534" width="90" height="48" fill="#d4e7d4" stroke="#1f3d2b" stroke-width="1.5"/>
+  <text x="100" y="564" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="700" fill="#1f3d2b">匯款日</text>
+  <text x="184" y="564" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="700" fill="#1f3d2b">發票日</text>
+  <text x="272" y="564" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="700" fill="#1f3d2b">買受人</text>
+  <text x="350" y="564" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="700" fill="#1f3d2b">房號</text>
+  <text x="422" y="564" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="700" fill="#1f3d2b">金額</text>
+  <text x="490" y="564" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="700" fill="#1f3d2b">帳戶</text>
+  <text x="571" y="554" text-anchor="middle" font-family="sans-serif" font-size="13" font-weight="700" fill="#1f3d2b">轉帳</text>
+  <text x="571" y="572" text-anchor="middle" font-family="sans-serif" font-size="13" font-weight="700" fill="#1f3d2b">末五碼</text>
+  <text x="680" y="564" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="700" fill="#1f3d2b">合約／備註</text>
+
+  <rect x="56" y="582" width="688" height="48" fill="#ffffff" stroke="#c5d0c6"/>
+  <rect x="526" y="582" width="90" height="48" fill="#f0f7f0" stroke="#c5d0c6"/>
+  <text x="100" y="612" text-anchor="middle" font-family="sans-serif" font-size="14" fill="#24332a">115/12/05</text>
+  <text x="184" y="612" text-anchor="middle" font-family="sans-serif" font-size="14" fill="#24332a">115/12/05</text>
+  <text x="272" y="612" text-anchor="middle" font-family="sans-serif" font-size="15" font-weight="700" fill="#24332a">林小明</text>
+  <text x="350" y="612" text-anchor="middle" font-family="sans-serif" font-size="15" fill="#24332a">7691</text>
+  <text x="422" y="612" text-anchor="middle" font-family="sans-serif" font-size="15" fill="#24332a">9,000</text>
+  <text x="490" y="612" text-anchor="middle" font-family="sans-serif" font-size="15" fill="#24332a">兆</text>
+  <text x="571" y="612" text-anchor="middle" font-family="sans-serif" font-size="16" font-weight="700" fill="#1f3d2b">45675</text>
+  <text x="680" y="612" text-anchor="middle" font-family="sans-serif" font-size="13" fill="#5f6f6a">115/01～115/12</text>
+
+  <rect x="56" y="630" width="688" height="48" fill="#f6f8f6" stroke="#c5d0c6"/>
+  <rect x="526" y="630" width="90" height="48" fill="#e8f3e8" stroke="#c5d0c6"/>
+  <text x="100" y="660" text-anchor="middle" font-family="sans-serif" font-size="14" fill="#24332a">115/12/06</text>
+  <text x="184" y="660" text-anchor="middle" font-family="sans-serif" font-size="14" fill="#24332a">115/12/06</text>
+  <text x="272" y="660" text-anchor="middle" font-family="sans-serif" font-size="15" font-weight="700" fill="#24332a">陳小華</text>
+  <text x="350" y="660" text-anchor="middle" font-family="sans-serif" font-size="15" fill="#24332a">7692</text>
+  <text x="422" y="660" text-anchor="middle" font-family="sans-serif" font-size="15" fill="#24332a">8,000</text>
+  <text x="490" y="660" text-anchor="middle" font-family="sans-serif" font-size="15" fill="#24332a">農</text>
+  <text x="571" y="660" text-anchor="middle" font-family="sans-serif" font-size="16" font-weight="700" fill="#1f3d2b">80176</text>
+  <text x="680" y="660" text-anchor="middle" font-family="sans-serif" font-size="13" fill="#5f6f6a">115/03～116/02</text>
+
+  <text x="60" y="728" font-family="sans-serif" font-size="18" fill="#2c5a37">✓ 套房與廠房發票總覽（A4 直式／橫式預覽與 PDF）皆同步新增「轉帳末五碼」</text>
+  <text x="60" y="764" font-family="sans-serif" font-size="17" fill="#5f6f6a">✓ 同步修補 SLIP_0915_VER 未宣告與 SEP115_CLOSE_VER 提前參考問題，零額外請求</text>
+</svg>
+

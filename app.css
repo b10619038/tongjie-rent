@@ -6976,7 +6976,11 @@ button.is-press, .clickable.is-press, .tab.is-press { filter: brightness(.95); }
 .who-text .k { line-height: 1.25; }
 #tenant-sheet .who-room { font-size: 16px; }
 #tenant-sheet .who-text .k { font-size: 20px; color: var(--ink); font-weight: 800; }
-.who-room { color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: 0; line-height: 1.2; margin-left: 0; }
+.who-sub { display: inline-flex; align-items: center; gap: 5px; flex-wrap: nowrap; min-width: 0; max-width: 100%; }
+.who-room { color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: 0; line-height: 1.2; margin-left: 0; flex-shrink: 0; }
+.who-last5 { display: inline-flex; align-items: center; font-size: 10px; font-weight: 700; line-height: 1.2; padding: 1px 6px; border-radius: 999px; background: rgba(31,61,43,.08); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 112px; letter-spacing: 0.01em; }
+html[data-theme="void"] .who-last5 { background: rgba(255,255,255,.12); color: #d4d4d4; }
+html[data-theme="void"] .tenant-slim.pay-hit .who-last5, html[data-theme="void"] .tenant-slim.renew-hit .who-last5 { background: rgba(26,42,28,.12); color: #1a2a1c; }
 .who-chat {
   position: relative;
   display: flex;
@@ -10625,3 +10629,4 @@ html[data-theme="void"] .swipe-reveal { background: #06c755; }
 .mega-log-details[open] .mega-log-sum::before { content: "▾ "; }
 .mega-log-list { display: grid; gap: 6px; margin-top: 10px; }
 .mega-log-item { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; padding-top: 6px; border-top: 1px solid var(--line, rgba(0,0,0,.08)); font-size: 13px; }
+
