@@ -45,8 +45,8 @@ const ACCOUNT_BANKS = { "統潔": ["聯邦", "農會", "兆豐"], "信潔": ["�
 const BANK_PLACES = ["聯邦", "兆豐", "農會", "超商"];
 const PERSONAL_PEOPLE = ["趙文榮", "趙洪漳", "趙浩鈞", "趙文彬", "趙苡真", "趙海成、趙正賢", "趙貴美", "江秀霞", "黃思敏", "趙淑芬", "許喻涵"];
 const PERSONAL_ACCOUNTS = PERSONAL_PEOPLE.map(p => "個人戶·" + p);
-const APP_STAMP = "2026-12-24-16-20";
-const APP_EDIT_COUNT = 2651;
+const APP_STAMP = "2026-12-24-17-30";
+const APP_EDIT_COUNT = 2652;
 const APP_VERSION = APP_STAMP + "-" + String(APP_EDIT_COUNT);
 const FILE_VER = (function () {
   try {
@@ -697,6 +697,9 @@ const STUDIO_FEE_VER = "20260831-2120";
 // ---------------------------------------------------------------------------
 const CHANGELOG = [
   { ver: APP_VERSION, items: [
+    {"text":"租客端兩項改善：(1) 繳費頁已繳時的「已回報本月已繳費」原本是一條又大又寬的淺綠膠囊，固定浮在畫面下方、會蓋住匯款帳戶卡片與「複製」按鈕；現在改為精緻的狀態提示列，放在「本月應繳」卡片內、實際匯款日下方，左側是圓形綠色勾勾圖示，右側是「已回報本月已繳費」與一行小字「本月租金已完成回報，謝謝你」，淡綠底配細邊框，不再遮住任何內容或按鈕，淺色、深色與極黑主題都清楚可讀；(2) 修正租約合約書（原合約與新合約）翻到後面頁數後，停留幾秒會自動跳回第一頁的問題：原因是背景每幾秒同步雲端資料時會重新繪製整個租客畫面，合約書被重新建立並回到第一頁；現在會記住每份合約目前翻到的頁數，背景重新繪製後仍停在原本那一頁，也不會因此重播翻頁音效，手動點擊或左右滑翻頁與 7651 翻頁音效維持不變。其他功能、資料與 worker 未更動。","head":"繳費提示美化與合約翻頁修正","before":"changelog/2026-12-24-pay-done-lease-flip-before.svg","after":"changelog/2026-12-24-pay-done-lease-flip-after.svg","aud":["開發者後台"]}
+  ] },
+  { ver: "2026-12-24-16-20-2651", items: [
     {"text":"後台租客頁「兆豐金流明細」每一筆（待確認入帳、已自動對帳、手動指定、已忽略、測試小額、歷史紀錄，以及日後的出帳）都新增「紀錄備註」按鈕：點擊開啟小型編輯視窗，可用快速選項（退押金、水電費、修繕費、家人代匯、測試轉帳）填入或附加，也可自行輸入，按儲存、Enter 儲存、Esc 或取消關閉；已有備註的筆數顯示「備註：…」小標籤，按鈕改為「編輯備註」，並可「清除備註」。備註存在雲端 state.megaMemos（依每筆入帳編號），同步時逐筆以修改時間較新者為準，清除也會同步，不會被兆豐入帳更新或其他裝置蓋掉，並同步寫在該筆紀錄的 memo 欄位。紀錄清單改列出全部歷史筆數（原本只列最近 15 筆），讓舊紀錄也能補備註。不增加任何網路請求或輪詢。","head":"兆豐金流明細新增紀錄備註","before":"changelog/2026-12-24-mega-memo-before.svg","after":"changelog/2026-12-24-mega-memo-after.svg","aud":["開發者後台"]},
     {"text": "7651 租客端新增互動音效（先只開放 7651 試用）：(1) 以瀏覽器內建 Web Audio 即時合成音效，不下載任何音檔、不增加網路請求；(2) 租約合約（原合約與新合約）點一下或左右滑翻頁時播放柔和的紙張翻頁聲，下一頁與上一頁音色不同；(3) 一般按鈕與卡片輕點、底部導覽列切換、開啟彈窗、返回／關閉、開關切換、複製成功／送出、錯誤提示各有對應的輕柔音效，同一次點擊只會響一聲；(4) 7651 租客端（含開發者代操 7651）頁首右上角新增「音效開／關」小按鈕，可隨時靜音，設定會記住；其他房間與後台畫面完全不發聲，也不會出現此按鈕。其他功能、資料與 worker 未更動。", "head": "7651 租客端互動音效", "before": "changelog/2026-12-24-tenant-sfx-7651-before.svg", "after": "changelog/2026-12-24-tenant-sfx-7651-after.svg", "aud": ["開發者後台"]},
     {"text": "開立發票總覽每一格都能點擊編輯：套房與廠房、A4 直式與橫式預覽中，點任一格子（匯款日期、發票日期、買受人、房號、金額、帳戶、轉帳末五碼、合約開始、合約結束、剩餘天數、續約、備註）會跳出小編輯框，可直接修改並儲存；儲存後預覽與下載的 PDF 立即更新，修改內容存成雲端同步資料（依月份、套房／廠房、該列分別記錄，各裝置取較新的修改），重新整理也不會消失。已修改的格子可按「恢復自動值」還原系統原本算出的內容；在有對應租客的列修改「轉帳末五碼」時，租客資料的轉帳末五碼也會一起更新。預覽上方新增「點擊任一格子可編輯」提示（不會出現在 PDF）。", "head": "開立發票總覽格子可點擊編輯", "before": "changelog/2026-12-24-invoice-cell-edit-before.svg", "after": "changelog/2026-12-24-invoice-cell-edit-after.svg", "aud": ["開發者後台"]},
@@ -14994,8 +14997,7 @@ function applyId7031(data) {
   if (!room) return false;
   const t = data.tenants.find(x => x && !x.former && !x.demo && (x.roomId === room.id || sameTenantName(x.name, "朱甫晟")));
   if (!t || (t.name && !sameTenantName(t.name, "朱甫晟"))) return false;
-  const idNo = "W100522226";
-  const address = "金門縣金城鎮古城里1鄰金門城125號";
+  const idNo = "W100522226";  const address = "金門縣金城鎮古城里1鄰金門城125號";
   const bit = "身分證 W100522226。男。民國91年11月21日生。出生地福建省金門縣。父朱書強、母呂彩珠。戶籍金門縣金城鎮古城里1鄰金門城125號。106年5月24日金門初發。";
   let changed = false;
   if (t.idNo !== idNo) { t.idNo = idNo; changed = true; }
@@ -29994,8 +29996,7 @@ function importPassbookRows(list, sourceLabel) {
         paired += 1;
         if (!first) first = date;
         return;
-      }
-    }
+      }    }
     if (ledgerHasMoney(date, type, amount, company)) { skipped += 1; return; }
     const nid = "bk" + Date.now().toString(36) + Math.random().toString(16).slice(2, 6);
     state.books.push({
@@ -33340,11 +33341,27 @@ function studioLeasePapersHtml(t, r, preview, which) {
   });
   return out.join("");
 }
+let leaseFlipSeq = 0;
+const leaseFlipMemo = Object.create(null);
+function leaseFlipMemoKey(t, r, which) {
+  const seq = leaseFlipSeq++;
+  return [String((ui && ui.role) || ""), String((ui && ui.page) || ""), String((ui && ui.tenantId) || ""), String((t && t.id) || ""), String((r && r.no) || ""), String(which || ""), seq].join("|");
+}
 function studioLeasePreviewHtml(t, r, which, opts) {
   const html = studioLeasePapersHtml(t, r, true, which || "");
   if (!html) return "";
   const ref = opts && opts.refChops ? " tenant-ref-chops" : "";
-  return `<div class="lease-flip${ref}" data-lease-flip="1">${html.replace('class="lease-pg', 'class="lease-pg on')}</div>`;
+  const key = leaseFlipMemoKey(t, r, which);
+  let at = Number(leaseFlipMemo[key]) || 0;
+  const count = (html.match(/<section class="lease-pg/g) || []).length;
+  if (at < 0 || at >= count) at = 0;
+  let inner = html.replace('class="lease-pg', 'class="lease-pg on');
+  if (at > 0) {
+    inner = html;
+    let n = 0;
+    inner = inner.replace(/<section class="lease-pg/g, m => (n++ === at ? m + " on" : m));
+  }
+  return `<div class="lease-flip${ref}" data-lease-flip="1" data-flip-key="${escapeHtml(key)}" data-flip-at="${at}">${inner}</div>`;
 }
 function leasePageNo(n) {
   const d = "零一二三四五六七八九";
@@ -33380,6 +33397,7 @@ function showLeaseFlip(box, index, jump, fast) {
     const hint = box.querySelector(".lease-flip-hint");
     if (hint) hint.textContent = i >= last ? "點一下，回到第一頁" : "往左滑，或點一下，看下一頁";
     box.dataset.flipAt = String(i);
+    if (box.dataset.flipKey) leaseFlipMemo[box.dataset.flipKey] = i;
   };
   const settle = () => {
     pages.forEach((p, n) => {
@@ -33416,7 +33434,11 @@ function showLeaseFlip(box, index, jump, fast) {
   }
 }
 function mountLeaseFlips() {
-  document.querySelectorAll("[data-lease-flip]").forEach(box => showLeaseFlip(box, Number(box.dataset.flipAt) || 0, false));
+  document.querySelectorAll("[data-lease-flip]").forEach(box => {
+    let at = Number(box.dataset.flipAt);
+    if (!Number.isFinite(at) && box.dataset.flipKey) at = Number(leaseFlipMemo[box.dataset.flipKey]) || 0;
+    showLeaseFlip(box, Number.isFinite(at) ? at : 0, false);
+  });
   if (window.__leaseFlip) return;
   window.__leaseFlip = 1;
   let start = null;
@@ -34563,6 +34585,7 @@ function holdTenantSlide() {
   }, 1140);
 }
 function paintApp() {
+  leaseFlipSeq = 0;
   try { applyLeaveExtras(); } catch {}
   captureComposeDraft();
   persistUi();
@@ -36745,6 +36768,7 @@ function payView() {
         <div style="margin-top:10px"><span class="pay-pill ${pay.cls}">${pay.text}</span>
           ${t && t.paidVia === "mega-auto" ? `<span class="badge rented" style="margin-left:6px">兆豐自動對帳</span>` : t && t.paidVia === "line" ? `<span class="badge rented" style="margin-left:6px">LINE 已通知</span>` : t && t.paidVia === "app" ? `<span class="badge doing" style="margin-left:6px">App 回報</span>` : ""}</div>
         <div class="row" style="margin-top:10px"><span class="k">${firstPay ? "收款方式" : "實際匯款日"}</span><span class="v">${firstPay ? (paid ? firstPayWayLabel(t, firstPay) + "已收" : firstPayWayLabel(t, firstPay)) : remitDateLabel(t)}</span></div>
+        ${paid ? `<div class="pay-done-badge slide-left" id="pay-step" data-pay-step="done" role="status"><span class="pay-done-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="pay-done-txt"><b>已回報本月已繳費</b><small>本月租金已完成回報，謝謝你</small></span></div>` : ""}
       </div>
       ${firstPay && split && split.way === "cash" ? `<div class="card card-body slide-left" style="margin-top:12px"><div class="small">第一次付款</div><div style="font-weight:700;margin-top:4px">簽約現場現金 ${money(firstPay.total)}</div><div class="small" style="margin-top:6px">之後每月租金匯兆豐。電費每度 NT$ 5.5。</div></div>` : ""}
       ${firstPay && split && split.way !== "cash" ? `<div class="section-title"><h2 class="slide-right">匯款帳戶</h2></div>
@@ -36755,7 +36779,7 @@ function payView() {
       ${payAccountCardHtml(pack.primary, acctTitle)}
       ${pack.extra.map(b => payAccountCardHtml(b, "也可匯" + b.bank)).join("")}${megaHint}` : ""}
       ${stepGuide}
-      <button type="button" class="btn-navy slide-left${payMode === "done" ? " pay-locked pay-done-clear" : ""}${payMode === "mark" && !cashFirst ? " pay-next" : ""}" id="pay-step" data-pay-step="${payMode}" style="margin-top:14px"${payMode === "done" ? " disabled" : ""}>${payLabelText}</button>
+      ${paid ? "" : `<button type="button" class="btn-navy slide-left${payMode === "mark" && !cashFirst ? " pay-next" : ""}" id="pay-step" data-pay-step="${payMode}" style="margin-top:14px">${payLabelText}</button>`}
       ${proofHint}
     </div>`;
 }
@@ -44971,8 +44995,7 @@ function renewalAdminCardHtml(x) {
   const tenant = (state.tenants || []).find(t => t && (t.id === x.tenantId || (room && t.roomId === room.id && !t.former)));
   const years = renewYearsOf(x);
   const todaySign = isRenewSignDay(x);
-  const signed = x.status === "done";
-  const who = x.roomNo || (room && room.no) || "";
+  const signed = x.status === "done";  const who = x.roomNo || (room && room.no) || "";
   const name = x.name || (tenant && tenant.name) || "";
   const oldEnd = x.oldEnd || (tenant && tenant.leaseEnd) || "";
   const moveLine = x.wantMove && x.moveRoomNo
