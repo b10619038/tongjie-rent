@@ -45,8 +45,8 @@ const ACCOUNT_BANKS = { "統潔": ["聯邦", "農會", "兆豐"], "信潔": ["�
 const BANK_PLACES = ["聯邦", "兆豐", "農會", "超商"];
 const PERSONAL_PEOPLE = ["趙文榮", "趙洪漳", "趙浩鈞", "趙文彬", "趙苡真", "趙海成、趙正賢", "趙貴美", "江秀霞", "黃思敏", "趙淑芬", "許喻涵"];
 const PERSONAL_ACCOUNTS = PERSONAL_PEOPLE.map(p => "個人戶·" + p);
-const APP_STAMP = "2026-12-24-17-30";
-const APP_EDIT_COUNT = 2652;
+const APP_STAMP = "2026-12-24-17-50";
+const APP_EDIT_COUNT = 2653;
 const APP_VERSION = APP_STAMP + "-" + String(APP_EDIT_COUNT);
 const FILE_VER = (function () {
   try {
@@ -697,7 +697,10 @@ const STUDIO_FEE_VER = "20260831-2120";
 // ---------------------------------------------------------------------------
 const CHANGELOG = [
   { ver: APP_VERSION, items: [
-    {"text":"租客端兩項改善：(1) 繳費頁已繳時的「已回報本月已繳費」原本是一條又大又寬的淺綠膠囊，固定浮在畫面下方、會蓋住匯款帳戶卡片與「複製」按鈕；現在改為精緻的狀態提示列，放在「本月應繳」卡片內、實際匯款日下方，左側是圓形綠色勾勾圖示，右側是「已回報本月已繳費」與一行小字「本月租金已完成回報，謝謝你」，淡綠底配細邊框，不再遮住任何內容或按鈕，淺色、深色與極黑主題都清楚可讀；(2) 修正租約合約書（原合約與新合約）翻到後面頁數後，停留幾秒會自動跳回第一頁的問題：原因是背景每幾秒同步雲端資料時會重新繪製整個租客畫面，合約書被重新建立並回到第一頁；現在會記住每份合約目前翻到的頁數，背景重新繪製後仍停在原本那一頁，也不會因此重播翻頁音效，手動點擊或左右滑翻頁與 7651 翻頁音效維持不變。其他功能、資料與 worker 未更動。","head":"繳費提示美化與合約翻頁修正","before":"changelog/2026-12-24-pay-done-lease-flip-before.svg","after":"changelog/2026-12-24-pay-done-lease-flip-after.svg","aud":["開發者後台"]}
+    {"text": "7651 租客端四支生活情境影片加上情境音效（延續 7651 音效試用）：(1) 套房房間影片：輕柔的室內冷氣微風與冰箱低鳴底噪，配合畫面加上開冰箱、關冰箱、坐上椅子、翻書與翻頁的紙張聲、起身腳步與躺上床的布料聲；(2) 公共露臺頂樓洗衣曬衣影片：洗衣機滾筒運轉的輕微律動與頂樓微風，配合提籃走動的腳步、掛衣與衣物飄動的布料沙沙聲；(3) 機車停車位影片：戶外微風，配合機車推進車格的滑行聲、煞車停妥與腳架喀噠到位聲；(4) 子母車垃圾集中區影片：戶外微風，配合提垃圾袋走動的腳步與塑膠袋沙沙聲、掀開子母車蓋、丟入垃圾袋與蓋上的輕響。音效全部以瀏覽器內建 Web Audio 即時合成，沿用既有音效的同一個音訊引擎，不下載任何音檔、不增加網路請求或輪詢；動作音效依影片播放時間同步，影片循環時也跟著重複。只在 7651 租客端（含開發者代操 7651）發聲，並跟隨右上角「音效開／關」：關閉立即淡出停止，重新開啟時若影片仍在畫面上會接著播放；需先在畫面上點一下才會開始發聲（符合瀏覽器規定），同一時間只會有一支影片的音效，離開頁面、影片捲出畫面、影片暫停或切換到其他分頁／背景時都會停止。私人陽台影片與其他房間、後台不受影響。", "head": "7651 四支生活情境影片配上情境音效", "before": "changelog/2026-12-24-scene-sfx-7651-before.svg", "after": "changelog/2026-12-24-scene-sfx-7651-after.svg", "aud": ["開發者後台"]},
+  ] },
+  { ver: "2026-12-24-17-30-2652", items: [
+    {"text":"租客端兩項改善：(1) 繳費頁已繳時的「已回報本月已繳費」原本是一條又大又寬的淺綠膠囊，固定浮在畫面下方、會蓋住匯款帳戶卡片與「複製」按鈕；現在改為精緻的狀態提示列，放在「本月應繳」卡片內、實際匯款日下方，左側是圓形綠色勾勾圖示，右側是「已回報本月已繳費」與一行小字「本月租金已完成回報，謝謝你」，淡綠底配細邊框，不再遮住任何內容或按鈕，淺色、深色與極黑主題都清楚可讀；(2) 修正租約合約書（原合約與新合約）翻到後面頁數後，停留幾秒會自動跳回第一頁的問題：原因是背景每幾秒同步雲端資料時會重新繪製整個租客畫面，合約書被重新建立並回到第一頁；現在會記住每份合約目前翻到的頁數，背景重新繪製後仍停在原本那一頁，也不會因此重播翻頁音效，手動點擊或左右滑翻頁與 7651 翻頁音效維持不變。其他功能、資料與 worker 未更動。","head":"繳費提示美化與合約翻頁修正","before":"changelog/2026-12-24-pay-done-lease-flip-before.svg","after":"changelog/2026-12-24-pay-done-lease-flip-after.svg","aud":["開發者後台"]},
   ] },
   { ver: "2026-12-24-16-20-2651", items: [
     {"text":"後台租客頁「兆豐金流明細」每一筆（待確認入帳、已自動對帳、手動指定、已忽略、測試小額、歷史紀錄，以及日後的出帳）都新增「紀錄備註」按鈕：點擊開啟小型編輯視窗，可用快速選項（退押金、水電費、修繕費、家人代匯、測試轉帳）填入或附加，也可自行輸入，按儲存、Enter 儲存、Esc 或取消關閉；已有備註的筆數顯示「備註：…」小標籤，按鈕改為「編輯備註」，並可「清除備註」。備註存在雲端 state.megaMemos（依每筆入帳編號），同步時逐筆以修改時間較新者為準，清除也會同步，不會被兆豐入帳更新或其他裝置蓋掉，並同步寫在該筆紀錄的 memo 欄位。紀錄清單改列出全部歷史筆數（原本只列最近 15 筆），讓舊紀錄也能補備註。不增加任何網路請求或輪詢。","head":"兆豐金流明細新增紀錄備註","before":"changelog/2026-12-24-mega-memo-before.svg","after":"changelog/2026-12-24-mega-memo-after.svg","aud":["開發者後台"]},
@@ -55665,7 +55668,502 @@ function playTenantSfx(kind, opts) {
     return true;
   } catch { return false; }
 }
+// ---------------------------------------------------------------------------
+// v2653: scene sound effects for the 4 tenant living-guide miniature videos
+// (room reading / rooftop laundry / scooter parking / trash area). Web Audio only,
+// zero network, ONLY for room 7651 tenant view, obeys the 音效開／關 mute pill.
+// ---------------------------------------------------------------------------
+const SCENE_SFX_MAP = [
+  ["studio-room.mp4", "room"],
+  ["balcony.mp4", "laundry"],
+  ["parking.mp4", "parking"],
+  ["trash-cart.mp4", "trash"]
+];
+const sceneSfx = {
+  bound: false, unlocked: false, video: null, scene: "", active: false, master: null,
+  amb: [], nodes: [], lastT: 0, loop: 0, fired: [], cueLog: [], starts: 0, stops: 0,
+  stopReason: "", stopTimer: 0, io: null, observed: [], mo: null, checkQueued: false, voices: 0
+};
+function sceneSfxKeyOf(v) {
+  try {
+    const k = videoKey(v);
+    if (/own-balcony/.test(k)) return "";
+    for (const [file, scene] of SCENE_SFX_MAP) if (k === file) return scene;
+    return "";
+  } catch { return ""; }
+}
+function sceneSfxVisible(v) {
+  try {
+    if (!v || !v.isConnected || v.paused || v.ended) return false;
+    if (document.hidden) return false;
+    const cs = getComputedStyle(v);
+    if (cs.display === "none" || cs.visibility === "hidden") return false;
+    const r = v.getBoundingClientRect();
+    if (r.width < 8 || r.height < 8) return false;
+    const ih = Math.max(0, Math.min(r.bottom, window.innerHeight) - Math.max(r.top, 0));
+    const iw = Math.max(0, Math.min(r.right, window.innerWidth) - Math.max(r.left, 0));
+    return (ih * iw) / (r.width * r.height) >= 0.3;
+  } catch { return false; }
+}
+// ---- synthesis helpers (all routed through scene master gain) ----
+function sceneNoiseLoop() {
+  const ctx = tenantSfx.ctx;
+  if (sceneSfx.loopBuf && sceneSfx.loopBuf.sampleRate === ctx.sampleRate) return sceneSfx.loopBuf;
+  const len = Math.floor(ctx.sampleRate * 2);
+  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+  const d = buf.getChannelData(0);
+  let b0 = 0, b1 = 0, b2 = 0;
+  for (let i = 0; i < len; i++) {
+    const w = Math.random() * 2 - 1;
+    b0 = 0.99765 * b0 + w * 0.0990460;
+    b1 = 0.96300 * b1 + w * 0.2965164;
+    b2 = 0.57000 * b2 + w * 1.0526913;
+    d[i] = (b0 + b1 + b2 + w * 0.1848) * 0.22;
+  }
+  // crossfade seam so the loop is click-free
+  const f = Math.floor(ctx.sampleRate * 0.08);
+  for (let i = 0; i < f; i++) { const a = i / f; d[i] = d[i] * a + d[len - f + i] * (1 - a); }
+  sceneSfx.loopBuf = buf;
+  return buf;
+}
+function sceneTrack(n) { sceneSfx.nodes.push(n); return n; }
+function sceneAmb(o) {
+  // continuous bed: looping noise -> filter -> gain (optional LFO on gain or filter)
+  try {
+    const ctx = tenantSfx.ctx, m = sceneSfx.master;
+    const src = ctx.createBufferSource();
+    src.buffer = sceneNoiseLoop(); src.loop = true;
+    const f = ctx.createBiquadFilter();
+    f.type = o.type || "lowpass";
+    f.frequency.value = o.freq || 600;
+    f.Q.value = o.q == null ? 0.8 : o.q;
+    const g = ctx.createGain();
+    g.gain.value = o.gain;
+    src.connect(f); f.connect(g); g.connect(m);
+    const parts = [src];
+    if (o.lfo) {
+      const lfo = ctx.createOscillator();
+      lfo.frequency.value = o.lfo.rate;
+      const lg = ctx.createGain();
+      lg.gain.value = o.lfo.depth;
+      lfo.connect(lg);
+      if (o.lfo.target === "filter") lg.connect(f.frequency); else lg.connect(g.gain);
+      lfo.start();
+      parts.push(lfo);
+    }
+    if (o.am) {
+      // amplitude modulation for drum "tumble" rhythm
+      const lfo = ctx.createOscillator();
+      lfo.type = "sine";
+      lfo.frequency.value = o.am.rate;
+      const lg = ctx.createGain();
+      lg.gain.value = o.am.depth;
+      lfo.connect(lg); lg.connect(g.gain);
+      lfo.start(); parts.push(lfo);
+    }
+    src.start(0, Math.random() * 1.5);
+    parts.forEach(sceneTrack);
+    sceneSfx.amb.push(src);
+  } catch {}
+}
+function sceneHum(o) {
+  try {
+    const ctx = tenantSfx.ctx, m = sceneSfx.master;
+    const osc = ctx.createOscillator();
+    osc.type = o.type || "sine";
+    osc.frequency.value = o.f;
+    const g = ctx.createGain();
+    g.gain.value = o.gain;
+    let node = osc;
+    if (o.lp) { const f = ctx.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = o.lp; osc.connect(f); node = f; }
+    node.connect(g); g.connect(m);
+    if (o.trem) {
+      const lfo = ctx.createOscillator(); lfo.frequency.value = o.trem.rate;
+      const lg = ctx.createGain(); lg.gain.value = o.trem.depth;
+      lfo.connect(lg); lg.connect(g.gain); lfo.start(); sceneTrack(lfo);
+    }
+    osc.start();
+    sceneTrack(osc);
+    sceneSfx.amb.push(osc);
+  } catch {}
+}
+function sceneVoice(n) {
+  sceneSfx.voices++;
+  try { n.addEventListener("ended", () => { sceneSfx.voices = Math.max(0, sceneSfx.voices - 1); try { n.disconnect(); } catch {} }, { once: true }); } catch {}
+}
+// filtered noise burst at absolute time t0
+function sceneBurst(o) {
+  try {
+    const ctx = tenantSfx.ctx, m = sceneSfx.master;
+    if (!m) return;
+    const t0 = o.t0 == null ? ctx.currentTime + (o.delay || 0) : o.t0;
+    const dur = o.dur || 0.15;
+    const src = ctx.createBufferSource();
+    src.buffer = sceneNoiseLoop();
+    const f = ctx.createBiquadFilter();
+    f.type = o.type || "bandpass";
+    f.Q.value = o.q == null ? 1 : o.q;
+    f.frequency.setValueAtTime(o.f0 || 1200, t0);
+    if (o.f1 && o.f1 !== o.f0) f.frequency.exponentialRampToValueAtTime(o.f1, t0 + dur);
+    const g = ctx.createGain();
+    const peak = Math.max(0.0002, o.gain == null ? 0.08 : o.gain);
+    const atk = Math.min(o.atk == null ? 0.01 : o.atk, dur * 0.5);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(peak, t0 + atk);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    src.connect(f); f.connect(g); g.connect(m);
+    src.start(t0, Math.random() * 1.2);
+    src.stop(t0 + dur + 0.03);
+    sceneVoice(src);
+  } catch {}
+}
+// tone at absolute time
+function sceneTone(o) {
+  try {
+    const ctx = tenantSfx.ctx, m = sceneSfx.master;
+    if (!m) return;
+    const t0 = o.t0 == null ? ctx.currentTime + (o.delay || 0) : o.t0;
+    const dur = o.dur || 0.08;
+    const osc = ctx.createOscillator();
+    osc.type = o.type || "sine";
+    osc.frequency.setValueAtTime(o.f0, t0);
+    if (o.f1 && o.f1 !== o.f0) osc.frequency.exponentialRampToValueAtTime(o.f1, t0 + dur);
+    const g = ctx.createGain();
+    const peak = Math.max(0.0002, o.gain == null ? 0.06 : o.gain);
+    const atk = Math.min(o.atk == null ? 0.005 : o.atk, dur * 0.5);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(peak, t0 + atk);
+    if (o.hold) g.gain.setValueAtTime(peak, t0 + Math.max(atk, dur - o.hold));
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    let node = osc;
+    if (o.lp) { const f = ctx.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = o.lp; osc.connect(f); node = f; }
+    node.connect(g); g.connect(m);
+    osc.start(t0);
+    osc.stop(t0 + dur + 0.03);
+    sceneVoice(osc);
+  } catch {}
+}
+// sustained tone with its own envelope (for motor glide), returns nothing
+function sceneGlide(o) {
+  try {
+    const ctx = tenantSfx.ctx, m = sceneSfx.master;
+    if (!m) return;
+    const t0 = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    osc.type = o.type || "triangle";
+    osc.frequency.setValueAtTime(o.f0, t0);
+    (o.curve || []).forEach(([dt, f]) => { try { osc.frequency.exponentialRampToValueAtTime(f, t0 + dt); } catch {} });
+    const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = o.lp || 900;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t0);
+    (o.env || []).forEach(([dt, v]) => { try { g.gain.exponentialRampToValueAtTime(Math.max(0.0001, v), t0 + dt); } catch {} });
+    osc.connect(lp); lp.connect(g); g.connect(m);
+    osc.start(t0);
+    osc.stop(t0 + o.dur);
+    sceneVoice(osc);
+  } catch {}
+}
+function sceneFootstep(delay, gain) {
+  sceneTone({ type: "sine", f0: 150, f1: 70, dur: 0.09, gain: gain || 0.07, delay, atk: 0.004, lp: 400 });
+  sceneBurst({ type: "lowpass", f0: 900, dur: 0.06, gain: (gain || 0.07) * 0.6, delay, atk: 0.003 });
+}
+function scenePaperRustle(delay, gain, next) {
+  sceneBurst({ type: "bandpass", q: 1.1, f0: next === false ? 2000 : 900, f1: next === false ? 850 : 2400, dur: 0.17, gain: gain || 0.09, delay, atk: 0.025 });
+  sceneBurst({ type: "highpass", f0: 2500, dur: 0.09, gain: (gain || 0.09) * 0.3, delay: (delay || 0) + 0.05, atk: 0.01 });
+}
+function sceneCloth(delay, gain, dur) {
+  sceneBurst({ type: "bandpass", q: 0.7, f0: 1800, f1: 3200, dur: dur || 0.28, gain: gain || 0.05, delay, atk: 0.06 });
+}
+function sceneBagRustle(delay, gain) {
+  sceneBurst({ type: "highpass", f0: 2200, dur: 0.16, gain: gain || 0.045, delay, atk: 0.02 });
+  sceneBurst({ type: "bandpass", q: 1.4, f0: 3800, f1: 2600, dur: 0.1, gain: (gain || 0.045) * 0.7, delay: (delay || 0) + 0.06, atk: 0.01 });
+}
+// ---- per-scene ambience + timed cues (seconds of video.currentTime) ----
+const SCENE_SFX = {
+  room: {
+    label: "套房房間",
+    ambient() {
+      sceneAmb({ type: "lowpass", freq: 420, q: 0.7, gain: 0.05, lfo: { rate: 0.18, depth: 0.012 } }); // AC breeze
+      sceneHum({ f: 60, gain: 0.012 });
+      sceneHum({ f: 120, gain: 0.006 });
+      sceneHum({ f: 98, gain: 0.004, trem: { rate: 0.9, depth: 0.0015 } }); // fridge compressor, very faint
+    },
+    cues: [
+      [0.45, "fridge-open", () => { sceneTone({ type: "sine", f0: 210, f1: 120, dur: 0.07, gain: 0.06 }); sceneBurst({ type: "bandpass", f0: 700, f1: 1400, dur: 0.35, gain: 0.03, delay: 0.04, atk: 0.08 }); }],
+      [1.35, "fridge-item", () => { sceneTone({ type: "triangle", f0: 900, f1: 700, dur: 0.04, gain: 0.025, lp: 2500 }); }],
+      [1.75, "fridge-close", () => { sceneTone({ type: "sine", f0: 160, f1: 70, dur: 0.12, gain: 0.09, lp: 500 }); sceneBurst({ type: "lowpass", f0: 600, dur: 0.08, gain: 0.05 }); }],
+      [2.05, "sit-chair", () => { sceneBurst({ type: "bandpass", f0: 500, f1: 300, dur: 0.12, gain: 0.04 }); sceneTone({ type: "sine", f0: 180, f1: 120, dur: 0.08, gain: 0.035 }); }],
+      [2.45, "book-open", () => { scenePaperRustle(0, 0.08, true); }],
+      [2.95, "page-turn", () => { scenePaperRustle(0, 0.085, true); }],
+      [3.45, "page-turn", () => { scenePaperRustle(0, 0.075, false); }],
+      [3.95, "stand-up", () => { sceneBurst({ type: "bandpass", f0: 600, f1: 350, dur: 0.14, gain: 0.035 }); sceneFootstep(0.12, 0.05); }],
+      [4.35, "step", () => { sceneFootstep(0, 0.05); }],
+      [4.62, "lie-down", () => { sceneCloth(0, 0.045, 0.32); sceneTone({ type: "sine", f0: 120, f1: 80, dur: 0.12, gain: 0.03, delay: 0.1 }); }]
+    ]
+  },
+  laundry: {
+    label: "頂樓洗衣曬衣",
+    ambient() {
+      sceneAmb({ type: "lowpass", freq: 260, q: 0.9, gain: 0.06, am: { rate: 1.35, depth: 0.03 } }); // washer drum tumble
+      sceneHum({ f: 48, gain: 0.012, trem: { rate: 1.35, depth: 0.005 } });
+      sceneAmb({ type: "bandpass", freq: 1500, q: 0.5, gain: 0.022, lfo: { rate: 0.12, depth: 0.012, target: "gain" } }); // rooftop breeze
+      sceneAmb({ type: "bandpass", freq: 3200, q: 0.6, gain: 0.012, lfo: { rate: 0.33, depth: 0.008 } }); // cloth flutter
+    },
+    cues: [
+      [0.2, "step", () => sceneFootstep(0, 0.05)],
+      [0.6, "step", () => sceneFootstep(0, 0.05)],
+      [1.0, "step", () => sceneFootstep(0, 0.045)],
+      [0.35, "basket-rustle", () => sceneCloth(0, 0.03, 0.25)],
+      [1.45, "hang-cloth", () => { sceneCloth(0, 0.05, 0.35); sceneTone({ type: "triangle", f0: 1500, f1: 1300, dur: 0.03, gain: 0.015, delay: 0.25, lp: 3500 }); }],
+      [2.3, "basket-rustle", () => sceneCloth(0, 0.035, 0.25)],
+      [2.9, "hang-cloth", () => { sceneCloth(0, 0.05, 0.35); sceneTone({ type: "triangle", f0: 1500, f1: 1300, dur: 0.03, gain: 0.015, delay: 0.25, lp: 3500 }); }],
+      [3.7, "cloth-flutter", () => sceneCloth(0, 0.035, 0.4)],
+      [4.4, "hang-cloth", () => { sceneCloth(0, 0.045, 0.35); sceneTone({ type: "triangle", f0: 1500, f1: 1300, dur: 0.03, gain: 0.015, delay: 0.25, lp: 3500 }); }],
+      [5.3, "cloth-flutter", () => sceneCloth(0, 0.03, 0.4)]
+    ]
+  },
+  parking: {
+    label: "機車停車",
+    ambient() {
+      sceneAmb({ type: "bandpass", freq: 1100, q: 0.5, gain: 0.024, lfo: { rate: 0.1, depth: 0.012 } }); // outdoor breeze
+      sceneAmb({ type: "lowpass", freq: 300, q: 0.7, gain: 0.018 });
+    },
+    cues: [
+      [2.3, "scooter-roll", () => {
+        sceneGlide({ type: "triangle", f0: 70, curve: [[0.9, 125], [1.7, 95], [2.1, 62]], lp: 700, dur: 2.2, env: [[0.35, 0.035], [1.4, 0.03], [2.1, 0.0001]] });
+        sceneBurst({ type: "bandpass", f0: 500, f1: 900, dur: 1.9, gain: 0.018, atk: 0.4 });
+      }],
+      [4.25, "brake", () => { sceneBurst({ type: "bandpass", q: 2.2, f0: 1800, f1: 900, dur: 0.28, gain: 0.03, atk: 0.04 }); }],
+      [4.75, "kickstand", () => {
+        sceneTone({ type: "triangle", f0: 1900, f1: 1500, dur: 0.035, gain: 0.04, lp: 4000 });
+        sceneTone({ type: "sine", f0: 320, f1: 180, dur: 0.07, gain: 0.05, delay: 0.05 });
+        sceneTone({ type: "triangle", f0: 2300, f1: 1800, dur: 0.03, gain: 0.03, delay: 0.06, lp: 4500 });
+      }],
+      [5.3, "step-off", () => sceneFootstep(0, 0.04)]
+    ]
+  },
+  trash: {
+    label: "垃圾集中區",
+    ambient() {
+      sceneAmb({ type: "bandpass", freq: 1000, q: 0.5, gain: 0.022, lfo: { rate: 0.11, depth: 0.011 } }); // outdoor breeze
+      sceneAmb({ type: "lowpass", freq: 280, q: 0.7, gain: 0.016 });
+    },
+    cues: [
+      [0.9, "step", () => { sceneFootstep(0, 0.05); sceneBagRustle(0.05, 0.035); }],
+      [1.4, "step", () => { sceneFootstep(0, 0.05); sceneBagRustle(0.05, 0.035); }],
+      [1.9, "step", () => { sceneFootstep(0, 0.05); sceneBagRustle(0.05, 0.03); }],
+      [2.4, "step", () => { sceneFootstep(0, 0.045); sceneBagRustle(0.05, 0.03); }],
+      [2.9, "step", () => { sceneFootstep(0, 0.045); }],
+      [3.35, "lid-open", () => {
+        sceneBurst({ type: "bandpass", q: 1.2, f0: 500, f1: 1100, dur: 0.3, gain: 0.035, atk: 0.05 });
+        sceneTone({ type: "triangle", f0: 420, f1: 300, dur: 0.06, gain: 0.035, delay: 0.28, lp: 1800 });
+      }],
+      [4.1, "bag-drop", () => { sceneBagRustle(0, 0.055); sceneTone({ type: "sine", f0: 130, f1: 80, dur: 0.12, gain: 0.045, delay: 0.08, lp: 400 }); }],
+      [4.75, "lid-close", () => {
+        sceneTone({ type: "sine", f0: 190, f1: 80, dur: 0.16, gain: 0.08, lp: 600 });
+        sceneBurst({ type: "lowpass", f0: 900, dur: 0.1, gain: 0.05 });
+        sceneTone({ type: "triangle", f0: 520, f1: 380, dur: 0.05, gain: 0.02, lp: 2000 });
+      }],
+      [5.35, "step-away", () => sceneFootstep(0, 0.04)],
+      [5.75, "step-away", () => sceneFootstep(0, 0.035)]
+    ]
+  }
+};
+function sceneSfxStopNodes() {
+  const nodes = sceneSfx.nodes.splice(0);
+  nodes.forEach(n => { try { n.stop(); } catch {} try { n.disconnect(); } catch {} });
+  sceneSfx.amb.length = 0;
+}
+function sceneSfxStop(reason, immediate) {
+  try {
+    if (sceneSfx.stopTimer) { clearTimeout(sceneSfx.stopTimer); sceneSfx.stopTimer = 0; if (!sceneSfx.active) sceneSfxStopNodes(); }
+    if (!sceneSfx.active && !sceneSfx.master) return;
+    sceneSfx.active = false;
+    sceneSfx.stops++;
+    sceneSfx.stopReason = reason || "";
+    const m = sceneSfx.master;
+    const ctx = tenantSfx.ctx;
+    sceneSfx.master = null;
+    const v = sceneSfx.video;
+    if (v) { try { sceneSfx.lastT = v.currentTime; } catch {} }
+    sceneSfx.video = null;
+    sceneSfx.scene = "";
+    if (!m || !ctx) { sceneSfxStopNodes(); return; }
+    const fade = immediate ? 0.06 : 0.22;
+    try {
+      const now = ctx.currentTime;
+      m.gain.cancelScheduledValues(now);
+      m.gain.setValueAtTime(Math.max(0.0001, m.gain.value), now);
+      m.gain.exponentialRampToValueAtTime(0.0001, now + fade);
+    } catch {}
+    sceneSfx.stopTimer = setTimeout(() => {
+      sceneSfx.stopTimer = 0;
+      if (!sceneSfx.active || sceneSfx.master !== m) {
+        sceneSfxStopNodes();
+        try { m.disconnect(); } catch {}
+      }
+    }, Math.round(fade * 1000) + 40);
+  } catch {}
+}
+function sceneSfxStart(v, scene) {
+  try {
+    const ctx = tenantSfxCtx();
+    if (!ctx) return;
+    if (sceneSfx.stopTimer) { clearTimeout(sceneSfx.stopTimer); sceneSfx.stopTimer = 0; sceneSfxStopNodes(); }
+    else sceneSfxStopNodes();
+    const m = ctx.createGain();
+    const now = ctx.currentTime;
+    m.gain.setValueAtTime(0.0001, now);
+    m.gain.exponentialRampToValueAtTime(1, now + 0.45);
+    m.connect(ctx.destination);
+    sceneSfx.master = m;
+    sceneSfx.video = v;
+    sceneSfx.scene = scene;
+    sceneSfx.active = true;
+    sceneSfx.starts++;
+    sceneSfx.loop = 0;
+    sceneSfx.fired = [];
+    sceneSfx.lastT = v.currentTime || 0;
+    // skip cues already passed when starting mid-loop
+    SCENE_SFX[scene].cues.forEach((c, i) => { if (c[0] <= sceneSfx.lastT + 0.02) sceneSfx.fired.push(i); });
+    SCENE_SFX[scene].ambient();
+    try { sceneSfx.cueLog.push({ scene, cue: "start", t: Math.round(sceneSfx.lastT * 100) / 100 }); if (sceneSfx.cueLog.length > 200) sceneSfx.cueLog.shift(); } catch {}
+  } catch {}
+}
+function sceneSfxTick(v) {
+  try {
+    if (!sceneSfx.active || v !== sceneSfx.video) return;
+    const t = v.currentTime || 0;
+    const prof = SCENE_SFX[sceneSfx.scene];
+    if (!prof) return;
+    if (t + 0.3 < sceneSfx.lastT) { sceneSfx.loop++; sceneSfx.fired = []; sceneSfx.lastT = 0; }
+    prof.cues.forEach((c, i) => {
+      if (sceneSfx.fired.indexOf(i) >= 0) return;
+      if (c[0] > sceneSfx.lastT && c[0] <= t + 0.001) {
+        sceneSfx.fired.push(i);
+        if (tenantSfx.ctx && tenantSfx.ctx.state === "running" && !tenantSfxMuted()) {
+          try { c[2](); } catch {}
+          try { sceneSfx.cueLog.push({ scene: sceneSfx.scene, cue: c[1], t: Math.round(t * 100) / 100, loop: sceneSfx.loop }); if (sceneSfx.cueLog.length > 200) sceneSfx.cueLog.shift(); } catch {}
+        }
+      } else if (c[0] <= sceneSfx.lastT) sceneSfx.fired.push(i);
+    });
+    sceneSfx.lastT = t;
+  } catch {}
+}
+function sceneSfxCheck() {
+  try {
+    const allowed = tenantSfxViewActive();
+    if (!allowed) { if (sceneSfx.active) sceneSfxStop("not-7651"); return; }
+    const vids = [...document.querySelectorAll("video.room-hero-video")];
+    sceneSfxObserve(vids);
+    if (document.hidden) { if (sceneSfx.active) sceneSfxStop("hidden", true); return; }
+    if (tenantSfxMuted()) { if (sceneSfx.active) sceneSfxStop("muted"); return; }
+    if (!sceneSfx.unlocked) { if (sceneSfx.active) sceneSfxStop("locked"); return; }
+    // keep current video if still valid
+    if (sceneSfx.active && sceneSfx.video && vids.indexOf(sceneSfx.video) >= 0 && sceneSfxVisible(sceneSfx.video)) {
+      if (tenantSfx.ctx && tenantSfx.ctx.state === "suspended") { try { const p = tenantSfx.ctx.resume(); if (p && p.catch) p.catch(() => {}); } catch {} }
+      return;
+    }
+    let pick = null, pickScene = "";
+    for (const v of vids) {
+      const s = sceneSfxKeyOf(v);
+      if (s && sceneSfxVisible(v)) { pick = v; pickScene = s; break; }
+    }
+    if (sceneSfx.active) sceneSfxStop(pick ? "switch" : "left-or-paused");
+    if (!pick) return;
+    const ctx = tenantSfxCtx();
+    if (!ctx) return;
+    const go = () => { try { if (!sceneSfx.active && sceneSfxUnlockedNow() && pick.isConnected && sceneSfxVisible(pick) && !tenantSfxMuted() && tenantSfxViewActive() && !document.hidden) sceneSfxStart(pick, pickScene); } catch {} };
+    if (ctx.state === "running") go();
+    else { try { const p = ctx.resume(); if (p && p.then) p.then(go).catch(() => {}); else go(); } catch {} }
+  } catch {}
+}
+function sceneSfxUnlockedNow() {
+  try {
+    if (sceneSfx.unlocked) return true;
+    const ua = navigator.userActivation;
+    if (ua && ua.hasBeenActive) { sceneSfx.unlocked = true; return true; }
+    return false;
+  } catch { return sceneSfx.unlocked; }
+}
+function sceneSfxQueueCheck() {
+  if (sceneSfx.checkQueued) return;
+  sceneSfx.checkQueued = true;
+  setTimeout(() => { sceneSfx.checkQueued = false; sceneSfxCheck(); }, 0);
+}
+function sceneSfxObserve(vids) {
+  try {
+    if (typeof IntersectionObserver !== "function") return;
+    if (!sceneSfx.io) sceneSfx.io = new IntersectionObserver(() => sceneSfxQueueCheck(), { threshold: [0, 0.3, 0.6] });
+    const keep = [];
+    sceneSfx.observed.forEach(v => { if (vids.indexOf(v) >= 0) keep.push(v); else { try { sceneSfx.io.unobserve(v); } catch {} } });
+    vids.forEach(v => { if (keep.indexOf(v) < 0) { try { sceneSfx.io.observe(v); keep.push(v); } catch {} } });
+    sceneSfx.observed = keep;
+  } catch {}
+}
+function sceneSfxGesture() {
+  try {
+    if (!tenantSfxViewActive()) return;
+    sceneSfx.unlocked = true;
+    sceneSfxQueueCheck();
+  } catch {}
+}
+function installSceneSfx() {
+  try {
+    if (sceneSfx.bound) return;
+    sceneSfx.bound = true;
+    const onMedia = e => {
+      const v = e.target;
+      if (!v || !(v instanceof HTMLVideoElement) || !v.classList.contains("room-hero-video")) return;
+      if (e.type === "timeupdate") { if (sceneSfx.active && v === sceneSfx.video) sceneSfxTick(v); return; }
+      sceneSfxQueueCheck();
+    };
+    ["play", "playing", "pause", "ended", "emptied", "timeupdate", "loadeddata"].forEach(t => document.addEventListener(t, onMedia, true));
+    document.addEventListener("pointerdown", sceneSfxGesture, { capture: true, passive: true });
+    document.addEventListener("touchend", sceneSfxGesture, { capture: true, passive: true });
+    document.addEventListener("keydown", sceneSfxGesture, { capture: true, passive: true });
+    document.addEventListener("visibilitychange", () => { if (document.hidden) { if (sceneSfx.active) sceneSfxStop("hidden", true); } else sceneSfxQueueCheck(); });
+    window.addEventListener("pagehide", () => { if (sceneSfx.active) sceneSfxStop("pagehide", true); });
+    document.addEventListener("scroll", () => { if (sceneSfx.observed.length) sceneSfxQueueCheck(); }, { capture: true, passive: true });
+    if (typeof MutationObserver === "function" && document.body) {
+      sceneSfx.mo = new MutationObserver(muts => {
+        if (!sceneSfx.active && !tenantSfxViewActive()) return;
+        for (const mu of muts) {
+          if (mu.type !== "childList") continue;
+          if (sceneSfx.active && sceneSfx.video && !sceneSfx.video.isConnected) { sceneSfxQueueCheck(); return; }
+          for (const n of mu.addedNodes) {
+            if (n.nodeType === 1 && ((n.matches && n.matches("video.room-hero-video")) || (n.querySelector && n.querySelector("video.room-hero-video")))) { sceneSfxQueueCheck(); return; }
+          }
+        }
+        if (sceneSfx.observed.length) sceneSfxQueueCheck();
+      });
+      sceneSfx.mo.observe(document.body, { childList: true, subtree: true });
+    }
+    sceneSfxQueueCheck();
+  } catch {}
+}
+try {
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(installSceneSfx, 0));
+  else setTimeout(installSceneSfx, 0);
+} catch {}
 try { window.playTenantSfx = playTenantSfx; window.isTenantSfxRoom = isTenantSfxRoom; window.__tenantSfx = tenantSfx; } catch {}
+try { window.__tenantSfx.scene = sceneSfx; } catch {}
+try { window.__tenantSfx.sceneProfiles = Object.fromEntries(Object.entries(SCENE_SFX).map(([k, v]) => [k, { label: v.label, cues: v.cues.map(c => [c[0], c[1]]) }])); } catch {}
+try {
+  window.__tenantSfx.sceneState = function () {
+    let g = null;
+    try { g = sceneSfx.master ? Math.round(sceneSfx.master.gain.value * 1000) / 1000 : null; } catch {}
+    return {
+      active: sceneSfx.active, scene: sceneSfx.scene, unlocked: sceneSfx.unlocked,
+      video: sceneSfx.video ? videoKey(sceneSfx.video) : "", connected: !!(sceneSfx.video && sceneSfx.video.isConnected),
+      t: sceneSfx.video ? Math.round(sceneSfx.video.currentTime * 100) / 100 : null,
+      loop: sceneSfx.loop, gain: g, amb: sceneSfx.amb.length, voices: sceneSfx.voices,
+      starts: sceneSfx.starts, stops: sceneSfx.stops, stopReason: sceneSfx.stopReason,
+      cues: sceneSfx.cueLog.slice(-40), observed: sceneSfx.observed.length,
+      ctx: tenantSfx.ctx ? tenantSfx.ctx.state : "none"
+    };
+  };
+} catch {}
 
 const TENANT_SFX_INTERACTIVE = 'button, a, [role="button"], [role="switch"], [role="checkbox"], [role="tab"], .clickable, summary, label, input, select, textarea, [data-page], [onclick], [tabindex="0"]';
 function tenantSfxVisibleMasks() {
@@ -55800,6 +56298,7 @@ function tenantSfxToggleClick(e) {
     const muted = tenantSfxMuted();
     try { localStorage.setItem(TENANT_SFX_MUTE_KEY, muted ? "0" : "1"); } catch {}
     syncTenantSfxToggle();
+    try { if (!muted && typeof sceneSfxStop === "function" && sceneSfx.active) sceneSfxStop("muted"); else if (typeof sceneSfxQueueCheck === "function") { sceneSfx.unlocked = true; sceneSfxQueueCheck(); } } catch {}
     if (muted) playTenantSfx("toggle-on", { force: true });
   } catch {}
 }
