@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 980" width="800" height="980">
+  <rect width="800" height="980" fill="#f7f5f0"/>
+  <rect x="28" y="24" width="744" height="72" rx="16" fill="#1f3d2b"/>
+  <text x="56" y="68" font-family="sans-serif" font-size="26" font-weight="700" fill="#ffffff">更新後：開立發票總覽任一格子都能點擊編輯</text>
+  <rect x="40" y="124" width="720" height="150" rx="14" fill="#1a1a1a"/>
+  <rect x="60" y="142" width="80" height="30" rx="8" fill="#3a3a3a"/>
+  <text x="100" y="163" text-anchor="middle" font-family="sans-serif" font-size="15" fill="#ffffff">關閉</text>
+  <text x="400" y="163" text-anchor="middle" font-family="sans-serif" font-size="16" font-weight="700" fill="#ffffff">115年12月</text>
+  <rect x="640" y="142" width="100" height="30" rx="8" fill="#2b4a8a"/>
+  <text x="690" y="163" text-anchor="middle" font-family="sans-serif" font-size="15" fill="#ffffff">下載 PDF</text>
+  <rect x="300" y="186" width="200" height="28" rx="14" fill="#3a3a3a"/><text x="400" y="206" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="700" fill="#e8f0ea">點擊任一格子可編輯</text>
+  <rect x="250" y="226" width="300" height="40" rx="6" fill="#ffffff"/>
+  <text x="400" y="252" text-anchor="middle" font-family="sans-serif" font-size="16" font-weight="700" fill="#1f3d2b">統潔開發有限公司　開立發票總覽</text>
+  <rect x="40" y="330" width="720" height="56" fill="#e7eee8" stroke="#1f3d2b" stroke-width="2"/>
+  <text x="85" y="364" text-anchor="middle" font-family="sans-serif" font-size="15" font-weight="700" fill="#1f3d2b">匯款日期</text>
+  <text x="175" y="364" text-anchor="middle" font-family="sans-serif" font-size="15" font-weight="700" fill="#1f3d2b">發票日期</text>
+  <text x="265" y="364" text-anchor="middle" font-family="sans-serif" font-size="15" font-weight="700" fill="#1f3d2b">買受人</text>
+  <text x="355" y="364" text-anchor="middle" font-family="sans-serif" font-size="15" font-weight="700" fill="#1f3d2b">房號</text>
+  <text x="445" y="364" text-anchor="middle" font-family="sans-serif" font-size="15" font-weight="700" fill="#1f3d2b">金額</text>
+  <text x="535" y="364" text-anchor="middle" font-family="sans-serif" font-size="15" font-weight="700" fill="#1f3d2b">帳戶</text>
+  <text x="625" y="364" text-anchor="middle" font-family="sans-serif" font-size="15" font-weight="700" fill="#1f3d2b">轉帳末五碼</text>
+  <text x="715" y="364" text-anchor="middle" font-family="sans-serif" font-size="15" font-weight="700" fill="#1f3d2b">備註</text>
+  <rect x="40" y="386" width="720" height="56" fill="#ffffff" stroke="#c5d0c6"/>
+  <text x="85" y="421" text-anchor="middle" font-family="sans-serif" font-size="15" fill="#24332a">115/12/03</text>
+  <text x="175" y="421" text-anchor="middle" font-family="sans-serif" font-size="15" fill="#24332a">115/12/03</text>
+  <text x="265" y="421" text-anchor="middle" font-family="sans-serif" font-size="15" fill="#24332a">林小明</text>
+  <text x="355" y="421" text-anchor="middle" font-family="sans-serif" font-size="15" fill="#24332a">7691</text>
+  <text x="445" y="421" text-anchor="middle" font-family="sans-serif" font-size="15" fill="#24332a">6,500</text>
+  <text x="535" y="421" text-anchor="middle" font-family="sans-serif" font-size="15" fill="#24332a">兆</text>
+  <text x="625" y="421" text-anchor="middle" font-family="sans-serif" font-size="15" fill="#24332a">45675</text>
+  <text x="715" y="421" text-anchor="middle" font-family="sans-serif" font-size="15" fill="#24332a">已收現金</text>
+  <rect x="40" y="442" width="720" height="56" fill="#f6f8f6" stroke="#c5d0c6"/>
+  <text x="85" y="477" text-anchor="middle" font-family="sans-serif" font-size="15" fill="#24332a">115/12/05</text>
+  <text x="175" y="477" text-anchor="middle" font-family="sans-serif" font-size="15" fill="#24332a">115/12/05</text>
+  <text x="265" y="477" text-anchor="middle" font-family="sans-serif" font-size="15" fill="#24332a">陳小華</text>
+  <text x="355" y="477" text-anchor="middle" font-family="sans-serif" font-size="15" fill="#24332a">7692</text>
+  <text x="445" y="477" text-anchor="middle" font-family="sans-serif" font-size="15" fill="#24332a">7,000</text>
+  <text x="535" y="477" text-anchor="middle" font-family="sans-serif" font-size="15" fill="#24332a">農</text>
+  <text x="625" y="477" text-anchor="middle" font-family="sans-serif" font-size="15" fill="#24332a">67890</text>
+  <text x="715" y="477" text-anchor="middle" font-family="sans-serif" font-size="15" fill="#24332a"></text>
+  <rect x="673" y="389" width="84" height="50" rx="4" fill="none" stroke="#e08a1e" stroke-width="3"/>
+  <rect x="583" y="445" width="84" height="50" rx="4" fill="none" stroke="#e08a1e" stroke-width="3"/>
+  <path d="M720 420 l0 34 l9 -9 l7 15 l7 -3 l-7 -15 l12 0 z" fill="#ffffff" stroke="#222" stroke-width="2"/>
+  <rect x="200" y="540" width="400" height="270" rx="18" fill="#ffffff" stroke="#5e7a55" stroke-width="2"/>
+  <text x="224" y="580" font-family="sans-serif" font-size="20" font-weight="800" fill="#1f2c27">7691 林小明 · 備註</text>
+  <rect x="224" y="600" width="352" height="50" rx="10" fill="#ffffff" stroke="#2f6b45" stroke-width="2"/>
+  <text x="240" y="632" font-family="sans-serif" font-size="19" fill="#1f2c27">已收現金</text>
+  <text x="224" y="676" font-family="sans-serif" font-size="14" fill="#5f6f6a">自動值：（空白）</text>
+  <rect x="224" y="720" width="90" height="46" rx="10" fill="#e7eee8"/>
+  <text x="269" y="750" text-anchor="middle" font-family="sans-serif" font-size="17" font-weight="700" fill="#1f3d2b">取消</text>
+  <rect x="326" y="720" width="130" height="46" rx="10" fill="#e7eee8"/>
+  <text x="391" y="750" text-anchor="middle" font-family="sans-serif" font-size="17" font-weight="700" fill="#1f3d2b">恢復自動值</text>
+  <rect x="468" y="720" width="108" height="46" rx="10" fill="#1f3d2b"/>
+  <text x="522" y="750" text-anchor="middle" font-family="sans-serif" font-size="17" font-weight="700" fill="#ffffff">儲存</text>
+  <text x="48" y="860" font-family="sans-serif" font-size="18" fill="#1f3d2b">• 套房／廠房、A4 直式／橫式，每一格都能點</text>
+  <text x="48" y="894" font-family="sans-serif" font-size="18" fill="#1f3d2b">• 儲存後預覽與下載的 PDF 立即更新，並同步到雲端</text>
+  <text x="48" y="928" font-family="sans-serif" font-size="18" fill="#1f3d2b">• 「恢復自動值」可還原系統原本算出的內容</text>
+</svg>

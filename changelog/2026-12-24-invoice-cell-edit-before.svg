@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 980" width="800" height="980">
+  <rect width="800" height="980" fill="#f7f5f0"/>
+  <rect x="28" y="24" width="744" height="72" rx="16" fill="#1f3d2b"/>
+  <text x="56" y="68" font-family="sans-serif" font-size="26" font-weight="700" fill="#ffffff">更新前：開立發票總覽的格子不能直接修改</text>
+  <rect x="40" y="124" width="720" height="150" rx="14" fill="#1a1a1a"/>
+  <rect x="60" y="142" width="80" height="30" rx="8" fill="#3a3a3a"/>
+  <text x="100" y="163" text-anchor="middle" font-family="sans-serif" font-size="15" fill="#ffffff">關閉</text>
+  <text x="400" y="163" text-anchor="middle" font-family="sans-serif" font-size="16" font-weight="700" fill="#ffffff">115年12月</text>
+  <rect x="640" y="142" width="100" height="30" rx="8" fill="#2b4a8a"/>
+  <text x="690" y="163" text-anchor="middle" font-family="sans-serif" font-size="15" fill="#ffffff">下載 PDF</text>
+  <text x="400" y="206" text-anchor="middle" font-family="sans-serif" font-size="14" fill="#aaaaaa">（只能看、下載）</text>
+  <rect x="250" y="226" width="300" height="40" rx="6" fill="#ffffff"/>
+  <text x="400" y="252" text-anchor="middle" font-family="sans-serif" font-size="16" font-weight="700" fill="#1f3d2b">統潔開發有限公司　開立發票總覽</text>
+  <rect x="40" y="330" width="720" height="56" fill="#e7eee8" stroke="#1f3d2b" stroke-width="2"/>
+  <text x="85" y="364" text-anchor="middle" font-family="sans-serif" font-size="15" font-weight="700" fill="#1f3d2b">匯款日期</text>
+  <text x="175" y="364" text-anchor="middle" font-family="sans-serif" font-size="15" font-weight="700" fill="#1f3d2b">發票日期</text>
+  <text x="265" y="364" text-anchor="middle" font-family="sans-serif" font-size="15" font-weight="700" fill="#1f3d2b">買受人</text>
+  <text x="355" y="364" text-anchor="middle" font-family="sans-serif" font-size="15" font-weight="700" fill="#1f3d2b">房號</text>
+  <text x="445" y="364" text-anchor="middle" font-family="sans-serif" font-size="15" font-weight="700" fill="#1f3d2b">金額</text>
+  <text x="535" y="364" text-anchor="middle" font-family="sans-serif" font-size="15" font-weight="700" fill="#1f3d2b">帳戶</text>
+  <text x="625" y="364" text-anchor="middle" font-family="sans-serif" font-size="15" font-weight="700" fill="#1f3d2b">轉帳末五碼</text>
+  <text x="715" y="364" text-anchor="middle" font-family="sans-serif" font-size="15" font-weight="700" fill="#1f3d2b">備註</text>
+  <rect x="40" y="386" width="720" height="56" fill="#ffffff" stroke="#c5d0c6"/>
+  <text x="85" y="421" text-anchor="middle" font-family="sans-serif" font-size="15" fill="#24332a">115/12/03</text>
+  <text x="175" y="421" text-anchor="middle" font-family="sans-serif" font-size="15" fill="#24332a">115/12/03</text>
+  <text x="265" y="421" text-anchor="middle" font-family="sans-serif" font-size="15" fill="#24332a">林小明</text>
+  <text x="355" y="421" text-anchor="middle" font-family="sans-serif" font-size="15" fill="#24332a">7691</text>
+  <text x="445" y="421" text-anchor="middle" font-family="sans-serif" font-size="15" fill="#24332a">6,500</text>
+  <text x="535" y="421" text-anchor="middle" font-family="sans-serif" font-size="15" fill="#24332a">兆</text>
+  <text x="625" y="421" text-anchor="middle" font-family="sans-serif" font-size="15" fill="#24332a">45675</text>
+  <text x="715" y="421" text-anchor="middle" font-family="sans-serif" font-size="15" fill="#24332a"></text>
+  <rect x="40" y="442" width="720" height="56" fill="#f6f8f6" stroke="#c5d0c6"/>
+  <text x="85" y="477" text-anchor="middle" font-family="sans-serif" font-size="15" fill="#24332a">115/12/05</text>
+  <text x="175" y="477" text-anchor="middle" font-family="sans-serif" font-size="15" fill="#24332a">115/12/05</text>
+  <text x="265" y="477" text-anchor="middle" font-family="sans-serif" font-size="15" fill="#24332a">陳小華</text>
+  <text x="355" y="477" text-anchor="middle" font-family="sans-serif" font-size="15" fill="#24332a">7692</text>
+  <text x="445" y="477" text-anchor="middle" font-family="sans-serif" font-size="15" fill="#24332a">7,000</text>
+  <text x="535" y="477" text-anchor="middle" font-family="sans-serif" font-size="15" fill="#24332a">農</text>
+  <text x="625" y="477" text-anchor="middle" font-family="sans-serif" font-size="15" fill="#24332a">12345</text>
+  <text x="715" y="477" text-anchor="middle" font-family="sans-serif" font-size="15" fill="#24332a"></text>
+  <text x="48" y="560" font-family="sans-serif" font-size="18" fill="#7a3b2e">• 點格子沒有反應，內容寫錯只能改租客資料</text>
+  <text x="48" y="594" font-family="sans-serif" font-size="18" fill="#7a3b2e">• 臨時備註、特殊金額無法直接補在總覽上</text>
+</svg>

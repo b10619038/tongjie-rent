@@ -45,8 +45,8 @@ const ACCOUNT_BANKS = { "統潔": ["聯邦", "農會", "兆豐"], "信潔": ["�
 const BANK_PLACES = ["聯邦", "兆豐", "農會", "超商"];
 const PERSONAL_PEOPLE = ["趙文榮", "趙洪漳", "趙浩鈞", "趙文彬", "趙苡真", "趙海成、趙正賢", "趙貴美", "江秀霞", "黃思敏", "趙淑芬", "許喻涵"];
 const PERSONAL_ACCOUNTS = PERSONAL_PEOPLE.map(p => "個人戶·" + p);
-const APP_STAMP = "2026-12-24-14-25";
-const APP_EDIT_COUNT = 2648;
+const APP_STAMP = "2026-12-24-15-05";
+const APP_EDIT_COUNT = 2649;
 const APP_VERSION = APP_STAMP + "-" + String(APP_EDIT_COUNT);
 const FILE_VER = (function () {
   try {
@@ -697,6 +697,7 @@ const STUDIO_FEE_VER = "20260831-2120";
 // ---------------------------------------------------------------------------
 const CHANGELOG = [
   { ver: APP_VERSION, items: [
+    {"text": "開立發票總覽每一格都能點擊編輯：套房與廠房、A4 直式與橫式預覽中，點任一格子（匯款日期、發票日期、買受人、房號、金額、帳戶、轉帳末五碼、合約開始、合約結束、剩餘天數、續約、備註）會跳出小編輯框，可直接修改並儲存；儲存後預覽與下載的 PDF 立即更新，修改內容存成雲端同步資料（依月份、套房／廠房、該列分別記錄，各裝置取較新的修改），重新整理也不會消失。已修改的格子可按「恢復自動值」還原系統原本算出的內容；在有對應租客的列修改「轉帳末五碼」時，租客資料的轉帳末五碼也會一起更新。預覽上方新增「點擊任一格子可編輯」提示（不會出現在 PDF）。", "head": "開立發票總覽格子可點擊編輯", "before": "changelog/2026-12-24-invoice-cell-edit-before.svg", "after": "changelog/2026-12-24-invoice-cell-edit-after.svg", "aud": ["開發者後台"]},
     {"text":"租客圖卡與開立發票總覽自動新增「轉帳末五碼」：(1) 新增純前端抽取函式 tenantLast5()，自動由租客帳戶後五碼（bankLast5／remitLast5 等）、兆豐已配對入帳紀錄（megaDeposits.payerLast5）、付款帳號欄位或備註中整理轉帳末五碼，不發起任何額外網路請求；(2) 每個租客名單圖卡在房號旁自動顯示精簡「末五碼 XXXXX」標籤（390px 手機版不換行不溢出，支援全主題含極黑），展開詳情亦固定提供「轉帳末五碼」可編輯欄位；(3) 套房與廠房「開立發票總覽」（A4 直式／橫式預覽與 PDF 下載）在「帳戶（農或兆）」旁新增「轉帳末五碼」欄並自動帶入；(4) 順手修補 app.js 中 SLIP_0915_VER 未宣告與 SEP115_CLOSE_VER 提前參考兩個常數宣告問題。其他功能、資料與 worker 未更動。","head":"租客圖卡與發票總覽新增末五碼","before":"changelog/2026-12-24-tenant-last5-before.svg","after":"changelog/2026-12-24-tenant-last5-after.svg","aud":["開發者後台"]}
   ] },
   { ver: "2026-12-24-13-15-2647", items: [
@@ -10266,7 +10267,24 @@ function normalize(data) {
   const seedMark = seedSnap(data);
   try { return normalizeSeeds(data); } finally { seedRestore(data, seedMark); }
 }
+var normalizeBootPending = false;
 function normalizeSeeds(data) {
+  try { return normalizeSeedsCore(data); } catch (err) {
+    // 2649: on startup, loadLocal() runs before some later const declarations are initialised, so a seed step can throw
+    // "before initialization" and the saved copy used to be discarded for the built-in seed. Keep the saved data instead
+    // and re-run normalize once the whole script has loaded, so local edits (e.g. invoice cell edits) survive a reload.
+    if (err instanceof ReferenceError && /before initialization/.test(String(err && err.message))) {
+      if (!data) data = structuredClone(SEED);
+      if (!normalizeBootPending) {
+        normalizeBootPending = true;
+        setTimeout(() => { try { if (state) { state = normalize(state); try { render(); } catch {} } } catch {} }, 0);
+      }
+      return data;
+    }
+    throw err;
+  }
+}
+function normalizeSeedsCore(data) {
   if (!data) data = structuredClone(SEED);
   if (!Array.isArray(data.rooms)) data.rooms = [];
   if (!Array.isArray(data.tenants)) data.tenants = [];
@@ -10357,6 +10375,7 @@ function normalizeSeeds(data) {
   if (!Array.isArray(data.errands)) data.errands = [];
   if (!Array.isArray(data.bankSlips)) data.bankSlips = [];
   if (!Array.isArray(data.megaDeposits)) data.megaDeposits = [];
+  if (!data.invoiceOverrides || typeof data.invoiceOverrides !== "object" || Array.isArray(data.invoiceOverrides)) data.invoiceOverrides = {};
   try { retitlePayOutErrands(data); } catch {}
   if (!Array.isArray(data.ledgerGone)) data.ledgerGone = [];
   if (!Array.isArray(data.checkouts)) data.checkouts = [];
@@ -17618,6 +17637,7 @@ function mergeSharedInto(target, other) {
   hydrateVaultBlobs(target);
   target.paidMarks = mergePaidMarkMaps(target.paidMarks, other.paidMarks);
   target.megaDeposits = mergeMegaDeposits(target.megaDeposits, other.megaDeposits);
+  target.invoiceOverrides = mergeInvoiceOverrides(target.invoiceOverrides, other.invoiceOverrides);
   applyPaidMarks(target);
   return target;
 }
@@ -18108,6 +18128,7 @@ async function pullCloudNow() {
       company: state.company, eSigns: state.eSigns, lunchSpots: state.lunchSpots, lunchHidden: state.lunchHidden,
       paidMarks: state.paidMarks,
       megaDeposits: state.megaDeposits,
+      invoiceOverrides: state.invoiceOverrides,
       devChats: state.devChats || chatStore(),
       chatImages: state.chatImages,
       chatImageGone: state.chatImageGone,
@@ -19229,6 +19250,7 @@ async function pushCloud() {
     state.roomWaitGone = settledWaits.roomWaitGone;
     try { stampTenantWaits(state); } catch {}
     const payload = Object.assign({}, remote || {}, state, {
+      invoiceOverrides: mergeInvoiceOverrides(remote && remote.invoiceOverrides, state.invoiceOverrides),
       updatedAt: state.updatedAt,
       company: state.company,
       ledgerGone: gone,
@@ -19443,6 +19465,7 @@ async function pushCloud() {
     if (res && res.status === 426) { try { showTooOld(); } catch {} throw new Error("client-too-old"); }
     if (!res.ok && remote) {
       const slim = Object.assign({}, remote, {
+        invoiceOverrides: payload.invoiceOverrides,
         updatedAt: Date.now(),
         books: payload.books,
         errands: payload.errands,
@@ -24799,7 +24822,9 @@ function studioInvoiceRow(no, room, t, info) {
       ? "no"
       : invoiceRenewChecked(t, room, item, note, no, invNo),
     stub: !!(part && part.kind === "stub"),
-    remark: aunt ? "房租現金交二姑" : bopokeTripleRemark(no, rent)
+    remark: aunt ? "房租現金交二姑" : bopokeTripleRemark(no, rent),
+    tenantId: (t && t.id) ? String(t.id) : "",
+    rowKey: (t && t.id) ? String(t.id) : ("r" + String(no))
   };
 }
 function bopokeTripleRemark(no, amount) {
@@ -24921,7 +24946,7 @@ function invoiceOverviewRows(kind) {
     if (!(a.remitYmd || a.invoiceYmd) && (b.remitYmd || b.invoiceYmd)) return 1;
     return String(a.room).localeCompare(String(b.room), "zh-Hant");
   });
-  return rows;
+  return applyInvoiceCellOverrides(rows, "studio", sheetYm());
 }
 function factoryInvoiceOverviewRows() {
   const keepChip = ui.tenantChip;
@@ -24979,7 +25004,9 @@ function factoryInvoiceOverviewRows() {
       start: rocSlash(src.leaseStart),
       end: rocSlash(src.leaseEnd),
       left: leaseDaysLeft(src.leaseEnd, ym === payYmNow() ? "" : monthEndYmd(ym)),
-      renew: /已續約/.test(note)
+      renew: /已續約/.test(note),
+      tenantId: (src && src.id) ? String(src.id) : "",
+      rowKey: (src && src.id) ? String(src.id) : ("r" + String((rooms[0] && (rooms[0].id || rooms[0].no)) || nos))
     });
   });
   rows.sort((a, b) => {
@@ -24990,7 +25017,7 @@ function factoryInvoiceOverviewRows() {
     if (!(a.remitYmd || a.invoiceYmd) && (b.remitYmd || b.invoiceYmd)) return 1;
     return String(a.room).localeCompare(String(b.room), "zh-Hant");
   });
-  return rows;
+  return applyInvoiceCellOverrides(rows, "factory", sheetYm());
 }
 const POST_1Y_RATE = { 2024: 0.016, 2025: 0.01725, 2026: 0.01725, 2027: 0.01725 };
 function postDepositRate(year) {
@@ -25319,6 +25346,83 @@ function showDepositImputedPreview() {
   // show the sheet first, draw the heavy canvas on the next frame so the tap feels instant
   requestAnimationFrame(() => setTimeout(() => { if (document.getElementById("invoice-preview-box")) paint(); }, 0));
 }
+
+// ---- 2649: 開立發票總覽 cell overrides (state.invoiceOverrides), keyed by "<ym>|<kind>|<rowKey>" ----
+const INVOICE_CELL_COLS = ["remitDate", "invoiceDate", "buyer", "room", "amount", "bank", "last5", "start", "end", "left", "renew", "remark"];
+const INVOICE_CELL_LABELS = { remitDate: "匯款日期", invoiceDate: "發票日期", buyer: "買受人", room: "房號", amount: "金額", bank: "帳戶", last5: "轉帳末五碼", start: "合約開始", end: "合約結束", left: "剩餘天數", renew: "續約", remark: "備註" };
+let invoiceCellHits = [];
+function invoiceOverrideKey(ym, kind, rowKey) {
+  return String(ym || payYmNow()).slice(0, 7) + "|" + (kind === "factory" ? "factory" : "studio") + "|" + String(rowKey || "");
+}
+function invoiceOverrideFields(ym, kind, rowKey) {
+  const m = state && state.invoiceOverrides;
+  const e = m && typeof m === "object" ? m[invoiceOverrideKey(ym, kind, rowKey)] : null;
+  return e && e.fields && typeof e.fields === "object" ? e.fields : null;
+}
+function invoiceAutoCellText(row, k) {
+  let val = row[k];
+  if (k === "amount") val = Number(val) ? Number(val).toLocaleString("zh-TW") : "";
+  if (k === "renew") val = row.renew === "no" ? "×" : (row.renew ? "✓" : "");
+  if (k === "left") val = val === "" || val == null ? "" : String(val);
+  if (k === "remark") val = val || "";
+  return String(val == null ? "" : val);
+}
+function invoiceShownCellText(row, k) {
+  if (row && row._ov && Object.prototype.hasOwnProperty.call(row._ov, k)) {
+    let v = String(row._ov[k] == null ? "" : row._ov[k]);
+    if (k === "amount") {
+      const raw = v.replace(/[,，\s]/g, "");
+      if (/^\d+(\.\d+)?$/.test(raw)) v = Number(raw).toLocaleString("zh-TW");
+    }
+    return v;
+  }
+  return invoiceAutoCellText(row, k);
+}
+function applyInvoiceCellOverrides(rows, kind, ym) {
+  (rows || []).forEach((row, i) => {
+    if (!row) return;
+    if (!row.rowKey) row.rowKey = "i" + i + "-" + String(row.room || "");
+    const f = invoiceOverrideFields(ym, kind, row.rowKey);
+    const ov = {};
+    if (f) INVOICE_CELL_COLS.forEach(k => { if (Object.prototype.hasOwnProperty.call(f, k)) ov[k] = String(f[k] == null ? "" : f[k]); });
+    row._ov = ov;
+  });
+  return rows;
+}
+function mergeInvoiceOverrides(a, b) {
+  const out = {};
+  [a, b].forEach(src => {
+    if (!src || typeof src !== "object" || Array.isArray(src)) return;
+    Object.keys(src).forEach(k => {
+      const x = src[k];
+      if (!x || typeof x !== "object") return;
+      const prev = out[k];
+      if (!prev || (Number(x.editedAt) || 0) >= (Number(prev.editedAt) || 0)) {
+        out[k] = { fields: Object.assign({}, (x.fields && typeof x.fields === "object") ? x.fields : {}), editedAt: Number(x.editedAt) || 0 };
+      }
+    });
+  });
+  const keys = Object.keys(out);
+  if (keys.length > 3000) {
+    keys.sort((p, q) => (out[p].editedAt || 0) - (out[q].editedAt || 0)).slice(0, keys.length - 3000).forEach(k => delete out[k]);
+  }
+  return out;
+}
+function setInvoiceCellOverride(ym, kind, hit, value, clear) {
+  if (!state.invoiceOverrides || typeof state.invoiceOverrides !== "object" || Array.isArray(state.invoiceOverrides)) state.invoiceOverrides = {};
+  const key = invoiceOverrideKey(ym, kind, hit.rowKey);
+  const prev = state.invoiceOverrides[key];
+  const fields = Object.assign({}, (prev && prev.fields) || {});
+  if (clear) delete fields[hit.colKey];
+  else fields[hit.colKey] = String(value == null ? "" : value).trim();
+  state.invoiceOverrides[key] = { fields, editedAt: Date.now() };
+  if (hit.colKey === "last5" && hit.tenantId && !clear) {
+    const t = (state.tenants || []).find(x => x && String(x.id) === String(hit.tenantId));
+    if (t) { t.bankLast5 = String(value == null ? "" : value).trim(); t.editedAt = Date.now(); }
+  }
+  try { markCloudDirty(); } catch {}
+  save();
+}
 function drawInvoiceOverviewCanvas(rows, kind, orient, ym) {
   const portrait = orient !== "landscape";
   const W = portrait ? 1754 : 2480;
@@ -25413,6 +25517,7 @@ function drawInvoiceOverviewCanvas(rows, kind, orient, ym) {
       ctx.fillText(c.h, c.x + c.pw / 2, tableTop + headH / 2);
     }
   });
+  const hits = [];
   rows.forEach((row, i) => {
     const y = tableTop + headH + i * rowH;
     ctx.fillStyle = i % 2 ? "#f6f8f6" : "#ffffff";
@@ -25425,11 +25530,15 @@ function drawInvoiceOverviewCanvas(rows, kind, orient, ym) {
       ctx.moveTo(c.x, y);
       ctx.lineTo(c.x, y + rowH);
       ctx.stroke();
-      let val = row[c.k];
-      if (c.k === "amount") val = Number(val) ? Number(val).toLocaleString("zh-TW") : "";
-      if (c.k === "renew") val = row.renew === "no" ? "×" : (row.renew ? "✓" : "");
-      if (c.k === "left") val = val === "" || val == null ? "" : String(val);
-      if (c.k === "remark") val = val || "";
+      const val = invoiceShownCellText(row, c.k);
+      hits.push({
+        rowKey: String(row.rowKey || ""), tenantId: String(row.tenantId || ""), rowIdx: i,
+        colKey: c.k, colLabel: INVOICE_CELL_LABELS[c.k] || c.h,
+        rowLabel: [String(row.room || ""), String(row.buyer || "")].filter(Boolean).join(" "),
+        x: c.x, y, w: c.pw, h: rowH,
+        currentVal: val, autoVal: invoiceAutoCellText(row, c.k),
+        overridden: !!(row._ov && Object.prototype.hasOwnProperty.call(row._ov, c.k))
+      });
       ctx.fillStyle = "#24332a";
       const size = c.k === "remark" ? 20 : (c.k === "last5" ? 22 : 28);
       ctx.font = (c.k === "buyer" ? "700 " : "600 ") + size + "px \"Noto Sans TC\",\"PingFang TC\",\"Microsoft JhengHei\",sans-serif";
@@ -25457,7 +25566,8 @@ function drawInvoiceOverviewCanvas(rows, kind, orient, ym) {
   }
   if (line) lines.push(line);
   lines.forEach((ln, i) => ctx.fillText(ln, pad, Math.min(bottom + 12 + i * 22, H - 26)));
-  return { dataUrl: canvas.toDataURL("image/jpeg", 0.93), w: W, h: H };
+  invoiceCellHits = hits;
+  return { dataUrl: canvas.toDataURL("image/jpeg", 0.93), w: W, h: H, hits, kind };
 }
 async function downloadJpegPagesPdf(pages, filename, landscape) {
   if (!pages || !pages.length) return;
@@ -25773,6 +25883,7 @@ function bindInvoiceFormZoom(sc) {
 }
 function closeInvoicePreview() {
   bindPreviewGestureLock(false);
+  try { closeInvoiceCellEditor(); } catch {}
   const el = document.getElementById("invoice-preview-box");
   if (el) el.remove();
   resetPageZoom();
@@ -25831,6 +25942,7 @@ function showInvoiceOverviewPreview() {
       ${invoicePaperBarHtml()}
       <button type="button" class="btn-navy" id="inv-prev-pdf" style="width:auto;padding:8px 14px">下載 PDF</button>
     </div>
+    <div class="inv-cell-hint">點擊任一格子可編輯</div>
     <div class="invoice-preview-scroll"><img src="" alt="開立發票總覽預覽"></div>`);
   const sc = document.querySelector("#invoice-preview-box .invoice-preview-scroll");
   if (sc) sc.onMonthSwipe = dir => {
@@ -25855,6 +25967,7 @@ function showInvoiceOverviewPreview() {
     }, 240);
   };
   bindInvoicePaper(paint);
+  bindInvoiceCellEdit(kind, () => page, () => paint());
   document.getElementById("inv-prev-pdf").onclick = e => {
     e.preventDefault();
     e.stopPropagation();
@@ -25863,6 +25976,123 @@ function showInvoiceOverviewPreview() {
   };
   // show the sheet first, draw the heavy canvas on the next frame so the tap feels instant
   requestAnimationFrame(() => setTimeout(() => { if (document.getElementById("invoice-preview-box")) paint(); }, 0));
+}
+
+// ---- 2649: tap a cell in the 開立發票總覽 preview to edit it ----
+function closeInvoiceCellEditor() {
+  const el = document.getElementById("inv-cell-editor");
+  if (el) el.remove();
+}
+function invoiceCellAt(img, page, clientX, clientY) {
+  if (!img || !page || !page.hits || !page.hits.length) return null;
+  const rect = img.getBoundingClientRect();
+  if (!rect.width || !rect.height) return null;
+  const cx = (clientX - rect.left) * (page.w / rect.width);
+  const cy = (clientY - rect.top) * (page.h / rect.height);
+  return page.hits.find(h => cx >= h.x && cx < h.x + h.w && cy >= h.y && cy < h.y + h.h) || null;
+}
+function openInvoiceCellEditor(hit, kind, ym, repaint) {
+  closeInvoiceCellEditor();
+  const box = document.getElementById("invoice-preview-box");
+  if (!box || !hit) return;
+  const live = () => {
+    invoiceSheetYm = ym;
+    let rows = [];
+    try { rows = invoiceOverviewRows(kind); } catch {}
+    invoiceSheetYm = "";
+    const row = rows.find(r => r && String(r.rowKey) === String(hit.rowKey));
+    if (!row) return hit;
+    const f = invoiceOverrideFields(ym, kind, hit.rowKey);
+    const overridden = !!(f && Object.prototype.hasOwnProperty.call(f, hit.colKey));
+    return Object.assign({}, hit, { currentVal: invoiceShownCellText(row, hit.colKey), autoVal: invoiceAutoCellText(row, hit.colKey), overridden });
+  };
+  const cur = live();
+  const ed = document.createElement("div");
+  ed.id = "inv-cell-editor";
+  ed.className = "inv-cell-editor";
+  ed.setAttribute("role", "dialog");
+  ed.setAttribute("aria-modal", "true");
+  const title = (cur.rowLabel ? cur.rowLabel + " · " : "") + cur.colLabel;
+  ed.innerHTML = '<div class="inv-cell-card">'
+    + '<div class="inv-cell-title"></div>'
+    + '<input type="text" class="inv-cell-input" autocomplete="off" enterkeyhint="done">'
+    + '<div class="inv-cell-auto"></div>'
+    + '<div class="inv-cell-btns">'
+    + '<button type="button" class="inv-cell-cancel">取消</button>'
+    + '<button type="button" class="inv-cell-reset">恢復自動值</button>'
+    + '<button type="button" class="inv-cell-save">儲存</button>'
+    + '</div></div>';
+  ed.querySelector(".inv-cell-title").textContent = title;
+  const input = ed.querySelector(".inv-cell-input");
+  input.value = cur.currentVal || "";
+  if (cur.colKey === "renew") input.placeholder = "✓ 已續約／× 不續約／留空";
+  const autoEl = ed.querySelector(".inv-cell-auto");
+  autoEl.textContent = "自動值：" + (cur.autoVal || "（空白）");
+  const reset = ed.querySelector(".inv-cell-reset");
+  reset.disabled = !cur.overridden;
+  reset.hidden = !cur.overridden;
+  const stop = e => e.stopPropagation();
+  ["pointerdown", "pointerup", "click", "dblclick", "wheel", "touchstart", "touchmove"].forEach(t => ed.addEventListener(t, stop));
+  const edOpenedAt = Date.now();
+  // a touch tap can deliver its click late (after the opening tap's pointerup); don't let that stray click dismiss the editor
+  ed.addEventListener("click", e => { if (e.target === ed && Date.now() - edOpenedAt > 700) closeInvoiceCellEditor(); });
+  const done = () => { closeInvoiceCellEditor(); try { repaint(); } catch {} };
+  ed.querySelector(".inv-cell-cancel").onclick = e => { e.preventDefault(); closeInvoiceCellEditor(); };
+  ed.querySelector(".inv-cell-save").onclick = e => {
+    e.preventDefault();
+    setInvoiceCellOverride(ym, kind, cur, input.value, false);
+    done();
+    try { toast("已儲存「" + cur.colLabel + "」"); } catch {}
+  };
+  reset.onclick = e => {
+    e.preventDefault();
+    if (reset.disabled) return;
+    setInvoiceCellOverride(ym, kind, cur, "", true);
+    done();
+    try { toast("已恢復自動值"); } catch {}
+  };
+  input.addEventListener("keydown", e => {
+    if (e.key === "Enter") { e.preventDefault(); ed.querySelector(".inv-cell-save").click(); }
+    else if (e.key === "Escape") { e.preventDefault(); closeInvoiceCellEditor(); }
+  });
+  box.appendChild(ed);
+  setTimeout(() => { try { input.focus(); input.select(); } catch {} }, 30);
+}
+function bindInvoiceCellEdit(kind, getPage, repaint) {
+  const box = document.getElementById("invoice-preview-box");
+  const sc = box && box.querySelector(".invoice-preview-scroll");
+  const img = sc && sc.querySelector("img");
+  if (!img || img.dataset.cellEdit === "1") return;
+  img.dataset.cellEdit = "1";
+  img.classList.add("inv-cell-editable");
+  // pointer events on the <img> are retargeted to the scroll container (it uses setPointerCapture), so listen there
+  let down = null;
+  const inside = (x, y) => { const r = img.getBoundingClientRect(); return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom; };
+  sc.addEventListener("pointerdown", e => {
+    if (down) { down.multi = true; return; }
+    down = { x: e.clientX, y: e.clientY, id: e.pointerId, t: Date.now(), multi: false, moved: false, on: inside(e.clientX, e.clientY) };
+  }, true);
+  sc.addEventListener("pointermove", e => {
+    if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 9) down.moved = true;
+  }, true);
+  sc.addEventListener("pointercancel", () => { down = null; }, true);
+  sc.addEventListener("pointerup", e => {
+    const d = down;
+    down = null;
+    if (!d || !d.on || d.moved || d.multi) return;
+    if (Date.now() - d.t > 700) return;
+    if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 9) return;
+    if (Math.abs(Number(sc._monthDx) || 0) > 8) return;
+    // open after the tap's click event has been dispatched, otherwise that click lands on the new backdrop and closes it
+    const cx = e.clientX, cy = e.clientY;
+    setTimeout(() => {
+      if (!document.getElementById("invoice-preview-box")) return;
+      const page = getPage();
+      const hit = invoiceCellAt(img, page, cx, cy);
+      if (!hit) return;
+      openInvoiceCellEditor(hit, kind, String(ui.invoiceYm || payYmNow()).slice(0, 7), repaint);
+    }, 0);
+  });
 }
 function bindInvoiceOverviewBtn() {
   const btn = document.getElementById("invoice-overview-btn");

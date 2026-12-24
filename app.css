@@ -10630,3 +10630,23 @@ html[data-theme="void"] .swipe-reveal { background: #06c755; }
 .mega-log-list { display: grid; gap: 6px; margin-top: 10px; }
 .mega-log-item { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; padding-top: 6px; border-top: 1px solid var(--line, rgba(0,0,0,.08)); font-size: 13px; }
 
+
+/* ---- 2649: 開立發票總覽 cell click-to-edit ---- */
+.invoice-preview img.inv-cell-editable { cursor: pointer; }
+.inv-cell-hint { flex: 0 0 auto; align-self: center; margin: 2px 0 4px; padding: 3px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; color: #e8f0ea; background: rgba(255,255,255,.14); letter-spacing: .02em; }
+.inv-cell-editor { position: absolute; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(0,0,0,.45); }
+.inv-cell-card { width: min(340px, 100%); box-sizing: border-box; background: var(--card, #fff); color: var(--ink, #1f2c27); border-radius: 16px; padding: 16px; box-shadow: 0 12px 40px rgba(0,0,0,.35); display: flex; flex-direction: column; gap: 10px; }
+.inv-cell-title { font-size: 16px; font-weight: 800; line-height: 1.35; word-break: break-all; }
+.inv-cell-input { width: 100%; box-sizing: border-box; font-size: 17px; padding: 10px 12px; border-radius: 10px; border: 1.5px solid rgba(31,61,43,.28); background: #fff; color: #1f2c27; outline: none; }
+.inv-cell-input:focus { border-color: #2f6b45; box-shadow: 0 0 0 3px rgba(47,107,69,.18); }
+.inv-cell-auto { font-size: 12px; color: var(--muted, #5f6f6a); word-break: break-all; }
+.inv-cell-btns { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+.inv-cell-btns button { border: 0; border-radius: 10px; padding: 9px 14px; font-size: 15px; font-weight: 700; cursor: pointer; background: rgba(31,61,43,.08); color: #1f3d2b; }
+.inv-cell-btns .inv-cell-save { background: #1f3d2b; color: #fff; }
+.inv-cell-btns .inv-cell-reset[disabled] { opacity: .45; cursor: default; }
+html[data-theme="void"] .inv-cell-card { background: #1c1c1c; color: #e6e6e6; border: 1px solid #3a3a3a; }
+html[data-theme="void"] .inv-cell-input { background: #2a2a2a; color: #f0f0f0; border-color: #4a4a4a; }
+html[data-theme="void"] .inv-cell-input:focus { border-color: #8a8a8a; box-shadow: 0 0 0 3px rgba(255,255,255,.12); }
+html[data-theme="void"] .inv-cell-auto { color: #a8a8a8; }
+html[data-theme="void"] .inv-cell-btns button { background: #333; color: #e6e6e6; }
+html[data-theme="void"] .inv-cell-btns .inv-cell-save { background: #5a5a5a; color: #fff; }
