@@ -10605,3 +10605,23 @@ html[data-theme="void"] .swipe-reveal { background: #06c755; }
 .notify-catalog-toggle .pref-chev { flex: none; }
 .notify-catalog-toggle.open .pref-chev { transform: translateY(1px) rotate(225deg); }
 .notify-catalog-wrap > .pref-preview-in > .notify-names { margin-top: 10px; }
+
+/* v2647: Mega Bank auto-reconcile card */
+.mega-card { display: grid; gap: 10px; border-left: 4px solid #b23b34; }
+.mega-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px; }
+.mega-row { display: grid; gap: 8px; padding-top: 10px; border-top: 1px solid var(--line, rgba(0,0,0,.08)); }
+.mega-meta { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px; font-size: 14px; }
+.mega-meta b { font-size: 16px; color: var(--ink); }
+.mega-reason { color: #b23b34; }
+.mega-controls { display: grid; gap: 6px; }
+.mega-select { width: 100%; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line, rgba(0,0,0,.16)); background: var(--card, #fff); color: var(--ink); font-size: 14px; }
+.mega-rem { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+.mega-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.mega-actions button { flex: 1 1 130px; }
+.mega-log-details { padding: 10px 14px; }
+.mega-log-sum { cursor: pointer; font-weight: 700; font-size: 14px; color: var(--ink); list-style: none; }
+.mega-log-sum::-webkit-details-marker { display: none; }
+.mega-log-sum::before { content: "▸ "; display: inline-block; transition: transform .15s; }
+.mega-log-details[open] .mega-log-sum::before { content: "▾ "; }
+.mega-log-list { display: grid; gap: 6px; margin-top: 10px; }
+.mega-log-item { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; padding-top: 6px; border-top: 1px solid var(--line, rgba(0,0,0,.08)); font-size: 13px; }

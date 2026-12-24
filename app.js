@@ -45,8 +45,8 @@ const ACCOUNT_BANKS = { "統潔": ["聯邦", "農會", "兆豐"], "信潔": ["�
 const BANK_PLACES = ["聯邦", "兆豐", "農會", "超商"];
 const PERSONAL_PEOPLE = ["趙文榮", "趙洪漳", "趙浩鈞", "趙文彬", "趙苡真", "趙海成、趙正賢", "趙貴美", "江秀霞", "黃思敏", "趙淑芬", "許喻涵"];
 const PERSONAL_ACCOUNTS = PERSONAL_PEOPLE.map(p => "個人戶·" + p);
-const APP_STAMP = "2026-12-23-18-58";
-const APP_EDIT_COUNT = 2646;
+const APP_STAMP = "2026-12-24-13-15";
+const APP_EDIT_COUNT = 2647;
 const APP_VERSION = APP_STAMP + "-" + String(APP_EDIT_COUNT);
 const FILE_VER = (function () {
   try {
@@ -633,6 +633,9 @@ const STUDIO_FEE_VER = "20260831-2120";
 // ---------------------------------------------------------------------------
 const CHANGELOG = [
   { ver: APP_VERSION, items: [
+    {"text":"兆豐銀行即時入帳通知「零 AI 全自動對帳」：(1) 新增 Pages Function 端點 /api/mega-deposit，接收統潔 Gmail 腳本送入的兆豐入帳通知信（支援結構化欄位與 HTML 備援解析），以通知序號嚴格去重，完全不消耗 AI 用量；(2) 金額與房客帳戶後五碼唯一吻合時自動標記本月已繳（paidVia: mega-auto），並自動寫入帳本與操作日誌；若本月已繳，則依預繳規則自動記為下個月預繳（實繳日記實際轉帳日、發票開立日記預繳月份 1 號）；100 元以下測試轉帳自動歸為測試紀錄不誤判；(3) 找不到後五碼、金額不符或多戶重複時不誤標，改記為待確認並推播 App 提醒（不發官方 LINE），管理員可在租客頁「兆豐入帳待確認」卡片一鍵指定房客並標已繳（可順便記住後五碼）或忽略非租金款項，下方另附預設收合的近期對帳紀錄；(4) 不增加額外輪詢迴圈，沿用現有雲端同步，並在 tools/mega-gmail-gas.gs 備妥可直接貼上的 Gmail 排程腳本。其他功能、資料與 worker 未更動。","head":"兆豐入帳零 AI 自動對帳","before":"changelog/2026-12-24-mega-auto-reconcile-before.svg","after":"changelog/2026-12-24-mega-auto-reconcile-after.svg","aud":["開發者後台"]}
+  ] },
+  { ver: "2026-12-23-18-58-2646", items: [
     { text: "租客端報修與設定頁優化：(1) 租客報修類型不再預設選「冷氣」，改為預設不選；沒選類型就按「提交報修」時不會送出，會提示「請先選擇報修類型」，並把類型選項框起來提醒；(2) 報修表單新增「方便維修時段」，可複選平日上午／平日下午／平日晚上／假日皆可，也可以自行輸入，租客與管理員的報修卡片都會顯示；(3) 尚未完成的報修，租客可在報修卡片按「補充說明／補照片」補上說明、照片或影片，補充內容附時間，租客與管理員卡片都會列出；(4) 報修卡片在維修車動畫下方加上四步驟文字進度「已送出 → 已安排時間 → 處理中 → 已完成」，依狀態與預約時間標示目前步驟，各主題對比皆達 AA；(5) 租客設定頁的 12 種通知預覽範例改為預設收合，點「通知預覽範例（共 12 種，點擊展開）」才展開；(6) 租客首頁「我的房間」圖卡上方間距由 8px 調整為 26px，與下方到「繳費狀態」的間距一致。舊的報修資料不受影響，其他功能、資料與 worker 未更動。", head: "租客報修與設定頁優化", before: "changelog/2026-12-23-tenant-repair-ux-before.svg", after: "changelog/2026-12-23-tenant-repair-ux-after.svg", aud: ["開發者後台"] },
     { text: "色彩搭配與閱讀對比優化：(1) 全站灰綠色次要說明文字由 #7a8a85 加深為 #5f6f6a，極白、極灰主題由 #8a8a8a 加深為 #666666，奶油主題由 #8d8a82 加深為 #6b6861，部分原本寫死的淡灰綠也改為跟著主題的次要字色；(2) 首頁「本月已繳」印章字由 9px 放大為 11px，顏色由 #5e7a55 加深為 #46603e 並取消淡化；(3) 租約行事曆星期列平日加深，週日、週六改為清楚的紅色；行程行事曆的平日由 #9aa3af 加深為 #5f6873，週末由 #e25b5b 加深為 #b23b34；(4)「看租約」等標題旁連結改用較深的主題色，沙金主題另用深古銅金 #8a6a35；(5) 租客卡左滑露出的 LINE 綠底由 #06c755 加深為 #047a34，白字更清楚；(6) 沙金主題的白字按鈕底色由 #b08948 加深為 #8a6a35。未繳的紅色系維持不變，其他功能、資料與 worker 未更動。", head: "色彩搭配與閱讀對比優化", before: "changelog/2026-12-23-contrast-before.svg", after: "changelog/2026-12-23-contrast-after.svg", aud: ["開發者後台"] },
     { text: "租客端介面優化：(1) 租客首頁把「我的房間」與「繳費狀態」移到最上方，租金繳費通知、續約詢問等提醒卡與「管理員公告」改排在其下方，手機一打開就先看到自己的房間和繳費狀態；(2) 管理員公告預設只顯示最新一則的標題加兩行摘要，下方提示「展開全文」或「共 N 則，點擊展開」，點擊公告或「管理員公告」標題即展開全文與其餘公告，再點一次收合；原本的「發送訊息」、單則收合「−」、愛心、留言、圖片檢視與已讀邏輯都維持不變；(3) 繳費頁的「租金繳費通知」不再顯示重複的「前往繳費」按鈕（首頁的「前往繳費」保留），讓「回報已繳費並附上截圖」更容易看到；(4) 已繳時的「已回報本月已繳費」改為清楚的淺綠底深綠字加細邊框，並固定停在底部導覽列上方，不再被遮住。其他功能、資料與 worker 未更動。", head: "租客首頁排序與繳費頁優化", before: "changelog/2026-12-23-tenant-home-pay-before.svg", after: "changelog/2026-12-23-tenant-home-pay-after.svg", aud: ["開發者後台"] }
@@ -10235,6 +10238,7 @@ function normalizeSeeds(data) {
   data.books = data.books.filter(b => b && b.id !== "bk1787845528053");
   if (!Array.isArray(data.errands)) data.errands = [];
   if (!Array.isArray(data.bankSlips)) data.bankSlips = [];
+  if (!Array.isArray(data.megaDeposits)) data.megaDeposits = [];
   try { retitlePayOutErrands(data); } catch {}
   if (!Array.isArray(data.ledgerGone)) data.ledgerGone = [];
   if (!Array.isArray(data.checkouts)) data.checkouts = [];
@@ -17558,9 +17562,27 @@ function mergeSharedInto(target, other) {
   applyBookVaultGone(target);
   hydrateVaultBlobs(target);
   target.paidMarks = mergePaidMarkMaps(target.paidMarks, other.paidMarks);
+  target.megaDeposits = mergeMegaDeposits(target.megaDeposits, other.megaDeposits);
   applyPaidMarks(target);
   return target;
 }
+function mergeMegaDeposits(a, b) {
+  const map = new Map();
+  [].concat(a || [], b || []).forEach(x => {
+    if (!x || typeof x !== "object") return;
+    const k = String(x.noticeId || x.id || "");
+    if (!k) return;
+    const prev = map.get(k);
+    if (!prev) { map.set(k, Object.assign({}, x)); return; }
+    const pAt = Math.max(Number(prev.resolvedAt) || 0, Number(prev.editedAt) || 0, Number(prev.receivedAt) || 0);
+    const nAt = Math.max(Number(x.resolvedAt) || 0, Number(x.editedAt) || 0, Number(x.receivedAt) || 0);
+    map.set(k, nAt >= pAt ? Object.assign({}, prev, x) : Object.assign({}, x, prev));
+  });
+  return [...map.values()]
+    .sort((p, q) => (Number(p.receivedAt) || 0) - (Number(q.receivedAt) || 0))
+    .slice(-300);
+}
+
 function unionGone(a, b) {
   return [...new Set([].concat(a || [], b || []).map(x => String(x || "")).filter(Boolean))];
 }
@@ -18030,6 +18052,7 @@ async function pullCloudNow() {
       bookVaultGone: state.bookVaultGone,
       company: state.company, eSigns: state.eSigns, lunchSpots: state.lunchSpots, lunchHidden: state.lunchHidden,
       paidMarks: state.paidMarks,
+      megaDeposits: state.megaDeposits,
       devChats: state.devChats || chatStore(),
       chatImages: state.chatImages,
       chatImageGone: state.chatImageGone,
@@ -25806,6 +25829,7 @@ function bindInvoiceOverviewBtn() {
       showDepositImputedPreview();
     };
   }
+  if (typeof bindMegaDeposits === "function") bindMegaDeposits();
 }
 async function downloadContractsPdf(images, filename, opts) {
   if (!images || !images.length) { toast("尚無合約書圖檔可下載"); return; }
@@ -36413,7 +36437,7 @@ function payView() {
         ${prepaidAheadHtml(t, r) ? `<div class="small" style="margin-top:8px">${escapeHtml(prepaidAheadHtml(t, r))}。下個月 1 號起這筆直接顯示已繳，不用再匯。</div>` : ""}
         <div class="small">${r.no}　${escapeHtml(t && t.name ? t.name : "")}</div>
         <div style="margin-top:10px"><span class="pay-pill ${pay.cls}">${pay.text}</span>
-          ${t && t.paidVia === "line" ? `<span class="badge rented" style="margin-left:6px">LINE 已通知</span>` : t && t.paidVia === "app" ? `<span class="badge doing" style="margin-left:6px">App 回報</span>` : ""}</div>
+          ${t && t.paidVia === "mega-auto" ? `<span class="badge rented" style="margin-left:6px">兆豐自動對帳</span>` : t && t.paidVia === "line" ? `<span class="badge rented" style="margin-left:6px">LINE 已通知</span>` : t && t.paidVia === "app" ? `<span class="badge doing" style="margin-left:6px">App 回報</span>` : ""}</div>
         <div class="row" style="margin-top:10px"><span class="k">${firstPay ? "收款方式" : "實際匯款日"}</span><span class="v">${firstPay ? (paid ? firstPayWayLabel(t, firstPay) + "已收" : firstPayWayLabel(t, firstPay)) : remitDateLabel(t)}</span></div>
       </div>
       ${firstPay && split && split.way === "cash" ? `<div class="card card-body slide-left" style="margin-top:12px"><div class="small">第一次付款</div><div style="font-weight:700;margin-top:4px">簽約現場現金 ${money(firstPay.total)}</div><div class="small" style="margin-top:6px">之後每月租金匯兆豐。電費每度 NT$ 5.5。</div></div>` : ""}
@@ -38514,7 +38538,8 @@ function tabBadgeCount(id) {
     const unpaid = state.tenants.filter(t => !t.paid && !isDemoTenant(t)).length;
     const renew = (state.renewals || []).filter(x => x.status !== "done").length;
     const chat = isDeveloper() ? chatUnreadTotal() : 0;
-    return unpaid + renew + chat;
+    const mega = typeof megaUnmatchedCount === "function" ? megaUnmatchedCount() : 0;
+    return unpaid + renew + chat + mega;
   }
   return 0;
 }
@@ -42802,7 +42827,7 @@ function dashOverviewHtml(part) {
         ${state.tenants.filter(t => isDashTenant(t) && t.paid && (t.paidVia || t.lineNotified)).length
           ? state.tenants.filter(t => isDashTenant(t) && t.paid && (t.paidVia || t.lineNotified)).slice().sort((a, b) => String(b.paidAt || "").localeCompare(String(a.paidAt || ""))).map(t => {
               const room = state.rooms.find(x => x.id === t.roomId);
-              return `<div class="mini clickable" data-admin-room="${t.roomId}"><b>${room ? room.no : ""} ·${escapeHtml(t.name)}</b><span>${t.lineNotified ? "LINE 已通知" : "App 回報"}</span></div>`;
+              return `<div class="mini clickable" data-admin-room="${t.roomId}"><b>${room ? room.no : ""} ·${escapeHtml(t.name)}</b><span>${t.paidVia === "mega-auto" ? "兆豐自動" : t.lineNotified ? "LINE 已通知" : "App 回報"}</span></div>`;
             }).join("")
           : `<div class="empty">尚無 App／LINE 繳費回報</div>`}
       </div>
@@ -45171,7 +45196,7 @@ function tenantEntryDetailsHtml(kind, entry) {
       ${kind !== "factory" ? teField("實際匯款日", "remitOn", t.id, r && r.id, ymdOf(t.remitOn) || "", "date") : ""}
       ${kind !== "factory" ? teField("本月收款日", "paidOn", t.id, r && r.id, tenantPaidOnValue(t), "date") : ""}
       ${kind !== "factory" ? formerTenantsOf(r && r.id, t && t.name).map(f => `<div class="row wrap"><span class="k">前任</span><span class="v">${escapeHtml(f.name)}${f.leftOn ? "　至 " + escapeHtml(f.leftOn) : ""}</span></div>`).join("") : ""}
-      ${t.paidVia || t.lineNotified ? `<div class="row"><span class="k">繳費回報</span><span class="v">${t.lineNotified || t.paidVia === "line" ? "官方 LINE 已通知" : "App 已回報"}</span></div>` : ""}
+      ${t.paidVia || t.lineNotified ? `<div class="row"><span class="k">繳費回報</span><span class="v">${t.paidVia === "mega-auto" ? "兆豐自動對帳" : t.lineNotified || t.paidVia === "line" ? "官方 LINE 已通知" : "App 已回報"}</span></div>` : ""}
       ${kind !== "factory" ? teField("登入密碼", "loginPass", t.id, r && r.id, t.loginPass || "", "text", "完整手機號碼") : ""}
       ${(() => {
         const bound = r && lineBindForRoom(r.no);
@@ -46203,6 +46228,204 @@ function bindTenantListTools() {
   bindTenantEdits();
   bindHandover();
   bindOps();
+  bindMegaDeposits();
+}
+
+function megaUnmatchedList() {
+  return (Array.isArray(state.megaDeposits) ? state.megaDeposits : [])
+    .filter(x => x && x.status === "unmatched")
+    .slice()
+    .sort((a, b) => (Number(b.receivedAt) || 0) - (Number(a.receivedAt) || 0));
+}
+function megaUnmatchedCount() {
+  return megaUnmatchedList().length;
+}
+function megaReasonText(x) {
+  const r = String((x && x.reason) || "");
+  if (r === "no_last5_match") return "找不到相符後五碼";
+  if (r === "amount_mismatch") return "金額不符" + (x && x.expectedAmount ? "（應繳 " + money(x.expectedAmount) + "）" : "");
+  if (r === "multiple_last5_matches") return "多戶後五碼重複";
+  if (r === "no_payer_last5") return "信件無付款人後五碼";
+  if (r === "already_paid_amount_mismatch") return "本月已繳且與下月租金不符";
+  if (r === "possible_duplicate_same_day") return "同日已有繳費紀錄（疑重複）";
+  if (r === "wrong_account") return "入帳帳號不符";
+  if (r === "invalid_amount_or_currency") return "幣別或金額異常";
+  return "待人工確認";
+}
+function megaStatusLabel(s) {
+  if (s === "matched") return "已自動標已繳";
+  if (s === "matched_prepaid") return "已自動記預繳";
+  if (s === "manual_matched") return "已手動指定";
+  if (s === "ignored") return "已忽略";
+  if (s === "ignored_test") return "測試小額";
+  return "待確認";
+}
+function megaActiveTenantOptions(x) {
+  const cands = Array.isArray(x && x.candidates) ? x.candidates : [];
+  const candNos = new Set(cands.map(c => String(c.no || "")));
+  const opts = [];
+  (state.rooms || []).forEach(room => {
+    if (!room || room.demo || room.kind === "factory" || !/^(68|70|72|76)\d{2}$/.test(String(room.no || ""))) return;
+    const t = (state.tenants || []).find(p => p && p.roomId === room.id && !p.former && !p.incoming && !p.demo && !p.prospect && !p.applyPending);
+    if (!t) return;
+    const rent = Number(typeof studioContractRent === "function" ? studioContractRent(t, room) : (t.rent || room.rent)) || 0;
+    opts.push({
+      no: String(room.no),
+      id: t.id,
+      name: t.name || "",
+      rent,
+      isCand: candNos.has(String(room.no))
+    });
+  });
+  opts.sort((a, b) => (b.isCand - a.isCand) || a.no.localeCompare(b.no));
+  const preselect = cands.length === 1 ? String(cands[0].no || "") : "";
+  return '<option value="">選擇房客…</option>' + opts.map(o =>
+    '<option value="' + escapeHtml(o.id) + '"' + (o.no === preselect ? ' selected' : '') + '>' +
+    (o.isCand ? '★ ' : '') + escapeHtml(o.no) + ' ' + escapeHtml(o.name) +
+    (o.rent ? '（' + money(o.rent) + '）' : '') + '</option>'
+  ).join("");
+}
+function megaDepositsCardHtml() {
+  if (!ui || ui.role !== "admin" || pushLookOnly()) return "";
+  const all = Array.isArray(state.megaDeposits) ? state.megaDeposits : [];
+  if (!all.length) return "";
+  const unmatched = megaUnmatchedList();
+  const recent = all.filter(x => x && x.status !== "unmatched").slice().sort((a, b) => (Number(b.receivedAt) || 0) - (Number(a.receivedAt) || 0)).slice(0, 15);
+  const unmHtml = unmatched.length ? (
+    '<div class="card card-body mega-card" id="mega-deposits-card">' +
+      '<div class="mega-head">' +
+        '<h2 class="dash-h" style="margin:0">兆豐入帳待確認（' + unmatched.length + ' 筆）</h2>' +
+        '<span class="small">金額或後五碼不符，未自動標已繳</span>' +
+      '</div>' +
+      unmatched.map(x => {
+        const key = escapeHtml(String(x.id || x.noticeId || ""));
+        const when = [x.txDate || "", (x.txTime || "").slice(0, 5)].filter(Boolean).join(" ");
+        const payerBits = [x.payerBankCode ? "銀行 " + x.payerBankCode : "", x.payerLast5 ? "末五碼 " + x.payerLast5 : ""].filter(Boolean).join(" · ") || "無帳號資訊";
+        const hasLast5 = /^\d{5}$/.test(String(x.payerLast5 || ""));
+        return '<div class="mega-row" data-mega-row="' + key + '">' +
+          '<div class="mega-meta"><b>' + money(Math.round(Number(x.amount) || 0)) + '</b><span>' + escapeHtml(when) + ' · ' + escapeHtml(payerBits) + '</span></div>' +
+          '<div class="small mega-reason">' + escapeHtml(megaReasonText(x)) + '</div>' +
+          '<div class="mega-controls">' +
+            '<select class="mega-select" data-mega-tenant="' + key + '">' + megaActiveTenantOptions(x) + '</select>' +
+            (hasLast5 ? '<label class="mega-rem"><input type="checkbox" data-mega-rem="' + key + '" checked /> 順便記住後五碼 ' + escapeHtml(x.payerLast5) + '</label>' : '') +
+          '</div>' +
+          '<div class="mega-actions">' +
+            '<button type="button" class="btn-navy" data-mega-assign="' + key + '">指定房客並標已繳</button>' +
+            '<button type="button" class="ghost" data-mega-ignore="' + key + '">忽略（非租金）</button>' +
+          '</div>' +
+        '</div>';
+      }).join("") +
+    '</div>'
+  ) : "";
+  const logHtml = recent.length ? (
+    '<details class="card card-body mega-log-details" id="mega-log-details">' +
+      '<summary class="mega-log-sum">近期兆豐自動對帳紀錄（最近 ' + recent.length + ' 筆）</summary>' +
+      '<div class="mega-log-list">' +
+        recent.map(x => {
+          const when = [x.txDate || "", (x.txTime || "").slice(0, 5)].filter(Boolean).join(" ");
+          const who = x.roomNo ? (x.roomNo + " " + (x.tenantName || "")) : (x.payerLast5 ? "末五碼 " + x.payerLast5 : "—");
+          return '<div class="mega-log-item">' +
+            '<span>' + escapeHtml(when) + ' · <b>' + escapeHtml(who) + '</b> · ' + money(Math.round(Number(x.amount) || 0)) + '</span>' +
+            '<span class="small">' + escapeHtml(megaStatusLabel(x.status)) + (x.forYm ? '（' + escapeHtml(x.forYm) + '）' : '') + '</span>' +
+          '</div>';
+        }).join("") +
+      '</div>' +
+    '</details>'
+  ) : "";
+  return unmHtml + logHtml;
+}
+function bindMegaDeposits() {
+  document.querySelectorAll("[data-mega-assign]").forEach(btn => {
+    btn.onclick = () => {
+      const key = btn.dataset.megaAssign;
+      const dep = (state.megaDeposits || []).find(x => x && String(x.id || x.noticeId || "") === key);
+      if (!dep) return;
+      const sel = document.querySelector('[data-mega-tenant="' + CSS.escape(key) + '"]');
+      const tid = sel ? sel.value : "";
+      if (!tid) { toast("請先選擇要指定的房客"); return; }
+      const t = (state.tenants || []).find(x => x && x.id === tid);
+      const room = t && (state.rooms || []).find(r => r && r.id === t.roomId);
+      if (!t || !room) { toast("找不到該房客資料"); return; }
+      const remCb = document.querySelector('[data-mega-rem="' + CSS.escape(key) + '"]');
+      const now = Date.now();
+      const txDate = dep.txDate || (typeof todayYmd === "function" ? todayYmd() : new Date().toISOString().slice(0, 10));
+      const ym = txDate.slice(0, 7);
+      const whenStr = txDate + " " + ((dep.txTime || "").slice(0, 5) || "00:00");
+      const already = !!paidThisMonth(t);
+      let forYm = ym;
+      if (!already) {
+        t.paid = true;
+        t.paidVia = "mega-auto";
+        t.paidAt = whenStr;
+        t.paidTouched = true;
+        t.paidYm = ym;
+        t.remitOn = txDate;
+        t.edited = true;
+        t.editedAt = now;
+        if (!state.paidMarks) state.paidMarks = {};
+        state.paidMarks[t.id] = { paid: true, paidAt: whenStr, paidVia: "mega-auto", paidYm: ym, editedAt: now, name: t.name || "" };
+      } else {
+        const y = Number(ym.slice(0, 4)), m = Number(ym.slice(5, 7)) + 1;
+        const nextYm = m > 12 ? (y + 1) + "-01" : y + "-" + String(m).padStart(2, "0");
+        forYm = nextYm;
+        if (!Array.isArray(t.prepaidYm)) t.prepaidYm = [];
+        if (!t.prepaidYm.includes(nextYm)) t.prepaidYm.push(nextYm);
+        if (!t.prepaidOn || typeof t.prepaidOn !== "object") t.prepaidOn = {};
+        t.prepaidOn[nextYm] = txDate;
+        if (!t.prepaidCountOn || typeof t.prepaidCountOn !== "object") t.prepaidCountOn = {};
+        t.prepaidCountOn[nextYm] = nextYm + "-01";
+        t.edited = true;
+        t.editedAt = now;
+      }
+      if (remCb && remCb.checked && dep.payerLast5 && typeof rememberBankTail === "function") {
+        rememberBankTail(t, dep.payerLast5);
+      }
+      const bkId = "bk-mega-" + (dep.noticeId || dep.id);
+      if (!Array.isArray(state.books)) state.books = [];
+      if (!state.books.some(b => b && b.id === bkId)) {
+        state.books.push({
+          id: bkId,
+          type: "in",
+          date: txDate,
+          amount: Math.round(Number(dep.amount) || 0),
+          account: "統潔",
+          bank: "兆豐",
+          roomNo: String(room.no),
+          note: "牛10　" + room.no + " " + (t.name || "") + (already ? " 預繳" + forYm : "") + "（兆豐對帳指定）",
+          source: "mega-auto",
+          noticeId: dep.noticeId || ""
+        });
+      }
+      dep.status = "manual_matched";
+      dep.roomNo = String(room.no);
+      dep.tenantId = t.id;
+      dep.tenantName = t.name || "";
+      dep.forYm = forYm;
+      dep.resolvedAt = now;
+      dep.editedAt = now;
+      try { addAudit("兆豐對帳指定", room.no + " " + (t.name || "") + " " + money(Math.round(Number(dep.amount) || 0)) + (already ? "（預繳 " + forYm + "）" : "")); } catch {}
+      markCloudDirty();
+      save();
+      toast(already ? ("已記為 " + room.no + " " + forYm + " 預繳") : ("已標記 " + room.no + " 本月已繳"));
+      render();
+    };
+  });
+  document.querySelectorAll("[data-mega-ignore]").forEach(btn => {
+    btn.onclick = () => {
+      const key = btn.dataset.megaIgnore;
+      const dep = (state.megaDeposits || []).find(x => x && String(x.id || x.noticeId || "") === key);
+      if (!dep) return;
+      const now = Date.now();
+      dep.status = "ignored";
+      dep.resolvedAt = now;
+      dep.editedAt = now;
+      try { addAudit("忽略兆豐入帳", money(Math.round(Number(dep.amount) || 0)) + (dep.payerLast5 ? " 末五碼 " + dep.payerLast5 : "")); } catch {}
+      markCloudDirty();
+      save();
+      toast("已忽略這筆入帳");
+      render();
+    };
+  });
 }
 function adminTenants() {
   const kind = ui.tenantKind === "factory" ? "factory" : "studio";
@@ -46222,6 +46445,7 @@ function adminTenants() {
         <span class="k">設算息發票</span>
       </button>
     </div>
+    ${megaDepositsCardHtml()}
     <div class="card card-body tenant-search">
       <input id="tenant-search" type="search" enterkeyhint="search" placeholder="${tenantSearchPlaceholder(kind)}" value="${escapeHtml(ui.tenantQ || "")}" autocomplete="off" />
       <div class="tenant-search-chips" id="tenant-chip-row">
