@@ -14997,7 +14997,8 @@ function applyId7031(data) {
   if (!room) return false;
   const t = data.tenants.find(x => x && !x.former && !x.demo && (x.roomId === room.id || sameTenantName(x.name, "朱甫晟")));
   if (!t || (t.name && !sameTenantName(t.name, "朱甫晟"))) return false;
-  const idNo = "W100522226";  const address = "金門縣金城鎮古城里1鄰金門城125號";
+  const idNo = "W100522226";
+  const address = "金門縣金城鎮古城里1鄰金門城125號";
   const bit = "身分證 W100522226。男。民國91年11月21日生。出生地福建省金門縣。父朱書強、母呂彩珠。戶籍金門縣金城鎮古城里1鄰金門城125號。106年5月24日金門初發。";
   let changed = false;
   if (t.idNo !== idNo) { t.idNo = idNo; changed = true; }
@@ -29996,7 +29997,8 @@ function importPassbookRows(list, sourceLabel) {
         paired += 1;
         if (!first) first = date;
         return;
-      }    }
+      }
+    }
     if (ledgerHasMoney(date, type, amount, company)) { skipped += 1; return; }
     const nid = "bk" + Date.now().toString(36) + Math.random().toString(16).slice(2, 6);
     state.books.push({
@@ -44995,7 +44997,8 @@ function renewalAdminCardHtml(x) {
   const tenant = (state.tenants || []).find(t => t && (t.id === x.tenantId || (room && t.roomId === room.id && !t.former)));
   const years = renewYearsOf(x);
   const todaySign = isRenewSignDay(x);
-  const signed = x.status === "done";  const who = x.roomNo || (room && room.no) || "";
+  const signed = x.status === "done";
+  const who = x.roomNo || (room && room.no) || "";
   const name = x.name || (tenant && tenant.name) || "";
   const oldEnd = x.oldEnd || (tenant && tenant.leaseEnd) || "";
   const moveLine = x.wantMove && x.moveRoomNo
