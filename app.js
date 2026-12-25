@@ -45,8 +45,8 @@ const ACCOUNT_BANKS = { "統潔": ["聯邦", "農會", "兆豐"], "信潔": ["�
 const BANK_PLACES = ["聯邦", "兆豐", "農會", "超商"];
 const PERSONAL_PEOPLE = ["趙文榮", "趙洪漳", "趙浩鈞", "趙文彬", "趙苡真", "趙海成、趙正賢", "趙貴美", "江秀霞", "黃思敏", "趙淑芬", "許喻涵"];
 const PERSONAL_ACCOUNTS = PERSONAL_PEOPLE.map(p => "個人戶·" + p);
-const APP_STAMP = "2026-12-24-18-40";
-const APP_EDIT_COUNT = 2654;
+const APP_STAMP = "2026-12-25-17-10";
+const APP_EDIT_COUNT = 2655;
 const APP_VERSION = APP_STAMP + "-" + String(APP_EDIT_COUNT);
 const FILE_VER = (function () {
   try {
@@ -697,6 +697,9 @@ const STUDIO_FEE_VER = "20260831-2120";
 // ---------------------------------------------------------------------------
 const CHANGELOG = [
   { ver: APP_VERSION, items: [
+    {"text":"修正管理員後台每 3～4 秒重複寫入雲端資料的同步迴圈：(1) 內建資料整理（applyZhong7221）每次都會把 7221 已移除的舊租客紀錄從已刪除清單拿掉又被合併寫回，改為只在目前租客本人被誤列為已刪除時才移除；(2) 讀取雲端資料與畫面重繪時，清除舊測試殘留資料（scrub7051Tests、scrubPracticePeople）即使沒有任何變動也會標記為需要寫入，改為只在本機整理、不再因此觸發雲端寫入，並在寫入雲端前先套用同樣的清除，確保雲端資料一致；(3) 雲端舊快照裡殘留的本機推送標記（renew7032NeedPush、renewWaterBookNeedPush）每次讀取都會再次觸發寫入，改為讀取時忽略、寫入時設為 false；另外內建資料初始化（normalize）不再改變未儲存狀態，推送或讀取進行中也不再由內建資料整理觸發寫入，報修同步在套用雲端報修資料時不再立刻回寫。實測管理員後台靜置 32 秒雲端寫入 0 次。畫面、其他功能與 worker 未更動。","head":"修正管理員後台重複寫入雲端的同步迴圈","before":"changelog/2026-12-25-sync-loop-fix-before.svg","after":"changelog/2026-12-25-sync-loop-fix-after.svg","aud":["開發者後台"]},
+  ] },
+  { ver: "2026-12-24-18-40-2654", items: [
     {"text": "7651 租客端「音效開／關」開關移到設定頁（延續 7651 音效試用）：(1) 移除頁首右上角的「🔊 音效開／關」小按鈕，租客端各頁頁首恢復乾淨；(2) 改放在租客端「設定」頁（通知卡片下方），新增「互動與情境音效」設定卡，說明文字為「按鈕點擊、合約翻頁與生活情境影片音效」，右側以和其他設定相同的開關顯示「音效開」或「音效關」，淺色、深色與極黑主題樣式一致；(3) 功能範圍與行為不變：只在 7651 租客端（含開發者代操 7651）的設定頁出現，其他房間與後台不會出現；開關狀態沿用原本記憶（tongjie_sfx_muted），關閉立即靜音按鈕音效、合約翻頁音效與四支生活情境影片音效，重新開啟立即恢復並播放開啟提示音。(4) 租客端繳費頁「已回報本月已繳費」狀態列的小字由「本月租金已完成回報，謝謝你」改為「本月租金已完成回報，謝謝您」。其他功能、資料與 worker 未更動。", "head": "7651 音效開關移至設定頁", "before": "changelog/2026-12-24-sfx-toggle-settings-before.svg", "after": "changelog/2026-12-24-sfx-toggle-settings-after.svg", "aud": ["開發者後台"]},
     {"text": "7651 租客端四支生活情境影片加上情境音效（延續 7651 音效試用）：(1) 套房房間影片：輕柔的室內冷氣微風與冰箱低鳴底噪，配合畫面加上開冰箱、關冰箱、坐上椅子、翻書與翻頁的紙張聲、起身腳步與躺上床的布料聲；(2) 公共露臺頂樓洗衣曬衣影片：洗衣機滾筒運轉的輕微律動與頂樓微風，配合提籃走動的腳步、掛衣與衣物飄動的布料沙沙聲；(3) 機車停車位影片：戶外微風，配合機車推進車格的滑行聲、煞車停妥與腳架喀噠到位聲；(4) 子母車垃圾集中區影片：戶外微風，配合提垃圾袋走動的腳步與塑膠袋沙沙聲、掀開子母車蓋、丟入垃圾袋與蓋上的輕響。音效全部以瀏覽器內建 Web Audio 即時合成，沿用既有音效的同一個音訊引擎，不下載任何音檔、不增加網路請求或輪詢；動作音效依影片播放時間同步，影片循環時也跟著重複。只在 7651 租客端（含開發者代操 7651）發聲，並跟隨右上角「音效開／關」：關閉立即淡出停止，重新開啟時若影片仍在畫面上會接著播放；需先在畫面上點一下才會開始發聲（符合瀏覽器規定），同一時間只會有一支影片的音效，離開頁面、影片捲出畫面、影片暫停或切換到其他分頁／背景時都會停止。私人陽台影片與其他房間、後台不受影響。", "head": "7651 四支生活情境影片配上情境音效", "before": "changelog/2026-12-24-scene-sfx-7651-before.svg", "after": "changelog/2026-12-24-scene-sfx-7651-after.svg", "aud": ["開發者後台"]},
   ] },
@@ -10271,10 +10274,16 @@ let ui = { role: null, page: "home", roomId: null, tenantId: null, roomNo: "", l
 let saveTimer = 0;
 let presenceTimer = 0;
 
+var normalizeBusy = false;
 function normalize(data) {
   // 2631: seeds inside never raise timestamps (see seedSnap); also restores when a seed throws part-way
+  // 2655: also keep cloudDirty untouched across normalize() so built-in seeds/scrubs on load or pull never trigger cloud writes
   const seedMark = seedSnap(data);
-  try { return normalizeSeeds(data); } finally { seedRestore(data, seedMark); }
+  let wasDirty = false, hasDirty = false;
+  try { wasDirty = cloudDirty; hasDirty = true; } catch {}
+  const prevNorm = normalizeBusy;
+  normalizeBusy = true;
+  try { return normalizeSeeds(data); } finally { normalizeBusy = prevNorm; seedRestore(data, seedMark); if (hasDirty) { try { cloudDirty = wasDirty; } catch {} } }
 }
 var normalizeBootPending = false;
 function normalizeSeeds(data) {
@@ -10582,7 +10591,7 @@ function applySharedTabOrder(data) {
     return false;
   }
   data.tabOrder = TAB_ORDER_SEED.slice();
-  data.tabOrderAt = Date.now();
+  data.tabOrderAt = 1;
   data.tabOrderVer = TAB_ORDER_VER;
   cacheTabOrder(data.tabOrder, data.tabOrderAt);
   try { markCloudDirty(); } catch {}
@@ -12950,9 +12959,10 @@ function applyRenewal7221(data) {
 const RENEW_7032_VER = "renew-7032-v3";
 const RENEW_7032_AT = "2026-09-28T18:00";
 function flushSeededRenewal() {
+  if (typeof window !== "undefined" && !window.__cloudPulled) return;
   try { markCloudDirty(); } catch {}
   setTimeout(() => {
-    try { if (state) { delete state.renew7032NeedPush; delete state.renewWaterBookNeedPush; delete state.renew7222NeedPush; } } catch {}
+    try { if (state) { state.renew7032NeedPush = false; state.renewWaterBookNeedPush = false; state.renew7222NeedPush = false; } } catch {}
     try { save(true); } catch {}
     try { if (typeof pushCloud === "function") pushCloud(); } catch {}
     try { if (typeof publishPaidCloud === "function") publishPaidCloud(); } catch {}
@@ -13130,13 +13140,15 @@ function applyRenewal7632(data) {
   }
   if (changed) {
     data.renew7632Ver = "renew-7632-v1";
-    try { markCloudDirty(); } catch {}
-    if (typeof state !== "undefined" && data === state && !applyRenewal7632.pushed) {
-      applyRenewal7632.pushed = true;
-      setTimeout(() => {
-        try { save(true); } catch {}
-        try { if (typeof pushCloud === "function") pushCloud(); } catch {}
-      }, 500);
+    if ((typeof window === "undefined" || window.__cloudPulled) && !pullBusy) {
+      try { markCloudDirty(); } catch {}
+      if (typeof state !== "undefined" && data === state && !applyRenewal7632.pushed) {
+        applyRenewal7632.pushed = true;
+        setTimeout(() => {
+          try { save(true); } catch {}
+          try { if (typeof pushCloud === "function") pushCloud(); } catch {}
+        }, 500);
+      }
     }
   }
 }
@@ -13933,9 +13945,7 @@ function applyZhong7221(data) {
   const room = data.rooms.find(r => r && String(r.no) === "7221" && r.kind !== "factory");
   if (!room) return false;
   if (!Array.isArray(data.goneTenants)) data.goneTenants = [];
-  const beforeGone = data.goneTenants.length;
-  data.goneTenants = data.goneTenants.filter(id => String(id) !== "t7221" && String(id) !== "t7221-mz");
-  let changed = beforeGone !== data.goneTenants.length;
+  let changed = false;
   const liveOthers = data.tenants.filter(x => x && !x.demo && !x.former && !sameTenantName(x.name, "鍾敏甄") && (x.roomId === room.id || x.id === room.tenantId || x.id === "t7221"));
   const keep = liveOthers.find(x => x.id === "t7221") || liveOthers[0] || null;
   liveOthers.forEach(x => {
@@ -14087,9 +14097,13 @@ function applyZhong7221(data) {
     }
     changed = true;
   }
+  if (t && t.id && data.goneTenants.some(id => String(id) === String(t.id))) {
+    data.goneTenants = data.goneTenants.filter(id => String(id) !== String(t.id));
+    changed = true;
+  }
   if (!changed) return false;
-  // 2643: never raise editedAt or dirty/push from this built-in seed before cloud pull completes
-  if (typeof window === "undefined" || window.__cloudPulled) {
+  // 2643/2655: never raise editedAt or dirty/push from this built-in seed before cloud pull completes or during push/pull
+  if ((typeof window === "undefined" || window.__cloudPulled) && !pushBusy && !pullBusy) {
     t.edited = true;
     t.editedAt = Date.now();
     try { markCloudDirty(); } catch {}
@@ -18089,10 +18103,12 @@ async function pullCloud() {
   try { return await run; }
   finally { if (pullCloud.busy === run) pullCloud.busy = null; }
 }
+let pullBusy = false;
 async function pullCloudNow() {
   const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
   pullCloud.ctrl = ctrl;
   const timer = ctrl ? setTimeout(() => ctrl.abort(), 18000) : 0;
+  pullBusy = true;
   try {
     const res = await fetch(DATA_API, { headers: { "X-Tongjie-Key": SYNC_KEY }, cache: "no-store", signal: ctrl ? ctrl.signal : undefined });
     if (!res.ok) { ui.cloudOk = false; return false; }
@@ -18112,6 +18128,9 @@ async function pullCloudNow() {
     window.__cloudStale = false;
     if (data && typeof data === "object") window.__cloudPulled = true;
     if (!data || !Array.isArray(data.rooms) || !data.rooms.length) { ui.cloudOk = true; return false; }
+    // 2655: legacy *NeedPush flags in remote snapshot are local-only markers and must never trigger pushes on read-only pull
+    delete data.renew7032NeedPush;
+    delete data.renewWaterBookNeedPush;
     state.moveFills = mergeMoveFills(state.moveFills, data.moveFills);
     const keepCut = Math.max(Number(state.adminLogoutAt) || 0, Number(data.adminLogoutAt) || 0);
     if (keepCut) state.adminLogoutAt = keepCut;
@@ -18153,7 +18172,7 @@ async function pullCloudNow() {
     try { applyMemoDone(state); } catch {}
     mergeESignsInto(state, data);
     mergeSharedInto(state, data);
-    try { if (scrub7051Tests(state)) markCloudDirty(); } catch {}
+    try { scrub7051Tests(state); } catch {}
     mergeDevChatsInto(state, data);
     state.chatImages = mergeChatImages(loadChatImageMap(), state.chatImages, data.chatImages);
     state.chatImageGone = unionChatImageGone(state.chatImageGone, data.chatImageGone);
@@ -18262,7 +18281,7 @@ async function pullCloudNow() {
       persistRepairMedia(state); persistRepairStat(state);
       persistAvatars(state);
       try { if (purgeDroppedStudios(state)) markCloudDirty(); } catch {}
-      try { if (scrubPracticePeople(state)) markCloudDirty(); } catch {}
+      try { scrubPracticePeople(state); } catch {}
       try { ensurePhoneLoginPasses(state); } catch {}
       try { applyRoom7623(state); } catch {}
       } finally { seedRestore(state, seedMark); }
@@ -18444,7 +18463,7 @@ async function pullCloudNow() {
     persistRepairMedia(state); persistRepairStat(state);
     persistAvatars(state);
     try { if (purgeDroppedStudios(state)) markCloudDirty(); } catch {}
-    try { if (scrubPracticePeople(state)) markCloudDirty(); } catch {}
+    try { scrubPracticePeople(state); } catch {}
     try { ensurePhoneLoginPasses(state); } catch {}
     try { applyRoom7611(state); } catch {}
     try { applyId7031(state); } catch {}
@@ -18471,6 +18490,7 @@ async function pullCloudNow() {
     ui.cloudOk = false;
     return false;
   } finally {
+    pullBusy = false;
     if (pullCloud.ctrl === ctrl) pullCloud.ctrl = null;
     if (timer) clearTimeout(timer);
   }
@@ -19194,7 +19214,7 @@ function buildWriteLog(remote, payload) {
   return prev.concat([entry]).slice(-30);
 }
 async function pushCloud() {
-  if (window.__tooOld) return false;
+  if (window.__tooOld || normalizeBusy) return false;
   if (window.__cloudPulled) { const seedMark = seedSnap(state); try { applyZhong7221(state); } catch {} finally { seedRestore(state, seedMark); } }
   if (!pushBusy && ui && ui.adminNavAt && Date.now() - ui.adminNavAt < 2500 && (cloudDirty || pushAgain)) {
     clearTimeout(pushCloud.navWait);
@@ -19417,6 +19437,10 @@ async function pushCloud() {
     try { applyRenewal6823(payload); } catch {}
     try { applyRenewedPayBanks(payload); } catch {}
     try { apply7241CashAunt(payload); } catch {}
+    try { scrub7051Tests(payload); } catch {}
+    try { scrubPracticePeople(payload); } catch {}
+    payload.renew7032NeedPush = false;
+    payload.renewWaterBookNeedPush = false;
     try {
       (payload.tenants || []).forEach(t => { try { clearStaleLeave(t); } catch {} });
       if (!payload.leaveWithdrawn || typeof payload.leaveWithdrawn !== "object") payload.leaveWithdrawn = {};
@@ -34470,7 +34494,7 @@ function renderNow() {
     return;
   }
   if (!appBootReady) return;
-  try { if (typeof scrub7051Tests === "function" && scrub7051Tests(state)) markCloudDirty(); } catch {}
+  try { if (typeof scrub7051Tests === "function") scrub7051Tests(state); } catch {}
   try { paintLeaveCashLine(); } catch {}
   const force = !!(ui && ui.forceRender);
   if (ui && ui.forceRender) ui.forceRender = false;

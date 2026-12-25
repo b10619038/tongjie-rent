@@ -247,7 +247,6 @@
       if (applyBox(state.repairs)) changed = true;
       if (changed) {
         publishSoon();
-        push();
         paint();
       } else publishSoon();
       return true;

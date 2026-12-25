@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 920" width="800" height="920">
+<rect width="800" height="920" fill="#f7f5f0"/>
+<rect x="28" y="24" width="744" height="72" rx="16" fill="#8a5a44"/>
+<text x="56" y="68" font-family="sans-serif" font-size="26" font-weight="700" fill="#ffffff">更新前：管理員後台每 3～4 秒重複寫入雲端</text>
+<text x="48" y="150" font-family="sans-serif" font-size="22" font-weight="700" fill="#2c3e3a">雲端資料寫入紀錄（示意）</text>
+<rect x="40" y="170" width="720" height="470" rx="18" fill="#fbfaf7" stroke="#e2ddd3" stroke-width="2"/>
+<rect x="60" y="250" width="680" height="60" rx="14" fill="#ffffff" stroke="#e2ddd3" stroke-width="2"/>
+<text x="84" y="287" font-family="sans-serif" font-size="20" fill="#5f6f6a">17:00:02</text>
+<text x="210" y="287" font-family="sans-serif" font-size="20" font-weight="700" fill="#1f2c27">管理員後台</text>
+<rect x="400" y="263" width="316" height="34" rx="17" fill="#f7e2e0"/>
+<text x="558" y="286" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="700" fill="#b23b34">寫入雲端資料（無異動）</text>
+<rect x="60" y="324" width="680" height="60" rx="14" fill="#ffffff" stroke="#e2ddd3" stroke-width="2"/>
+<text x="84" y="361" font-family="sans-serif" font-size="20" fill="#5f6f6a">17:00:06</text>
+<text x="210" y="361" font-family="sans-serif" font-size="20" font-weight="700" fill="#1f2c27">管理員後台</text>
+<rect x="400" y="337" width="316" height="34" rx="17" fill="#f7e2e0"/>
+<text x="558" y="360" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="700" fill="#b23b34">寫入雲端資料（無異動）</text>
+<rect x="60" y="398" width="680" height="60" rx="14" fill="#ffffff" stroke="#e2ddd3" stroke-width="2"/>
+<text x="84" y="435" font-family="sans-serif" font-size="20" fill="#5f6f6a">17:00:09</text>
+<text x="210" y="435" font-family="sans-serif" font-size="20" font-weight="700" fill="#1f2c27">管理員後台</text>
+<rect x="400" y="411" width="316" height="34" rx="17" fill="#f7e2e0"/>
+<text x="558" y="434" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="700" fill="#b23b34">寫入雲端資料（無異動）</text>
+<rect x="60" y="472" width="680" height="60" rx="14" fill="#ffffff" stroke="#e2ddd3" stroke-width="2"/>
+<text x="84" y="509" font-family="sans-serif" font-size="20" fill="#5f6f6a">17:00:13</text>
+<text x="210" y="509" font-family="sans-serif" font-size="20" font-weight="700" fill="#1f2c27">管理員後台</text>
+<rect x="400" y="485" width="316" height="34" rx="17" fill="#f7e2e0"/>
+<text x="558" y="508" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="700" fill="#b23b34">寫入雲端資料（無異動）</text>
+<rect x="60" y="546" width="680" height="60" rx="14" fill="#ffffff" stroke="#e2ddd3" stroke-width="2"/>
+<text x="84" y="583" font-family="sans-serif" font-size="20" fill="#5f6f6a">17:00:16</text>
+<text x="210" y="583" font-family="sans-serif" font-size="20" font-weight="700" fill="#1f2c27">管理員後台</text>
+<rect x="400" y="559" width="316" height="34" rx="17" fill="#f7e2e0"/>
+<text x="558" y="582" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="700" fill="#b23b34">寫入雲端資料（無異動）</text>
+<rect x="40" y="662" width="720" height="56" rx="16" fill="#f7e2e0"/>
+<text x="400" y="698" text-anchor="middle" font-family="sans-serif" font-size="22" font-weight="700" fill="#b23b34">靜置時：每 3～4 秒寫入 1 次</text>
+<circle cx="84" cy="763" r="6" fill="#8a5a44"/><text x="104" y="770" font-family="sans-serif" font-size="20" fill="#2c3e3a">內建資料整理與合併互相拉鋸</text>
+<circle cx="84" cy="807" r="6" fill="#8a5a44"/><text x="104" y="814" font-family="sans-serif" font-size="20" fill="#2c3e3a">清除舊測試殘留時即使無變動也標記寫入</text>
+<circle cx="84" cy="851" r="6" fill="#8a5a44"/><text x="104" y="858" font-family="sans-serif" font-size="20" fill="#2c3e3a">舊快照的本機推送標記每次讀取都觸發寫入</text>
+</svg>
