@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 900" width="800" height="900">
+<rect width="800" height="900" fill="#f7f5f0"/>
+<rect x="28" y="24" width="744" height="72" rx="16" fill="#8a5a44"/>
+<text x="56" y="68" font-family="sans-serif" font-size="26" font-weight="700" fill="#ffffff">更新前：從官方 LINE 點連結會留在 LINE 內建瀏覽器</text>
+<rect x="60" y="130" width="300" height="640" rx="28" fill="#ffffff" stroke="#d9d3c7" stroke-width="2"/>
+<rect x="80" y="150" width="260" height="44" rx="12" fill="#e8f3e6"/>
+<text x="210" y="179" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="700" fill="#2f6b3a">官方 LINE 下方選單</text>
+<rect x="84" y="214" width="120" height="54" rx="10" fill="#f3efe7"/><text x="144" y="247" text-anchor="middle" font-family="sans-serif" font-size="17" fill="#2c3e3a">繳費租金</text>
+<rect x="216" y="214" width="120" height="54" rx="10" fill="#f3efe7"/><text x="276" y="247" text-anchor="middle" font-family="sans-serif" font-size="17" fill="#2c3e3a">申請報修</text>
+<rect x="84" y="278" width="120" height="54" rx="10" fill="#f3efe7"/><text x="144" y="311" text-anchor="middle" font-family="sans-serif" font-size="17" fill="#2c3e3a">查看合約</text>
+<rect x="216" y="278" width="120" height="54" rx="10" fill="#f3efe7"/><text x="276" y="311" text-anchor="middle" font-family="sans-serif" font-size="17" fill="#2c3e3a">申請續約</text>
+<rect x="84" y="342" width="120" height="54" rx="10" fill="#f3efe7"/><text x="144" y="375" text-anchor="middle" font-family="sans-serif" font-size="17" fill="#2c3e3a">中途退租</text>
+<rect x="216" y="342" width="120" height="54" rx="10" fill="#f3efe7"/><text x="276" y="375" text-anchor="middle" font-family="sans-serif" font-size="17" fill="#2c3e3a">正常退租</text>
+<text x="210" y="470" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#5f6f6a">點下去</text>
+<path d="M210 484 L210 520" stroke="#8a5a44" stroke-width="4"/><path d="M200 512 L210 526 L220 512" fill="#8a5a44"/>
+<rect x="84" y="540" width="252" height="190" rx="14" fill="#fbfaf7" stroke="#e2ddd3" stroke-width="2"/>
+<text x="210" y="600" text-anchor="middle" font-family="sans-serif" font-size="19" font-weight="700" fill="#b23b34">LINE 內建瀏覽器</text>
+<text x="210" y="636" text-anchor="middle" font-family="sans-serif" font-size="16" fill="#5f6f6a">操作容易異常</text>
+<text x="210" y="664" text-anchor="middle" font-family="sans-serif" font-size="16" fill="#5f6f6a">無法安裝到桌面</text>
+<rect x="440" y="130" width="300" height="640" rx="28" fill="#ffffff" stroke="#d9d3c7" stroke-width="2"/>
+<text x="590" y="180" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="700" fill="#2c3e3a">手機瀏覽器開啟</text>
+<rect x="464" y="420" width="252" height="320" rx="18" fill="#fbfaf7" stroke="#e2ddd3" stroke-width="2"/>
+<text x="590" y="470" text-anchor="middle" font-family="sans-serif" font-size="19" font-weight="700" fill="#2c3e3a">舊的「安裝到手機」視窗</text>
+<rect x="484" y="500" width="212" height="40" rx="10" fill="#f3efe7"/>
+<rect x="484" y="552" width="212" height="40" rx="10" fill="#f3efe7"/>
+<rect x="484" y="604" width="212" height="40" rx="10" fill="#f3efe7"/>
+<text x="590" y="690" text-anchor="middle" font-family="sans-serif" font-size="16" fill="#5f6f6a">步驟文字較多、沒有分系統圖示</text>
+<rect x="40" y="800" width="720" height="64" rx="16" fill="#f7e2e0"/>
+<text x="400" y="840" text-anchor="middle" font-family="sans-serif" font-size="20" font-weight="700" fill="#b23b34">沒有引導改用預設瀏覽器，也沒有 Android／iOS 分開的安裝引導</text>
+</svg>

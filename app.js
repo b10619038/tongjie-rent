@@ -45,8 +45,8 @@ const ACCOUNT_BANKS = { "統潔": ["聯邦", "農會", "兆豐"], "信潔": ["�
 const BANK_PLACES = ["聯邦", "兆豐", "農會", "超商"];
 const PERSONAL_PEOPLE = ["趙文榮", "趙洪漳", "趙浩鈞", "趙文彬", "趙苡真", "趙海成、趙正賢", "趙貴美", "江秀霞", "黃思敏", "趙淑芬", "許喻涵"];
 const PERSONAL_ACCOUNTS = PERSONAL_PEOPLE.map(p => "個人戶·" + p);
-const APP_STAMP = "2026-12-25-18-25";
-const APP_EDIT_COUNT = 2656;
+const APP_STAMP = "2026-12-25-19-20";
+const APP_EDIT_COUNT = 2657;
 const APP_VERSION = APP_STAMP + "-" + String(APP_EDIT_COUNT);
 const FILE_VER = (function () {
   try {
@@ -696,6 +696,9 @@ const STUDIO_FEE_VER = "20260831-2120";
 // Item form: "text"  or  { text, aud: [...], head, before, after, note: "無畫面變更" }
 // ---------------------------------------------------------------------------
 const CHANGELOG = [
+  { ver: APP_VERSION, items: [
+    {"text": "官方 LINE 連結改引導用預設瀏覽器開啟，並新增 Android／iOS 分系統的安裝 App／加入主畫面引導：(1) 在 LINE 內建瀏覽器（UA 含 Line/）開啟時，頁面一開始先自動在網址補上 openExternalBrowser=1 重新載入一次（每個分頁只試一次，並保留 ?go= 指定的目標頁），讓 LINE 交給手機預設瀏覽器；(2) 若仍停留在 LINE 內建瀏覽器，顯示「建議改用預設瀏覽器開啟」引導卡：Android 提供「立即用 Chrome 開啟」（intent:// 指定 Chrome，沒裝 Chrome 會自動退回預設瀏覽器），iOS 提供「複製網址」與「點右下角 ⋯ → 在預設瀏覽器開啟（Safari）」步驟；(3) Android 一般瀏覽器尚未安裝成 App 時，顯示「安裝統潔 App 到桌面」底部引導卡與「一鍵安裝 App」（沿用原本的 beforeinstallprompt）；瀏覽器尚未提供一鍵安裝時，只多一行小字提示從右上角選單安裝；(4) iPhone／iPad 尚未加入主畫面時，顯示「將統潔加入 iPhone 主畫面」引導卡，附分享、加入主畫面、新增三個圖示步驟；(5) 引導卡依使用者確認的預覽精簡：沒有「稍後再說」「先繼續瀏覽」等略過按鈕，點背景也不會關閉；(6) 已安裝成 App（standalone）或以桌面圖示開啟、桌面電腦、嵌入頁面都不顯示；原本手機上自動跳出的舊「安裝到手機」視窗改由新引導卡接手，不會同時跳兩個視窗，手動「下載 App」仍開原本視窗；(7) 不增加任何網路請求或輪詢，其他功能、資料與 worker 未更動。", "head": "LINE 引導改用預設瀏覽器，並新增 Android／iOS 安裝引導", "before": "changelog/2026-12-25-install-guide-before.svg", "after": "changelog/2026-12-25-install-guide-after.svg", "aud": ["開發者後台"]}
+  ] },
   { ver: APP_VERSION, items: [
     {"text":"「申請入住」表單新增「繳租轉帳末五碼（選填）」欄位，並在租客尚未提供末五碼時於續約與新客線上簽署時請其補填：(1) 申請入住的「基本資料」卡片在「聯絡人電話」下方新增「繳租轉帳末五碼（選填）」，提示文字為「例如 12345（若會用不同帳戶轉帳，可用空白隔開多組）」；不填完全不影響送出，現金繳租或尚未決定帳戶的新客不會卡住；(2) 有輸入時自動把全形數字轉成半形，取出所有 5 位數並去除重複，以單一空白隔開存進新租客的 bankLast5（例如「12345、67890」或「１２３４５ / 67890」存成「12345 67890」）；只輸入 1～4 碼等不是 5 位數的內容時，溫和提示「請輸入 5 位數轉帳帳號末五碼（可留空）」並停在表單；(3) 填寫中的草稿、重新整理與仲介／新客共用填寫連結都會記住這個欄位；同一人重送入住申請時，新填的末五碼會合併進原本已記的末五碼，不會蓋掉；(4) 租客申請續約（同間或換房）時，若該租客目前還沒有任何轉帳末五碼，續約表單會多出同一個選填欄位，送出續約申請後寫入租客資料；已有末五碼的租客不會重複出現此欄；(5) 新客在「線上簽署」補填承租人資料時，若尚未有末五碼，也會在戶籍地址下方出現同一個選填欄位，確認簽署後寫入；續約簽署頁不重複出現；(6) 正式退租（到期不續約）與中途退租的申請流程完全不加此欄位，維持原本退押金帳號流程；報修與換房排隊只是按鈕或維修內容，也沒有加；(7) 後台空房的新客資料區新增可編輯的「轉帳末五碼」；核准入住成為正式租客後末五碼完整保留，並自動帶到租客圖卡的末五碼標籤、開立發票總覽與兆豐自動對帳。不增加任何網路請求或輪詢，其他功能、資料與 worker 未更動。 同一版另外改善官方 LINE 下方租客 6 顆按鈕（繳費租金、申請報修、查看合約、申請續約、中途退租、正常退租）的流程：(8) 已登入的租客從官方 LINE 點按鈕進來時，畫面先跳到目標頁、隨後又被還原成上次停留的頁面；現在套用目標頁後立即同步保存目前頁面，並在開啟後約 20 秒內若 pageshow 或啟動後的還原把頁面改回舊分頁，會自動回到 LINE 指定的目標頁；(9) 合約已到期（或到期前一天已過）的租客點「中途退租」時，不再打開送不出去的中途退租表，改提示「合約已到期，請改用正常退租或申請續約」；(10) 已簽好續約新約、新約待生效的租客點「正常退租」時，不再顯示舊約到期日與點交時間，改顯示「您已完成續約，新約至 ○○；若仍需辦理退租請聯絡管理員」；(11) 正常退租的退押金方式改為優先讀該租客本人的押金入帳紀錄（現金就顯示原本是現金、從保險箱退；有明確銀行就顯示該銀行），其次看租客自己的押金／繳租銀行，最後才參考房號內建資料且姓名須與現任租客相符，不再誤用前一位租客的農會資料；(12) 報修「提交報修」送出期間鎖住按鈕並防止重複送出，完成或失敗後恢復，連點只會建立 1 筆；(13) 續約提醒通知不再出現「App」字樣，改為「仍可申請續約」、「盡早確認是否續約」；(14) 從官方 LINE 點「中途退租」改為與畫面內按鈕相同的 3 次確認，避免誤觸；離到期超過 100 天、尚未開放續約的租客點「申請續約」時，顯示「到期前 100 天內開放申請續約」。以上都在網站前端，不增加網路請求或輪詢，worker 未更動。","head":"申請與續約補上轉帳末五碼，並改善官方 LINE 租客按鈕流程","before":"changelog/2026-12-25-apply-last5-before.svg","after":"changelog/2026-12-25-apply-last5-after.svg","aud":["開發者後台"]},
   ] },
@@ -55227,6 +55230,8 @@ function shouldOfferPhoneInstall() {
   return true;
 }
 function remindInstallBeforeTenantLogin() {
+  // v2657 preview: 手機自動安裝提醒改由新的安裝引導卡（igSchedule）接手，避免重複跳兩個視窗
+  if (isPhone()) return false;
   if (inLineApp() || ui.pendingGo) return false;
   if (!isPhone() || isStandalone()) return false;
   try { if (sessionStorage.getItem("tj-login-install") === "1") return false; } catch {}
@@ -55240,6 +55245,8 @@ function remindInstallBeforeTenantLogin() {
   return true;
 }
 function offerPhoneInstall() {
+  // v2657 preview: 同上，自動跳出的舊安裝視窗停用
+  if (isPhone()) return false;
   if (!shouldOfferPhoneInstall()) return false;
   if (ui.installSheet === "mobile") return false;
   ui.installSheet = "mobile";
@@ -56556,4 +56563,214 @@ function installTenantSfx() {
 try {
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(installTenantSfx, 0));
   else setTimeout(installTenantSfx, 0);
+} catch {}
+
+// ===== v2657 preview: LINE 內建瀏覽器 → 外部瀏覽器引導 + Android/iOS 安裝／加入主畫面引導 =====
+// 整合既有邏輯：沿用 inLineApp()、isStandalone()、isIOS()、isAndroid()、deferredInstall（beforeinstallprompt）、
+// tongjie_installed（appinstalled）。自動跳出的舊「安裝到手機」視窗（offerPhoneInstall／remindInstallBeforeTenantLogin）
+// 改由這張引導卡接手，避免同時跳兩個視窗；手動「下載 App」仍開原本的 install sheet。
+const IG_SNOOZE_KEY = "tj-install-guide-snooze-until";
+const IG_SNOOZE_MS = 24 * 60 * 60 * 1000;
+const IG_LINE_SKIP_KEY = "tj-line-guide-skip";
+const IG_LINE_TRY_KEY = "tj-line-ext-tried";
+let igShown = "";
+let igTimer = 0;
+
+function igIsLine() { try { return inLineApp(); } catch { return /Line\//i.test(navigator.userAgent || ""); } }
+function igStandalone() {
+  try { if (isStandalone()) return true; } catch {}
+  try { if (window.matchMedia && window.matchMedia("(display-mode: minimal-ui)").matches) return true; } catch {}
+  try { if (document.referrer && document.referrer.indexOf("android-app://") === 0) return true; } catch {}
+  return false;
+}
+function igFramed() { try { return window.self !== window.top; } catch { return true; } }
+function igSnoozed() {
+  try { return Number(localStorage.getItem(IG_SNOOZE_KEY) || 0) > Date.now(); } catch { return false; }
+}
+function igSnooze() { try { localStorage.setItem(IG_SNOOZE_KEY, String(Date.now() + IG_SNOOZE_MS)); } catch {} }
+function igInstalledFlag() { try { return localStorage.getItem("tongjie_installed") === "1"; } catch { return false; } }
+
+// LINE：若網址還沒帶 openExternalBrowser=1，先補上重載一次，讓 LINE 交給外部瀏覽器（每次分頁只試一次，避免迴圈）
+function igLineExternalKick() {
+  if (!igIsLine()) return false;
+  try {
+    const u = new URL(location.href);
+    if (u.searchParams.get("openExternalBrowser") === "1") return false;
+    if (sessionStorage.getItem(IG_LINE_TRY_KEY) === "1") return false;
+    sessionStorage.setItem(IG_LINE_TRY_KEY, "1");
+    u.searchParams.set("openExternalBrowser", "1");
+    location.replace(u.toString());
+    return true;
+  } catch { return false; }
+}
+
+function igKind() {
+  if (EMBED_PAGE || igFramed()) return "";
+  if (igStandalone()) return "";
+  const ua = navigator.userAgent || "";
+  const mobile = isIOS() || isAndroid() || /mobile/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  if (!mobile) return "";
+  if (igIsLine()) {
+    try { if (sessionStorage.getItem(IG_LINE_SKIP_KEY) === "1") return ""; } catch {}
+    return isIOS() || (!isAndroid() && /iphone|ipad|ipod/i.test(ua)) ? "line-ios" : "line-android";
+  }
+  if (igSnoozed()) return "";
+  if (isIOS() || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) return "ios";
+  if (isAndroid()) return igInstalledFlag() ? "" : "android";
+  return "";
+}
+
+const IG_SVG = {
+  dots: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>',
+  dotsH: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>',
+  share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.2v11.3"/><path d="M8.2 6.9 12 3.2l3.8 3.7"/><path d="M8 9.6H6.6A1.6 1.6 0 0 0 5 11.2v8.2A1.6 1.6 0 0 0 6.6 21h10.8a1.6 1.6 0 0 0 1.6-1.6v-8.2a1.6 1.6 0 0 0-1.6-1.6H16"/></svg>',
+  plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.6" y="3.6" width="16.8" height="16.8" rx="4"/><path d="M12 8.2v7.6M8.2 12h7.6"/></svg>',
+  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.4 4.3L19 7.4"/></svg>',
+  down: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="M7.5 10.8 12 15.2l4.5-4.4"/><path d="M5 19.5h14"/></svg>',
+  chrome: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v4.5A1.5 1.5 0 0 1 16.5 20h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10"/></svg>',
+  copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8.5" y="8.5" width="11" height="11" rx="2.4"/><path d="M15.5 8.5V6.4A1.9 1.9 0 0 0 13.6 4.5H6.4A1.9 1.9 0 0 0 4.5 6.4v7.2a1.9 1.9 0 0 0 1.9 1.9h2.1"/></svg>'
+};
+function igStep(n, icon, text) {
+  return '<li class="ig-step"><span class="ig-step-ic">' + icon + '</span><span class="ig-step-tx"><span class="ig-step-n">' + n + '.</span>' + text + '</span></li>';
+}
+function igChromeIntent() {
+  const u = new URL(location.href);
+  const rest = u.host + u.pathname + u.search + u.hash;
+  return "intent://" + rest + "#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=" + encodeURIComponent(u.toString()) + ";end";
+}
+function igHead(kicker, title) {
+  return '<div class="ig-grip" aria-hidden="true"></div><div class="ig-head"><img class="ig-icon" src="icon-192.png?v=1173" width="54" height="54" alt="統潔 App 圖示"><div><p class="ig-kicker">' + kicker + '</p><h2 class="ig-title" id="ig-title">' + title + '</h2></div></div>';
+}
+let igAndroidHintOn = false;
+function igAndroidFallbackHint() {
+  return '<p class="ig-mini ig-fallback" id="ig-fallback">請點瀏覽器右上角選單，選「安裝應用程式」或<span class="ig-nw">「加到主畫面」</span>。</p>';
+}
+function igHtml(kind) {
+  let inner = "";
+  if (kind === "line-android" || kind === "line-ios") {
+    inner = igHead("LINE 內建瀏覽器", "建議改用預設瀏覽器開啟")
+      + '<p class="ig-desc">LINE 內建瀏覽器操作容易異常，也無法將統潔 App 安裝到手機桌面。</p>';
+    if (kind === "line-android") {
+      inner += '<a class="ig-btn primary" id="ig-chrome" href="' + igChromeIntent().replace(/"/g, "%22") + '">' + IG_SVG.chrome + '立即用 Chrome 開啟</a>'
+    } else {
+      inner += '<button class="ig-btn primary" id="ig-copy" type="button">' + IG_SVG.copy + '<span>複製網址</span></button>'
+        + '<ol class="ig-steps">' + igStep(1, IG_SVG.dotsH, '點右下角 <b>⋯</b>') + igStep(2, IG_SVG.chrome, '選擇<b>「在預設瀏覽器開啟（Safari）」</b>') + '</ol>';
+    }
+  } else if (kind === "android") {
+    inner = igHead("Android", "安裝統潔 App 到桌面")
+      + '<p class="ig-desc">安裝後像真正 App 一樣一鍵開啟、繳費與報修更順暢，也不會被瀏覽器分頁洗掉。</p>';
+    // v2: 只留「一鍵安裝 App」；瀏覽器尚未觸發 beforeinstallprompt 時，只多一行輕量提示
+    inner += '<button class="ig-btn primary" id="ig-install" type="button">' + IG_SVG.down + '一鍵安裝 App</button>';
+    if (!deferredInstall || igAndroidHintOn) inner += igAndroidFallbackHint();
+  } else if (kind === "ios") {
+    inner = igHead("iPhone／iPad", "將統潔加入 iPhone 主畫面")
+      + '<p class="ig-desc">加入桌面後一鍵打開，就像原生 App 一樣順暢。</p>'
+      + '<ol class="ig-steps">'
+      + igStep(1, IG_SVG.share, '點畫面下方中間的<b>「分享」</b>圖示')
+      + igStep(2, IG_SVG.plus, '往下滑，點選<b>「加入主畫面」</b>')
+      + igStep(3, IG_SVG.check, '點右上角<b>「新增」</b>就完成囉！')
+      + '</ol>';
+  }
+  return '<div class="ig-mask" id="ig-mask" data-kind="' + kind + '" role="dialog" aria-modal="true" aria-labelledby="ig-title"><div class="ig-card">' + inner + '</div></div>';
+}
+
+function igClose(after) {
+  const m = document.getElementById("ig-mask");
+  igShown = "";
+  if (!m) { if (after) after(); return; }
+  m.classList.remove("in");
+  m.classList.add("out");
+  setTimeout(() => { m.remove(); if (after) after(); }, 220);
+}
+function igCopy(btn) {
+  const url = location.href;
+  const done = () => { const s = btn.querySelector("span"); if (s) s.textContent = "已複製網址"; btn.classList.add("ig-copied"); };
+  const fallback = () => {
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = url; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove(); done();
+    } catch {}
+  };
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done, fallback);
+    else fallback();
+  } catch { fallback(); }
+}
+function igBind(kind) {
+  const mask = document.getElementById("ig-mask");
+  if (!mask) return;
+  const later = document.getElementById("ig-later");
+  if (later) later.onclick = () => {
+    if (kind === "line-android" || kind === "line-ios") { try { sessionStorage.setItem(IG_LINE_SKIP_KEY, "1"); } catch {} }
+    else igSnooze();
+    igClose();
+  };
+  const copy = document.getElementById("ig-copy");
+  if (copy) copy.onclick = () => igCopy(copy);
+  const inst = document.getElementById("ig-install");
+  if (inst) inst.onclick = async () => {
+    const ev = deferredInstall;
+    if (!ev) {
+      igAndroidHintOn = true;
+      const card = inst.closest(".ig-card");
+      if (card && !document.getElementById("ig-fallback")) inst.insertAdjacentHTML("afterend", igAndroidFallbackHint());
+      return;
+    }
+    try {
+      ev.prompt();
+      const choice = await ev.userChoice.catch(() => null);
+      deferredInstall = null;
+      if (choice && choice.outcome === "accepted") {
+        try { localStorage.setItem("tongjie_installed", "1"); } catch {}
+        igClose();
+      } else {
+        igSnooze();
+        igClose();
+      }
+    } catch { igRefresh(); }
+  };
+}
+function igShow(kind) {
+  const old = document.getElementById("ig-mask");
+  if (old) old.remove();
+  document.body.insertAdjacentHTML("beforeend", igHtml(kind));
+  igShown = kind;
+  igBind(kind);
+  requestAnimationFrame(() => { const m = document.getElementById("ig-mask"); if (m) m.classList.add("in"); });
+}
+function igRefresh() {
+  const kind = igKind();
+  if (!kind) { if (document.getElementById("ig-mask")) igClose(); return; }
+  if (igShown === kind && document.getElementById("ig-mask")) {
+    // Android：beforeinstallprompt 晚到時，把步驟換成「一鍵安裝 App」
+    if (kind === "android" && deferredInstall && document.getElementById("ig-fallback")) { igAndroidHintOn = false; igShow(kind); }
+    return;
+  }
+  igShow(kind);
+}
+function igOtherOverlayOpen() {
+  try { if (ui && (ui.installSheet || ui.notifyGuide)) return true; } catch {}
+  return !!document.getElementById("install-mask") || !!document.getElementById("notify-mask");
+}
+function igSchedule(delay) {
+  clearTimeout(igTimer);
+  igTimer = setTimeout(() => {
+    const splash = document.getElementById("splash");
+    if (splash && !splash.classList.contains("leave")) { igSchedule(250); return; }
+    const intro = document.getElementById("intro-mask");
+    if (intro && intro.dataset.done !== "1") { igSchedule(400); return; }
+    if (!igKind()) return;
+    if (igOtherOverlayOpen()) { igSchedule(800); return; }
+    igRefresh();
+  }, delay == null ? 900 : delay);
+}
+window.addEventListener("beforeinstallprompt", () => { setTimeout(() => { if (igShown === "android") igRefresh(); }, 0); });
+window.addEventListener("appinstalled", () => { try { localStorage.setItem(IG_SNOOZE_KEY, String(Date.now() + 365 * 24 * 3600 * 1000)); } catch {} igClose(); });
+window.__installGuide = { kind: igKind, show: igRefresh, close: igClose };
+try {
+  if (true) { // LINE kick runs in <head> (index.html) before ?go= is stripped
+    if (document.readyState === "complete") igSchedule(1200);
+    else window.addEventListener("load", () => igSchedule(1200));
+  }
 } catch {}
