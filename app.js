@@ -45,8 +45,8 @@ const ACCOUNT_BANKS = { "統潔": ["聯邦", "農會", "兆豐"], "信潔": ["�
 const BANK_PLACES = ["聯邦", "兆豐", "農會", "超商"];
 const PERSONAL_PEOPLE = ["趙文榮", "趙洪漳", "趙浩鈞", "趙文彬", "趙苡真", "趙海成、趙正賢", "趙貴美", "江秀霞", "黃思敏", "趙淑芬", "許喻涵"];
 const PERSONAL_ACCOUNTS = PERSONAL_PEOPLE.map(p => "個人戶·" + p);
-const APP_STAMP = "2026-12-25-17-10";
-const APP_EDIT_COUNT = 2655;
+const APP_STAMP = "2026-12-25-18-25";
+const APP_EDIT_COUNT = 2656;
 const APP_VERSION = APP_STAMP + "-" + String(APP_EDIT_COUNT);
 const FILE_VER = (function () {
   try {
@@ -697,6 +697,9 @@ const STUDIO_FEE_VER = "20260831-2120";
 // ---------------------------------------------------------------------------
 const CHANGELOG = [
   { ver: APP_VERSION, items: [
+    {"text":"「申請入住」表單新增「繳租轉帳末五碼（選填）」欄位，並在租客尚未提供末五碼時於續約與新客線上簽署時請其補填：(1) 申請入住的「基本資料」卡片在「聯絡人電話」下方新增「繳租轉帳末五碼（選填）」，提示文字為「例如 12345（若會用不同帳戶轉帳，可用空白隔開多組）」；不填完全不影響送出，現金繳租或尚未決定帳戶的新客不會卡住；(2) 有輸入時自動把全形數字轉成半形，取出所有 5 位數並去除重複，以單一空白隔開存進新租客的 bankLast5（例如「12345、67890」或「１２３４５ / 67890」存成「12345 67890」）；只輸入 1～4 碼等不是 5 位數的內容時，溫和提示「請輸入 5 位數轉帳帳號末五碼（可留空）」並停在表單；(3) 填寫中的草稿、重新整理與仲介／新客共用填寫連結都會記住這個欄位；同一人重送入住申請時，新填的末五碼會合併進原本已記的末五碼，不會蓋掉；(4) 租客申請續約（同間或換房）時，若該租客目前還沒有任何轉帳末五碼，續約表單會多出同一個選填欄位，送出續約申請後寫入租客資料；已有末五碼的租客不會重複出現此欄；(5) 新客在「線上簽署」補填承租人資料時，若尚未有末五碼，也會在戶籍地址下方出現同一個選填欄位，確認簽署後寫入；續約簽署頁不重複出現；(6) 正式退租（到期不續約）與中途退租的申請流程完全不加此欄位，維持原本退押金帳號流程；報修與換房排隊只是按鈕或維修內容，也沒有加；(7) 後台空房的新客資料區新增可編輯的「轉帳末五碼」；核准入住成為正式租客後末五碼完整保留，並自動帶到租客圖卡的末五碼標籤、開立發票總覽與兆豐自動對帳。不增加任何網路請求或輪詢，其他功能、資料與 worker 未更動。 同一版另外改善官方 LINE 下方租客 6 顆按鈕（繳費租金、申請報修、查看合約、申請續約、中途退租、正常退租）的流程：(8) 已登入的租客從官方 LINE 點按鈕進來時，畫面先跳到目標頁、隨後又被還原成上次停留的頁面；現在套用目標頁後立即同步保存目前頁面，並在開啟後約 20 秒內若 pageshow 或啟動後的還原把頁面改回舊分頁，會自動回到 LINE 指定的目標頁；(9) 合約已到期（或到期前一天已過）的租客點「中途退租」時，不再打開送不出去的中途退租表，改提示「合約已到期，請改用正常退租或申請續約」；(10) 已簽好續約新約、新約待生效的租客點「正常退租」時，不再顯示舊約到期日與點交時間，改顯示「您已完成續約，新約至 ○○；若仍需辦理退租請聯絡管理員」；(11) 正常退租的退押金方式改為優先讀該租客本人的押金入帳紀錄（現金就顯示原本是現金、從保險箱退；有明確銀行就顯示該銀行），其次看租客自己的押金／繳租銀行，最後才參考房號內建資料且姓名須與現任租客相符，不再誤用前一位租客的農會資料；(12) 報修「提交報修」送出期間鎖住按鈕並防止重複送出，完成或失敗後恢復，連點只會建立 1 筆；(13) 續約提醒通知不再出現「App」字樣，改為「仍可申請續約」、「盡早確認是否續約」；(14) 從官方 LINE 點「中途退租」改為與畫面內按鈕相同的 3 次確認，避免誤觸；離到期超過 100 天、尚未開放續約的租客點「申請續約」時，顯示「到期前 100 天內開放申請續約」。以上都在網站前端，不增加網路請求或輪詢，worker 未更動。","head":"申請與續約補上轉帳末五碼，並改善官方 LINE 租客按鈕流程","before":"changelog/2026-12-25-apply-last5-before.svg","after":"changelog/2026-12-25-apply-last5-after.svg","aud":["開發者後台"]},
+  ] },
+  { ver: "2026-12-25-17-10-2655", items: [
     {"text":"修正管理員後台每 3～4 秒重複寫入雲端資料的同步迴圈：(1) 內建資料整理（applyZhong7221）每次都會把 7221 已移除的舊租客紀錄從已刪除清單拿掉又被合併寫回，改為只在目前租客本人被誤列為已刪除時才移除；(2) 讀取雲端資料與畫面重繪時，清除舊測試殘留資料（scrub7051Tests、scrubPracticePeople）即使沒有任何變動也會標記為需要寫入，改為只在本機整理、不再因此觸發雲端寫入，並在寫入雲端前先套用同樣的清除，確保雲端資料一致；(3) 雲端舊快照裡殘留的本機推送標記（renew7032NeedPush、renewWaterBookNeedPush）每次讀取都會再次觸發寫入，改為讀取時忽略、寫入時設為 false；另外內建資料初始化（normalize）不再改變未儲存狀態，推送或讀取進行中也不再由內建資料整理觸發寫入，報修同步在套用雲端報修資料時不再立刻回寫。實測管理員後台靜置 32 秒雲端寫入 0 次。畫面、其他功能與 worker 未更動。","head":"修正管理員後台重複寫入雲端的同步迴圈","before":"changelog/2026-12-25-sync-loop-fix-before.svg","after":"changelog/2026-12-25-sync-loop-fix-after.svg","aud":["開發者後台"]},
   ] },
   { ver: "2026-12-24-18-40-2654", items: [
@@ -2954,6 +2957,39 @@ function armTenantGoLaunch() {
     }
   } catch {}
 }
+// v2656: a LINE ?go= target must survive pageshow / post-cloud restoreUi() (which re-read the previously saved page).
+let lineGoHold = null;
+const LINE_GO_EXPIRED_MSG = "合約已到期，請改用正常退租或申請續約";
+const LINE_GO_RENEW_MSG = "到期前 100 天內開放申請續約";
+function earlyLeaseClosedFor(t) {
+  const end = ymdOf(t && t.leaseEnd);
+  if (!end) return false;
+  const today = todayYmd();
+  if (today >= end) return true;
+  const dayBefore = addDaysYmd(end, -1);
+  return !!(dayBefore && dayBefore < today);
+}
+function syncLineGoNotice() {
+  const h = lineGoHold;
+  if (!h || !ui || ui.role !== "tenant") return;
+  const t = typeof me === "function" ? me() : null;
+  if (!t) return;
+  if (h.go === "renew-apply") {
+    if (renewNotOpenYet(t)) { ui.lineGoNotice = LINE_GO_RENEW_MSG; ui.scrollRenew = false; }
+    else if (ui.lineGoNotice === LINE_GO_RENEW_MSG) { ui.lineGoNotice = ""; ui.scrollRenew = true; ui.renewMode = "same"; }
+  } else if (h.go === "early" && earlyLeaseClosedFor(t)) {
+    ui.lineGoNotice = LINE_GO_EXPIRED_MSG;
+    ui.earlyApplyOpen = false;
+    ui.earlyConfirmStep = 0;
+  }
+}
+function renewNotOpenYet(t) {
+  if (!t) return false;
+  const left = daysLeft(ymdOf(t.leaseEnd));
+  if (left == null || left <= 100) return false;
+  if (typeof liveRenewalOf === "function" && liveRenewalOf(t)) return false;
+  return true;
+}
 function applyTenantGo() {
   const go = ui.pendingGo || "";
   if (!go) return;
@@ -3021,16 +3057,34 @@ function applyTenantGo() {
   else if (go === "pay") ui.page = "pay";
   else if (go === "early") {
     ui.page = "lease";
-    ui.earlyApplyOpen = true;
+    const et = typeof me === "function" ? me() : null;
+    ui.earlyApplyOpen = false;
     ui.earlyDate = typeof todayYmd === "function" ? todayYmd() : "";
+    if (et && earlyLeaseClosedFor(et)) {
+      ui.earlyConfirmStep = 0;
+      ui.lineGoNotice = LINE_GO_EXPIRED_MSG;
+      try { toast(LINE_GO_EXPIRED_MSG); } catch {}
+    } else {
+      // same 3-step confirmation as the in-app 「申請中途退租」 button
+      ui.earlyConfirmStep = 1;
+      ui.earlyAppoint = "";
+      ui.earlyElec = "";
+    }
   } else if (go === "renew") {
     ui.page = "lease";
     ui.scrollRenew = true;
     ui.renewMode = "move";
   } else if (go === "renew-apply") {
     ui.page = "lease";
-    ui.scrollRenew = true;
-    ui.renewMode = "same";
+    const rt = typeof me === "function" ? me() : null;
+    if (rt && renewNotOpenYet(rt)) {
+      ui.scrollRenew = false;
+      ui.lineGoNotice = LINE_GO_RENEW_MSG;
+      try { toast(LINE_GO_RENEW_MSG); } catch {}
+    } else {
+      ui.scrollRenew = true;
+      ui.renewMode = "same";
+    }
   } else if (go === "lease") {
     ui.page = "lease";
   } else if (go === "leave") {
@@ -3041,6 +3095,11 @@ function applyTenantGo() {
   } else return;
   ui.pendingGo = "";
   try { sessionStorage.removeItem("tj-go"); } catch {}
+  lineGoHold = { page: ui.page, tenantId: ui.tenantId || "", roomId: ui.roomId || "", roomNo: ui.roomNo || "", go, until: Date.now() + 20000, flags: {
+    earlyConfirmStep: ui.earlyConfirmStep, earlyApplyOpen: ui.earlyApplyOpen, leaveLand: ui.leaveLand, leaveBook: ui.leaveBook,
+    scrollRenew: ui.scrollRenew, renewMode: ui.renewMode, lineGoNotice: ui.lineGoNotice, scrollLeave: ui.scrollLeave
+  } };
+  try { persistLogin(); } catch {}
   try { persistUi(); } catch {}
 }
 function takeChatOpenQuery() {
@@ -6574,6 +6633,7 @@ function renewAskCardHtml(t, r, opts) {
     <div class="field"><span>預約實際簽約日期</span>
       ${appointOneHtml(ui.renewAppoint || "", { id: "renew-appoint", min: minAt, max: maxDay + "T18:00" })}
     </div>
+    ${last5AskHtml("renew-last5", t, ui.renewLast5 || "")}
     <div class="small" style="margin:6px 0 0">合約到期後 40 天內仍可申請，簽約日可以約下週。簽約地點：5F，電梯出來右轉到底，7651簽約室。${replacing ? "新承租人請攜帶身分證、個人印章。" : "記得攜帶個人印章。"}</div>
     ${typeof isTenantLook === "function" && isTenantLook() ? `<p class="small" style="margin:8px 0 0">開發者代操會直接寫進正式資料，這一步不必簽名。租客自己登入仍然要簽名。</p>` : ""}
     <button type="button" class="btn-navy slide-left" id="renew-submit" style="margin-top:10px">${typeof isTenantLook === "function" && isTenantLook() ? (mode === "move" ? "送出換房續約申請" : "送出續約申請") : (mode === "move" ? "下一步，簽署換房新約" : "下一步，簽署新約")}</button>
@@ -6925,6 +6985,16 @@ function bindRenewForm() {
   }
   const send = document.getElementById("renew-submit");
   if (send) send.onclick = () => openRenewSignFirst();
+  const renewLast5El = document.getElementById("renew-last5");
+  if (renewLast5El) {
+    renewLast5El.addEventListener("input", () => { ui.renewLast5 = String(renewLast5El.value || ""); });
+    renewLast5El.addEventListener("blur", () => {
+      const p = parseLast5Input(renewLast5El.value);
+      if (p.ok && !p.empty) renewLast5El.value = p.value;
+      else if (!p.ok) toast(LAST5_HINT);
+      ui.renewLast5 = String(renewLast5El.value || "");
+    });
+  }
   document.querySelectorAll("[data-renew-appoint]").forEach(inp => {
     bindAppointPicker(inp);
     inp.onclick = e => e.stopPropagation();
@@ -7052,6 +7122,10 @@ function buildTenantRenewRow() {
     newbie.idNo = idNo;
     newbie.phone = phone;
   }
+  const last5El = document.getElementById("renew-last5");
+  if (last5El) ui.renewLast5 = String(last5El.value || "").trim();
+  const last5p = last5El ? parseLast5Input(last5El.value) : { ok: true, value: "" };
+  if (!last5p.ok) { toast(LAST5_HINT); try { last5El.focus(); } catch {} return null; }
   const wantMove = ui.renewMode === "move";
   let dest = null;
   if (wantMove) {
@@ -7093,7 +7167,8 @@ function buildTenantRenewRow() {
     createdAt: nowStamp(),
     wantMove: !!wantMove,
     moveRoomId: dest ? dest.id : "",
-    moveRoomNo: dest ? dest.no : ""
+    moveRoomNo: dest ? dest.no : "",
+    applyLast5: last5p.value || ""
   };
   return row;
 }
@@ -7117,6 +7192,7 @@ function saveTenantRenewRow(row, opt) {
   const tag = "renew-ask-" + String((t && t.leaseEnd) || "") + "-" + (t && t.id || "");
   if (t && Array.isArray(t.inbox)) t.inbox.forEach(n => { if (n && n.id === tag) n.read = true; });
   if (t) { t.renewChoice = "yes"; t.edited = true; t.editedAt = Date.now(); }
+  if (t && row.applyLast5) { applyLast5ToTenant(t, row.applyLast5); ui.renewLast5 = ""; }
   save();
   try { publishRenewNow(row); } catch {}
   try { pushCloud(); } catch {}
@@ -7293,6 +7369,10 @@ function earlyApplyOverlayHtml() {
   const t = typeof me === "function" ? me() : null;
   const r = typeof myRoom === "function" ? myRoom() : null;
   if (!t || !r) return "";
+  if (earlyLeaseClosedFor(t)) {
+    ui.earlyApplyOpen = false;
+    return `<div class="install-mask" id="early-expired-mask"><div class="install-sheet" id="early-expired-sheet"><div class="label">申請中途退租</div><p>${LINE_GO_EXPIRED_MSG}</p><button type="button" class="btn-navy" id="early-expired-ok">知道了</button></div></div>`;
+  }
   const today = todayYmd();
   const max = addDaysYmd(ymdOf(t.leaseEnd), -1);
   let at = ui.earlyDate || today;
@@ -20109,6 +20189,29 @@ function revivePublicGo(keepBack) {
   ui.moveEnter = true;
 }
 function restoreUi() {
+  restoreUiCore();
+  try { reapplyLineGoHold(); } catch {}
+  try { syncLineGoNotice(); } catch {}
+}
+function reapplyLineGoHold() {
+  const h = lineGoHold;
+  if (!h || !ui) return;
+  if (Date.now() > h.until) { lineGoHold = null; return; }
+  if (ui.pendingGo) return;
+  if (ui.role !== "tenant" || !ui.tenantId) return;
+  if (h.tenantId && ui.tenantId !== h.tenantId) {
+    // login may swap the saved id for the room's current tenant record; accept only the same room
+    const sameRoom = !!(ui.roomId && h.roomId && ui.roomId === h.roomId) || !!(ui.roomNo && h.roomNo && String(ui.roomNo) === String(h.roomNo));
+    if (!sameRoom) return;
+    h.tenantId = ui.tenantId;
+  }
+  if (ui.page === h.page) return;
+  ui.page = h.page;
+  const f = h.flags || {};
+  Object.keys(f).forEach(k => { if (f[k] !== undefined) ui[k] = f[k]; });
+  try { persistLogin(); } catch {}
+}
+function restoreUiCore() {
   if (ui && (ui.pendingGo === "preview" || ui.pendingGo === "fill" || ui.moveFillAs === "tenant" || ui.previewEntered)) return;
   const keepBack = ui.guestMoveBack || "";
   let backToMove = false;
@@ -27716,8 +27819,8 @@ function nudgeRenewAsk() {
   try { localStorage.setItem(key, "1"); } catch {}
   const left = daysLeft(end);
   const body = left != null && left < 0
-    ? "您好，合約已於 " + t.leaseEnd + " 到期。仍可在 App 申請續約，並預約這幾天到 7651 簽約。"
-    : "您好，合約將於 " + t.leaseEnd + " 到期，還有 " + left + " 天。若方便續住，懇請盡早在 App 確認並預約簽約日。";
+    ? "您好，合約已於 " + t.leaseEnd + " 到期。仍可申請續約，並預約這幾天到 7651 簽約。"
+    : "您好，合約將於 " + t.leaseEnd + " 到期，還有 " + left + " 天。若方便續住，懇請盡早確認是否續約並預約簽約日。";
   showOsBanner("續約確認", body, "lease-" + t.id + "-" + end);
   sendRemoteNotify(room.no || t.id, "續約確認", body, { tag: "lease-" + t.id + "-" + end, page: "home" });
 }
@@ -28198,8 +28301,8 @@ function ensureRenewNudges(data) {
     if (t.inbox.some(n => n && n.id === tag)) return;
     const left = daysLeft(t.leaseEnd);
     const body = left != null && left < 0
-      ? `您好，合約已於 ${t.leaseEnd} 到期。仍可在 App 申請續約，並預約這幾天到 7651 簽約。`
-      : `您好，合約將於 ${t.leaseEnd} 到期（還有 ${left} 天）。若方便續住，懇請盡早在 App 確認續約並預約簽約日，我們好為您準備新約。`;
+      ? `您好，合約已於 ${t.leaseEnd} 到期。仍可申請續約，並預約這幾天到 7651 簽約。`
+      : `您好，合約將於 ${t.leaseEnd} 到期（還有 ${left} 天）。若方便續住，懇請盡早確認是否續約並預約簽約日，我們好為您準備新約。`;
     t.inbox.push({
       id: tag,
       title: "續約確認",
@@ -31870,8 +31973,40 @@ function moveInSelectedRoom(d) {
   const no = d.roomNo || "";
   return rooms.find(x => x && id && x.id === id) || rooms.find(x => x && no && String(x.no) === String(no)) || null;
 }
+// v2656: 「繳租轉帳末五碼（選填）」— full-width to half-width, pull out every 5-digit group, dedupe, join with one space.
+const LAST5_HINT = "請輸入 5 位數轉帳帳號末五碼（可留空）";
+const LAST5_PH = "例如 12345（若會用不同帳戶轉帳，可用空白隔開多組）";
+function parseLast5Input(raw) {
+  const src = String(raw == null ? "" : raw).normalize("NFKC").trim();
+  if (!src) return { ok: true, empty: true, value: "" };
+  const runs = src.match(/\d+/g) || [];
+  if (!runs.length || runs.some(x => x.length !== 5)) return { ok: false, empty: false, value: "" };
+  const out = [];
+  runs.forEach(x => { if (!out.includes(x)) out.push(x); });
+  return { ok: true, empty: false, value: out.join(" ") };
+}
+function mergeLast5(prev, next) {
+  const out = [];
+  String(prev || "").normalize("NFKC").split(/[^0-9]+/).concat(String(next || "").split(/[^0-9]+/)).forEach(v => {
+    if (/^\d{5}$/.test(v) && !out.includes(v)) out.push(v);
+  });
+  return out.join(" ");
+}
+function applyLast5ToTenant(t, value) {
+  if (!t || !value) return false;
+  const merged = mergeLast5(t.bankLast5, value);
+  if (merged === String(t.bankLast5 || "").trim()) return false;
+  t.bankLast5 = merged;
+  t.edited = true;
+  t.editedAt = Date.now();
+  return true;
+}
+function last5AskHtml(id, t, value) {
+  if (!t || tenantLast5(t)) return "";
+  return `<label class="field" style="margin-top:10px"><span>繳租轉帳末五碼（選填）</span><input id="${id}" type="text" inputmode="numeric" autocomplete="off" value="${escapeHtml(value || "")}" placeholder="${LAST5_PH}" /></label>`;
+}
 function blankMoveIn() {
-  return { roomId: "", name: "", phone: "", idNo: "", birthday: "", address: "", emergencyName: "", emergencyPhone: "", emergencyName2: "", emergencyPhone2: "", name2: "", phone2: "", idNo2: "", birthday2: "", address2: "", people: 1, hasAgent: true, payWay: "cash" };
+  return { roomId: "", name: "", phone: "", idNo: "", birthday: "", address: "", emergencyName: "", emergencyPhone: "", emergencyName2: "", emergencyPhone2: "", name2: "", phone2: "", idNo2: "", birthday2: "", address2: "", bankLast5: "", people: 1, hasAgent: true, payWay: "cash" };
 }
 function saveMoveDraft() {
   const d = ui && ui.moveIn;
@@ -31883,7 +32018,7 @@ function loadMoveDraft() {
     const raw = JSON.parse(localStorage.getItem("tj-move-in-draft") || "null");
     if (!raw || typeof raw !== "object") return null;
     const d = blankMoveIn();
-    ["roomId", "roomNo", "name", "phone", "idNo", "birthday", "address", "emergencyName", "emergencyPhone", "emergencyName2", "emergencyPhone2", "name2", "phone2", "idNo2", "birthday2", "address2", "payWay", "signAppointAt", "leaseStart", "leaseEnd", "shareId"].forEach(k => {
+    ["roomId", "roomNo", "name", "phone", "idNo", "birthday", "address", "emergencyName", "emergencyPhone", "emergencyName2", "emergencyPhone2", "name2", "phone2", "idNo2", "birthday2", "address2", "bankLast5", "payWay", "signAppointAt", "leaseStart", "leaseEnd", "shareId"].forEach(k => {
       if (raw[k] != null) d[k] = raw[k];
     });
     d.people = Number(raw.people) === 2 ? 2 : 1;
@@ -32196,6 +32331,8 @@ function submitMoveIn(opts) {
   const room = (state.rooms || []).find(x => x && x.id === d.roomId);
   if (!room) { toast("請先選房號"); return; }
   if (!movePeopleOk(joined)) return;
+  const last5p = parseLast5Input(d.bankLast5);
+  if (!last5p.ok) { toast(LAST5_HINT); const el5 = document.getElementById("move-last5"); if (el5) { try { el5.focus(); } catch {} } return; }
   const minStart = roomSoonestStart(room, { incoming: true });
   if (!d.leaseStart || d.leaseStart < minStart) {
     d.leaseStart = minStart;
@@ -32211,6 +32348,7 @@ function submitMoveIn(opts) {
     const joinedAddr = [String(d.address || "").trim(), Number(d.people) === 2 ? String(d.address2 || "").trim() : ""].filter(Boolean).join("／");
     if (joinedAddr) existSame.address = joinedAddr;
     if (joined.birthday) { existSame.birthday = joined.birthday; existSame.birthdaySet = true; }
+    if (last5p.value) applyLast5ToTenant(existSame, last5p.value);
     existSame.signAppointAt = d.signAppointAt || existSame.signAppointAt;
     existSame.leaseStart = d.leaseStart || existSame.leaseStart;
     existSame.leaseEnd = d.leaseEnd || existSame.leaseEnd;
@@ -32262,6 +32400,7 @@ function submitMoveIn(opts) {
   t.dueDay = 1;
   t.loginPass = phonePassOf(phone) || t.loginPass;
   if (joined.birthday) { t.birthday = joined.birthday; t.birthdaySet = true; }
+  if (last5p.value) { t.bankLast5 = last5p.value; t.edited = true; t.editedAt = Date.now(); }
   if (d.emergencyName || (Number(d.people) === 2 && d.emergencyName2)) t.emergencyName = [d.emergencyName, Number(d.people) === 2 ? d.emergencyName2 : ""].filter(Boolean).join("／");
   if (d.emergencyPhone || (Number(d.people) === 2 && d.emergencyPhone2)) t.emergencyPhone = [d.emergencyPhone, Number(d.people) === 2 ? d.emergencyPhone2 : ""].filter(Boolean).join("／");
   const joinedAddr = [String(d.address || "").trim(), Number(d.people) === 2 ? String(d.address2 || "").trim() : ""].filter(Boolean).join("／");
@@ -32298,6 +32437,7 @@ function askMoveSubmit() {
   const room = (state.rooms || []).find(x => x && x.id === d.roomId);
   if (!room) { toast("請先選房號"); return; }
   if (!movePeopleOk(joined)) return;
+  if (!parseLast5Input(d.bankLast5).ok) { toast(LAST5_HINT); const el5 = document.getElementById("move-last5"); if (el5) { try { el5.focus(); } catch {} } return; }
   ui.moveSubmitConfirm = true;
   render();
 }
@@ -32796,6 +32936,7 @@ function handoverBoxHtml(t, r) {
       ${teField("身分證", "idNo", inc.id, r.id, inc.idNo || "")}
       ${teField("緊急聯絡人", "emergencyName", inc.id, r.id, inc.emergencyName || "")}
       ${teField("緊急電話", "emergencyPhone", inc.id, r.id, inc.emergencyPhone || "", "tel")}
+      ${teField("轉帳末五碼", "bankLast5", inc.id, r.id, tenantLast5(inc) || "", "text", "例如 45675")}
       ${teField("起租日", "leaseStart", inc.id, r.id, inc.leaseStart || "", "date")}
       ${teField("到期日", "leaseEnd", inc.id, r.id, inc.leaseEnd || "", "date")}
       ${teField("租金", "rent", inc.id, r.id, inc.rent != null ? inc.rent : (r.rent || ""), "number", "0")}
@@ -35297,6 +35438,7 @@ function moveInView() {
       <label class="field"><span>電話</span><input id="move-phone" type="tel" value="${escapeHtml(d.phone || "")}" placeholder="手機號碼" autocomplete="tel" inputmode="numeric" maxlength="21" /><div class="move-person2${Number(d.people) === 2 ? " open" : ""}"><div class="move-person2-clip"><input id="move-phone2" type="tel" value="${escapeHtml(d.phone2 || "")}" placeholder="第二人手機" autocomplete="tel" inputmode="numeric" maxlength="21" /></div></div></label>
       <label class="field"><span>緊急聯絡人</span><input id="move-emname" type="text" value="${escapeHtml(d.emergencyName || "")}" placeholder="緊急聯絡人姓名" autocomplete="name" inputmode="text" /><div class="move-person2${Number(d.people) === 2 ? " open" : ""}"><div class="move-person2-clip"><input id="move-emname2" type="text" value="${escapeHtml(d.emergencyName2 || "")}" placeholder="第二人緊急聯絡人" autocomplete="name" inputmode="text" /></div></div></label>
       <label class="field"><span>聯絡人電話</span><input id="move-emphone" type="tel" value="${escapeHtml(d.emergencyPhone || "")}" placeholder="聯絡人手機" autocomplete="tel" inputmode="numeric" maxlength="21" /><div class="move-person2${Number(d.people) === 2 ? " open" : ""}"><div class="move-person2-clip"><input id="move-emphone2" type="tel" value="${escapeHtml(d.emergencyPhone2 || "")}" placeholder="第二人聯絡人手機" autocomplete="tel" inputmode="numeric" maxlength="21" /></div></div></label>
+      <label class="field"><span>繳租轉帳末五碼（選填）</span><input id="move-last5" type="text" inputmode="numeric" autocomplete="off" value="${escapeHtml(d.bankLast5 || "")}" placeholder="${LAST5_PH}" /></label>
       <div class="field">
         <span>電子簽名</span>
         <div class="sign-pad-wrap move-sign${d.signArmed ? " armed" : ""}" id="move-sign-box">
@@ -37522,6 +37664,10 @@ function bindInvoicePickup() {
 }
 function leaseLeaveLandHtml(t, r) {
   if (!ui.leaveLand || !t || !r) return "";
+  const signedNext = typeof pendingSignedRenewalOf === "function" ? pendingSignedRenewalOf(t) : null;
+  if (signedNext && signedNext.end) {
+    return `<div class="tenant-leave-block" id="leave-box"><div class="handover-note renew-note"><div class="label">正常退租</div><p>您已完成續約，新約至 ${escapeHtml(rocSlash(signedNext.end) || "")}；若仍需辦理退租請聯絡管理員。</p></div></div>`;
+  }
   if (typeof renewDecisionOf === "function" && renewDecisionOf(r.no) === "no") return renewAskCardHtml(t, r, { full: true });
   return `<div class="tenant-leave-block" id="leave-box"><div class="handover-note renew-note"><div class="label">正常退租</div><p>點交日期和時間都可以自己選，不必是合約最後一天。房間仍住到合約最後一天。若要提前搬走，下面仍可申請中途退租。</p></div>${normalLeaveCardHtml(t, r, { timeOnly: true })}</div>`;
 }
@@ -37535,6 +37681,7 @@ function leaseView() {
   const oldEnd = (pending && (pending.oldEnd || t.leaseEnd)) || t.leaseEnd;
   return `<div class="topbar"><div class="slide-right"><div class="eyebrow">LEASE</div><h1>租約</h1></div></div>
     <div class="screen">
+      ${(() => { try { syncLineGoNotice(); } catch {} return ""; })()}${ui.lineGoNotice ? `<div class="handover-note renew-note" id="line-go-notice"><p>${escapeHtml(ui.lineGoNotice)}</p></div>` : ""}
       ${leaveLand ? leaseLeaveLandHtml(t, r) : ""}
       ${leaveLand ? earlyApplyCardHtml(t, r) : ""}
       ${tenantHandoverNoteHtml(t, r)}
@@ -37724,6 +37871,7 @@ function leaseSignView() {
         <label class="field"><span>緊急電話</span><input id="sign-emphone" type="tel" value="${escapeHtml(signEmPhone)}" placeholder="手機號碼" autocomplete="off" /></label>
         <label class="field"><span>戶籍地址</span><input id="sign-addr" type="text" value="${escapeHtml(signAddr)}" placeholder="請填身分證上的戶籍地址" autocomplete="street-address" /></label>
         ${renewItem ? "" : `<button type="button" class="ghost" id="sign-add-person" style="margin-top:10px">再加一個人一起住</button>`}
+        ${renewItem ? "" : last5AskHtml("sign-last5", t, ui.signLast5 || "")}
       </div>`}
       <label class="sign-agree" for="sign-agree"><input id="sign-agree" type="checkbox" ${ui.signAgree ? "checked" : ""} /> 我已閱讀並同意以上租賃條款，願以電子簽名完成本合約。</label>
       ${typeof isTenantLook === "function" && isTenantLook() ? `<p class="small" style="margin:8px 2px">開發者代操可以不簽名直接送出，會寫進正式資料。租客自己的帳號仍然一定要簽名。</p>` : ""}
@@ -44321,10 +44469,39 @@ function leaveDepositAmount(t, r) {
   }
   return Math.round(n || 0);
 }
+function depositLedgerBankOf(t, r) {
+  if (!t || typeof state === "undefined" || !state || !Array.isArray(state.books)) return "";
+  const no = String((r && r.no) || t.roomNo || "");
+  const names = String(t.name || "").split(/[、,，\/]/).map(x => x.trim()).filter(Boolean);
+  const hits = state.books.filter(b => {
+    if (!b || b.type === "out") return false;
+    const note = String(b.note || "");
+    if (!/押金/.test(note) || /退還押金|退押金|退租/.test(note)) return false;
+    if (b.linkedTenantId) return String(b.linkedTenantId) === String(t.id);
+    if (no && String(b.roomNo || "") && String(b.roomNo) !== no) return false;
+    if (no && !note.includes(no)) return false;
+    return names.some(n => n && note.includes(n));
+  });
+  if (!hits.length) return "";
+  const b = hits[hits.length - 1];
+  const bank = String(b.bank || "");
+  const note = String(b.note || "");
+  if (/現金/.test(bank) || /現金/.test(note)) return "現金";
+  for (const k of ["兆豐", "農會", "聯邦"]) if (bank.includes(k) || note.includes(k)) return k;
+  return "";
+}
 function depositPaidBankOf(t, r) {
+  const own = depositLedgerBankOf(t, r);
+  if (own) return own;
   if (t && t.depositBank) return t.depositBank;
+  if (t && (t.payBank === "兆豐" || t.payBank === "農會" || t.payBank === "聯邦" || t.payBank === "現金")) {
+    const infoT = (typeof TENANT_INFO !== "undefined" && TENANT_INFO[String((r && r.no) || "")]) || null;
+    const sameAsInfo = !!(infoT && infoT.name && typeof nameMatch === "function" && nameMatch(infoT.name, t.name));
+    if (!sameAsInfo) return t.payBank;
+  }
   const no = String((r && r.no) || "");
-  const info = (typeof TENANT_INFO !== "undefined" && TENANT_INFO[no]) || null;
+  const infoRaw = (typeof TENANT_INFO !== "undefined" && TENANT_INFO[no]) || null;
+  const info = infoRaw && (!t || !t.name || !infoRaw.name || (typeof nameMatch === "function" ? nameMatch(infoRaw.name, t.name) : String(infoRaw.name) === String(t.name))) ? infoRaw : null;
   const note = String((t && t.note) || "") + " " + String((info && info.note) || "");
   if (/兆豐押金|押金.{0,12}兆豐/.test(note)) return "兆豐";
   if (/農會押金|押金.{0,12}農會/.test(note)) return "農會";
@@ -48172,9 +48349,11 @@ function bindTenant() {
   bindPendingMedia();
   const submit = document.getElementById("submit-repair");
   if (submit) {
+    if (ui.repairSubmitting) { submit.disabled = true; }
     submit.onclick = async e => {
       e.preventDefault();
       e.stopPropagation();
+      if (ui.repairSubmitting) return;
       if (!ui.repairType) {
         toast("請先選擇報修類型");
         const grid = document.getElementById("repair-type-grid");
@@ -48194,6 +48373,9 @@ function bindTenant() {
       const facility = ui.repairType === "公共設施" ? String(((document.getElementById("repair-facility") || {}).value || ui.repairFacility || "")).trim() : "";
       if (ui.repairType === "公共設施" && !facility) { toast("請填是什麼公共設施，例如插座"); return; }
       if (isProspectPreview()) { toast("預覽中，報修不會送出"); return; }
+      ui.repairSubmitting = true;
+      submit.disabled = true;
+      try {
       const media = (ui.repairMedia || []).slice();
       const stamp = nowStamp();
       const room = myRoom();
@@ -48233,6 +48415,11 @@ function bindTenant() {
       ui.page = "repair-done";
       toast(isDevPreview() ? "已提交報修，後台可查看" : "已提交報修");
       render();
+      } finally {
+        ui.repairSubmitting = false;
+        const again = document.getElementById("submit-repair");
+        if (again) again.disabled = false;
+      }
     };
   }
   const backRepair = document.getElementById("back-repair");
@@ -48282,6 +48469,7 @@ function captureMoveInDraft() {
   if (document.getElementById("move-idno2")) d.idNo2 = normalizeIdNo(val("move-idno2"));
   if (document.getElementById("move-addr")) d.address = val("move-addr");
   if (document.getElementById("move-addr2")) d.address2 = val("move-addr2");
+  if (document.getElementById("move-last5")) d.bankLast5 = val("move-last5");
   if (document.getElementById("move-bday")) d.birthday = parseOneBirthday(val("move-bday"));
   if (document.getElementById("move-bday2")) d.birthday2 = parseOneBirthday(val("move-bday2"));
   if (document.getElementById("move-start") && val("move-start")) d.leaseStart = val("move-start");
@@ -48797,8 +48985,8 @@ async function shareMoveLeasePdf() {
   }
 }
 try { if (document.fonts && document.fonts.load) document.fonts.load("16px Iansui", "房屋租賃契約書"); } catch {}
-const MOVE_FILL_KEYS = ["roomId", "roomNo", "name", "phone", "idNo", "birthday", "address", "emergencyName", "emergencyPhone", "name2", "phone2", "idNo2", "birthday2", "address2", "emergencyName2", "emergencyPhone2", "people", "hasAgent", "payWay", "payCash", "payMega", "elecStore", "signAppointAt", "leaseStart", "leaseEnd", "leaseStartTouched", "signImg", "signImg2", "signStrokes", "signStrokes2", "signArmed", "signArmed2", "shareReady"];
-const MOVE_FILL_INPUT = { name: "move-name", phone: "move-phone", idNo: "move-idno", birthday: "move-bday", address: "move-addr", emergencyName: "move-emname", emergencyPhone: "move-emphone", name2: "move-name2", phone2: "move-phone2", idNo2: "move-idno2", birthday2: "move-bday2", address2: "move-addr2", emergencyName2: "move-emname2", emergencyPhone2: "move-emphone2", leaseStart: "move-start", payCash: "move-pay-cash", payMega: "move-pay-mega", elecStore: "move-elec" };
+const MOVE_FILL_KEYS = ["bankLast5", "roomId", "roomNo", "name", "phone", "idNo", "birthday", "address", "emergencyName", "emergencyPhone", "name2", "phone2", "idNo2", "birthday2", "address2", "emergencyName2", "emergencyPhone2", "people", "hasAgent", "payWay", "payCash", "payMega", "elecStore", "signAppointAt", "leaseStart", "leaseEnd", "leaseStartTouched", "signImg", "signImg2", "signStrokes", "signStrokes2", "signArmed", "signArmed2", "shareReady"];
+const MOVE_FILL_INPUT = { bankLast5: "move-last5", name: "move-name", phone: "move-phone", idNo: "move-idno", birthday: "move-bday", address: "move-addr", emergencyName: "move-emname", emergencyPhone: "move-emphone", name2: "move-name2", phone2: "move-phone2", idNo2: "move-idno2", birthday2: "move-bday2", address2: "move-addr2", emergencyName2: "move-emname2", emergencyPhone2: "move-emphone2", leaseStart: "move-start", payCash: "move-pay-cash", payMega: "move-pay-mega", elecStore: "move-elec" };
 function moveFillSame(a, b) {
   try { return JSON.stringify(a == null ? "" : a) === JSON.stringify(b == null ? "" : b); } catch { return a === b; }
 }
@@ -50236,7 +50424,7 @@ function bindMoveInForm() {
   });
   bindPayRemainPair(document.getElementById("move-pay-cash"), document.getElementById("move-pay-mega"));
   bindMoveCopy(document.getElementById("move-pay-extra"));
-  ["move-name", "move-phone", "move-idno", "move-bday", "move-emname", "move-emphone", "move-emname2", "move-emphone2", "move-name2", "move-phone2", "move-idno2", "move-bday2", "move-end"].forEach(id => {
+  ["move-name", "move-phone", "move-idno", "move-bday", "move-emname", "move-emphone", "move-emname2", "move-emphone2", "move-name2", "move-phone2", "move-idno2", "move-bday2", "move-end", "move-last5"].forEach(id => {
     const el = document.getElementById(id);
     if (!el) return;
     bindLiveCommit(el, () => {
@@ -50258,6 +50446,13 @@ function bindMoveInForm() {
   bindFormatField(document.getElementById("move-emphone2"), "phone");
   bindFormatField(document.getElementById("move-idno"), "id");
   bindFormatField(document.getElementById("move-idno2"), "id");
+  const last5El = document.getElementById("move-last5");
+  if (last5El) last5El.addEventListener("blur", () => {
+    const p = parseLast5Input(last5El.value);
+    if (p.ok && !p.empty) last5El.value = p.value;
+    else if (!p.ok) toast(LAST5_HINT);
+    captureMoveInDraft();
+  });
   const startEl = document.getElementById("move-start");
   if (startEl) {
     bindLiveCommit(startEl, () => {
@@ -51072,6 +51267,14 @@ function bindSignPad() {
     const draft = draft0;
     const renewing = !!(draft || (t && typeof liveRenewalOf === "function" && liveRenewalOf(t)));
     const val = id => String((document.getElementById(id) || {}).value || "").trim();
+    const signLast5El = !draft0 && !(t0 && typeof liveRenewalOf === "function" && liveRenewalOf(t0)) ? document.getElementById("sign-last5") : null;
+    let signLast5Val = "";
+    if (signLast5El) {
+      ui.signLast5 = String(signLast5El.value || "").trim();
+      const sp = parseLast5Input(signLast5El.value);
+      if (!sp.ok) { toast(LAST5_HINT); try { signLast5El.focus(); } catch {} return; }
+      signLast5Val = sp.value;
+    }
     const item = draft || (typeof liveRenewalOf === "function" ? liveRenewalOf(t) : null);
     const stayN = renewStayNames(item);
     const newbie = item && (item.people || []).find(p => p && p.replace && p.renew !== false);
@@ -51125,6 +51328,7 @@ function bindSignPad() {
         else if (t.leaseStart) applyStudioLeasePack(t, r, t.leaseStart);
       }
     }
+    if (signLast5Val && t) { applyLast5ToTenant(t, signLast5Val); ui.signLast5 = ""; }
     if (skipInk) {
       ui.signStrokes = [];
       ui.signStrokes2 = [];
@@ -52943,7 +53147,7 @@ const TENANT_NOTIFY_SAMPLE = [
   ["本月租金已入帳", "0000 王○○ 本月租金已入帳"],
   ["報修進度", "0000 冷氣已改為處理中"],
   ["報修預約已安排", "0000 12/03 下午 2:00"],
-  ["續約確認", "您好，合約將於 2026-12-31 到期（還有 34 天）。若方便續住，懇請盡早在 App 確認續約並預約簽約日，我們好為您準備新約。"],
+  ["續約確認", "您好，合約將於 2026-12-31 到期（還有 34 天）。若方便續住，懇請盡早確認是否續約並預約簽約日，我們好為您準備新約。"],
   ["續約簽約時間", "0000 簽約時間改為 12/20 上午 10:00"],
   ["新訊息", "管理員：您好，明天下午會過去看冷氣"],
   ["入住已確認", "0000 王○○ 已成為正式租客"],
