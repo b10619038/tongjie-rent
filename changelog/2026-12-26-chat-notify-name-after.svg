@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 820" width="800" height="820">
+<rect width="800" height="820" fill="#f7f5f0"/>
+<rect x="28" y="24" width="744" height="72" rx="16" fill="#1f3d2b"/>
+<text x="56" y="68" font-family="sans-serif" font-size="26" font-weight="700" fill="#ffffff">更新後：通知顯示房間現任租客</text>
+<rect x="60" y="130" width="680" height="170" rx="28" fill="#ffffff" stroke="#d9d4c8" stroke-width="2"/>
+<rect x="88" y="160" width="64" height="64" rx="16" fill="#6f8f78"/>
+<path d="M120 172 L100 190 h6 v18 h28 v-18 h6 z" fill="#ffffff"/>
+<text x="172" y="182" font-family="sans-serif" font-size="22" fill="#5f6f6a">新訊息 · tongjie-app.pages.dev</text>
+<text x="172" y="222" font-family="sans-serif" font-size="26" font-weight="700" fill="#1f2c27">7221 現租客○○：訊息內容…</text>
+<text x="172" y="262" font-family="sans-serif" font-size="20" fill="#6b7672">手機通知（示意，姓名已遮蔽）</text>
+<rect x="60" y="326" width="680" height="50" rx="14" fill="#e7eee8"/>
+<text x="400" y="359" text-anchor="middle" font-family="sans-serif" font-size="21" font-weight="700" fill="#1f3d2b">依房間目前的租客顯示</text>
+<text x="70" y="530" font-family="sans-serif" font-size="22" font-weight="700" fill="#2c3e3a">開發者對話列表（示意）</text>
+<rect x="70" y="560" width="660" height="56" rx="14" fill="#ffffff" stroke="#e2ddd3" stroke-width="2"/>
+<text x="96" y="596" font-family="sans-serif" font-size="22" font-weight="700" fill="#1f2c27">7221 現租客○○</text>
+<text x="470" y="596" font-family="sans-serif" font-size="20" fill="#6b7672">訊息內容…</text>
+<rect x="70" y="630" width="660" height="56" rx="14" fill="#ffffff" stroke="#e2ddd3" stroke-width="2"/>
+<text x="96" y="666" font-family="sans-serif" font-size="22" font-weight="700" fill="#1f2c27">6841 現租客○○</text>
+<text x="470" y="666" font-family="sans-serif" font-size="20" fill="#6b7672">訊息內容…</text>
+<rect x="70" y="700" width="660" height="56" rx="14" fill="#ffffff" stroke="#e2ddd3" stroke-width="2"/>
+<text x="96" y="736" font-family="sans-serif" font-size="22" font-weight="700" fill="#1f2c27">7222 現租客○○</text>
+<text x="470" y="736" font-family="sans-serif" font-size="20" fill="#6b7672">訊息內容…</text>
+</svg>

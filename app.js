@@ -45,8 +45,8 @@ const ACCOUNT_BANKS = { "統潔": ["聯邦", "農會", "兆豐"], "信潔": ["�
 const BANK_PLACES = ["聯邦", "兆豐", "農會", "超商"];
 const PERSONAL_PEOPLE = ["趙文榮", "趙洪漳", "趙浩鈞", "趙文彬", "趙苡真", "趙海成、趙正賢", "趙貴美", "江秀霞", "黃思敏", "趙淑芬", "許喻涵"];
 const PERSONAL_ACCOUNTS = PERSONAL_PEOPLE.map(p => "個人戶·" + p);
-const APP_STAMP = "2026-12-25-19-20";
-const APP_EDIT_COUNT = 2657;
+const APP_STAMP = "2026-12-26-13-30";
+const APP_EDIT_COUNT = 2658;
 const APP_VERSION = APP_STAMP + "-" + String(APP_EDIT_COUNT);
 const FILE_VER = (function () {
   try {
@@ -697,6 +697,9 @@ const STUDIO_FEE_VER = "20260831-2120";
 // ---------------------------------------------------------------------------
 const CHANGELOG = [
   { ver: APP_VERSION, items: [
+    {"text":"修正房客私訊通知顯示已退租舊租客名字的問題：聊天對話串會保留第一次建立時記下的名字，房間換租客但沿用同一個租客編號時（例如 7221 舊租客退租後由新租客入住、6841 續約換名），對話串裡仍是舊名字，所以開發者手機跳出的「新訊息」通知與「開發者對話」列表會顯示已退租的舊租客。改為通知與對話列表一律依該房間目前的租客顯示房號與姓名；若對話串屬於已退租租客且房間目前沒有租客，只顯示房號、不再顯示舊名字。已逐一核對所有對話串：目前只有 7221、6841、7222 三個對話串的舊名字與現任租客不同，修正後都會顯示現任租客。LINE 綁定資料中 7221 已是現任租客，沒有舊租客殘留；雲端資料、worker 與通知發送對象都沒有更動。","head":"私訊通知改顯示房間現任租客名字","before":"changelog/2026-12-26-chat-notify-name-before.svg","after":"changelog/2026-12-26-chat-notify-name-after.svg","aud":["開發者後台"]},
+  ] },
+  { ver: "2026-12-25-19-20-2657", items: [
     {"text": "官方 LINE 連結改引導用預設瀏覽器開啟，並新增 Android／iOS 分系統的安裝 App／加入主畫面引導：(1) 在 LINE 內建瀏覽器（UA 含 Line/）開啟時，頁面一開始先自動在網址補上 openExternalBrowser=1 重新載入一次（每個分頁只試一次，並保留 ?go= 指定的目標頁），讓 LINE 交給手機預設瀏覽器；(2) 若仍停留在 LINE 內建瀏覽器，顯示「建議改用預設瀏覽器開啟」引導卡：Android 提供「立即用 Chrome 開啟」（intent:// 指定 Chrome，沒裝 Chrome 會自動退回預設瀏覽器），iOS 提供「複製網址」與「點右下角 ⋯ → 在預設瀏覽器開啟（Safari）」步驟；(3) Android 一般瀏覽器尚未安裝成 App 時，顯示「安裝統潔 App 到桌面」底部引導卡與「一鍵安裝 App」（沿用原本的 beforeinstallprompt）；瀏覽器尚未提供一鍵安裝時，只多一行小字提示從右上角選單安裝；(4) iPhone／iPad 尚未加入主畫面時，顯示「將統潔加入 iPhone 主畫面」引導卡，附分享、加入主畫面、新增三個圖示步驟；(5) 引導卡依使用者確認的預覽精簡：沒有「稍後再說」「先繼續瀏覽」等略過按鈕，點背景也不會關閉；(6) 已安裝成 App（standalone）或以桌面圖示開啟、桌面電腦、嵌入頁面都不顯示；原本手機上自動跳出的舊「安裝到手機」視窗改由新引導卡接手，不會同時跳兩個視窗，手動「下載 App」仍開原本視窗；(7) 不增加任何網路請求或輪詢，其他功能、資料與 worker 未更動。", "head": "LINE 引導改用預設瀏覽器，並新增 Android／iOS 安裝引導", "before": "changelog/2026-12-25-install-guide-before.svg", "after": "changelog/2026-12-25-install-guide-after.svg", "aud": ["開發者後台"]}
   ] },
   { ver: APP_VERSION, items: [
@@ -3558,7 +3561,7 @@ function devChatInboxHtml() {
       const preview = (last && (chatPicOf(last) || last.imageId) && !(last.text && last.text !== "照片" && last.text !== "傳了一張照片")) ? "照片" : ((last && last.text) || "");
       const unread = chatUnreadOf(th.tenantId);
       return `<button type="button" class="chat-inbox-row" data-open-chat="${escapeHtml(th.tenantId)}">
-        <span><b>${escapeHtml((th.roomNo || "") + " " + (th.name || ""))}</b><em>${escapeHtml(preview)}</em></span>
+        <span><b>${escapeHtml(((w) => [w.roomNo, w.name].filter(Boolean).join(" "))(chatWhoNow(th.tenantId, th)))}</b><em>${escapeHtml(preview)}</em></span>
         ${unread ? `<i class="badge-dot">${unread > 99 ? "99+" : unread}</i>` : ""}
       </button>`;
     }).join("")}
@@ -3591,8 +3594,37 @@ function lastChatIncoming() {
   });
   return best;
 }
+// 2658: chat threads keep the name saved when the thread was first used. When a room changes tenant but keeps the
+// same tenant id (e.g. 7221 former -> current tenant, 6841 renewal under a new name), the stored thread name is the moved-out tenant.
+// Notifications and the developer inbox resolve the room's current tenant instead of trusting the stored name.
+function chatWhoNow(tid, th) {
+  th = th || {};
+  const id = String(tid || th.tenantId || "");
+  const tenants = (state && state.tenants) || [];
+  const rooms = (state && state.rooms) || [];
+  const named = x => x && !x.demo && String(x.name || "").trim();
+  const liveOf = room => {
+    if (!room) return null;
+    const byId = tenants.find(x => named(x) && x.id === room.tenantId && !x.former && !x.incoming);
+    if (byId) return byId;
+    return tenants.find(x => named(x) && x.roomId === room.id && !x.former && !x.incoming && !x.placeholder) || null;
+  };
+  const t = tenants.find(x => x && x.id === id) || null;
+  let room = t && t.roomId ? rooms.find(r => r && r.id === t.roomId) : null;
+  if (!room && th.roomNo) room = rooms.find(r => r && String(r.no) === String(th.roomNo) && r.kind !== "factory") || rooms.find(r => r && String(r.no) === String(th.roomNo)) || null;
+  const roomNo = String((room && room.no) || th.roomNo || "");
+  const live = liveOf(room);
+  if (live && (!t || t.former || t.id === live.id || t.roomId === live.roomId)) return { roomNo, name: String(live.name) };
+  if (t && named(t) && !t.former) return { roomNo, name: String(t.name) };
+  // thread belongs to a moved-out tenant (or the room has no current tenant): never show the old name
+  if (t || room) return { roomNo, name: "" };
+  return { roomNo, name: String(th.name || "") };
+}
 function pingChatNotify(from, tid, roomNo, name, text, msgId) {
   if (!text || isDevPreview()) return;
+  if (from === "tenant") {
+    try { const w = chatWhoNow(tid, Object.assign({}, chatStore().threads[String(tid || "")] || {}, roomNo ? { roomNo } : {})); roomNo = w.roomNo || roomNo; name = w.name; } catch {}
+  }
   const who = [roomNo, name].filter(Boolean).join(" ");
   const body = from === "dev"
     ? "管理員：" + String(text).slice(0, 80)
@@ -24040,7 +24072,8 @@ function notifyCloudChanges(before) {
     const last = lastChatIncoming();
     if (last && last.id && last.id !== before.chatLast && !(ui.chatOpen && ui.chatTid === last.tid)) {
       const th = chatThreadOf(last.tid) || {};
-      const who = [th.roomNo, th.name].filter(Boolean).join(" ");
+      const w = chatWhoNow(last.tid, th);
+      const who = [w.roomNo, w.name].filter(Boolean).join(" ");
       showOsBanner("新訊息", (who ? who + "：" : "") + String(last.text || (last.image ? "傳了一張照片" : "")), "chat-" + last.id, { chat: true, tid: last.tid });
     }
   }
