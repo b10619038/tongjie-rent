@@ -45,8 +45,8 @@ const ACCOUNT_BANKS = { "統潔": ["聯邦", "農會", "兆豐"], "信潔": ["�
 const BANK_PLACES = ["聯邦", "兆豐", "農會", "超商"];
 const PERSONAL_PEOPLE = ["趙文榮", "趙洪漳", "趙浩鈞", "趙文彬", "趙苡真", "趙海成、趙正賢", "趙貴美", "江秀霞", "黃思敏", "趙淑芬", "許喻涵"];
 const PERSONAL_ACCOUNTS = PERSONAL_PEOPLE.map(p => "個人戶·" + p);
-const APP_STAMP = "2026-12-26-14-03";
-const APP_EDIT_COUNT = 2659;
+const APP_STAMP = "2026-12-26-17-21";
+const APP_EDIT_COUNT = 2660;
 const APP_VERSION = APP_STAMP + "-" + String(APP_EDIT_COUNT);
 const FILE_VER = (function () {
   try {
@@ -697,6 +697,9 @@ const STUDIO_FEE_VER = "20260831-2120";
 // ---------------------------------------------------------------------------
 const CHANGELOG = [
   { ver: APP_VERSION, items: [
+    {"text":"租客首頁「本月租金」卡片右上角的「本月已繳」印章，顏色調回原本的柔和原木綠 #5e7a55：先前為了加強對比，印章曾被調深成 #46603e，看起來偏深；這次把印章的顏色、外框與內框線一起還原為 #5e7a55，印章底色也還原為原本較淡的 rgba(94, 122, 85, 0.08)、透明度回到 0.9。印章大小、位置與蓋章動畫不變；極黑主題原本的淺綠色印章維持不變。此筆更新紀錄僅開發者後台可見。","head":"「本月已繳」印章調回原本的柔和綠","before":"changelog/2026-12-26-rent-stamp-color-before.svg","after":"changelog/2026-12-26-rent-stamp-color-after.svg","aud":["開發者後台"]},
+  ] },
+  { ver: "2026-12-26-14-03-2659", items: [
     {"text":"開發者 App 聊天視窗右上角新增「同步 LINE／僅限 App」對話開關（僅開發者看得到，租客端不會出現）：(1) 預設為「同步 LINE」，行為與原本完全相同：開發者在 App 回覆會同時送到 App 與租客的官方 LINE，官方 LINE 不會顯示是哪一位管理員回覆，其他官方帳號管理員也看不到；(2) 切到「僅限 App」後，這個房間雙方透過 App 的對話都不會同步到官方 LINE：開發者送出的訊息不再推送到租客 LINE，推播通知也只送到租客的 App（不再帶 4 碼房號，避免通知服務順帶轉送到 LINE）；租客在 App 傳的訊息原本就只在 App 內並通知管理員，維持不變；(3) 開關依房間分別記住，重新整理或換裝置開啟都會保留設定；設定只在開發者點開關時才儲存，不會增加任何輪詢或重複寫入；(4) 標題下方的提示文字會跟著切換：開啟時維持原本的「LINE 已綁定…」說明，關閉時改顯示「僅限 App 對話：雙方透過 App 傳訊都不會同步到官方 LINE（只在公司 App 內收發與通知）」；租客尚未綁定 LINE 的房間，開關顯示為「僅限 App」並呈灰色不可切換。此筆更新紀錄僅開發者後台可見。","head":"開發者聊天視窗新增「同步 LINE／僅限 App」開關","before":"changelog/2026-12-26-chat-line-sync-before.svg","after":"changelog/2026-12-26-chat-line-sync-after.svg","aud":["開發者後台"]},
   ] },
   { ver: "2026-12-26-13-30-2658", items: [

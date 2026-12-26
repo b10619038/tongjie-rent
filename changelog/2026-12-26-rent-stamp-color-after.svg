@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 560" width="800" height="560">
+<rect width="800" height="560" fill="#f7f5f0"/>
+<rect x="28" y="24" width="744" height="72" rx="16" fill="#1f3d2b"/>
+<text x="56" y="68" font-family="sans-serif" font-size="28" font-weight="700" fill="#ffffff">更新後：本月已繳印章回到原本柔和綠</text>
+<rect x="120" y="140" width="560" height="280" rx="28" fill="#eef1ea" stroke="#d5dccf" stroke-width="2"/>
+<text x="160" y="210" font-family="sans-serif" font-size="30" fill="#3d4742">本月租金</text>
+<text x="160" y="330" font-family="sans-serif" font-size="64" font-weight="800" fill="#17211f">$ 9,000</text>
+<g transform="translate(560 230) rotate(-10)">
+<rect x="-52" y="-52" width="104" height="104" rx="14" fill="rgba(94,122,85,0.08)" stroke="#5e7a55" stroke-width="5"/>
+<rect x="-44" y="-44" width="88" height="88" rx="9" fill="none" stroke="#5e7a55" stroke-width="5"/>
+<text x="-22" y="-6" text-anchor="middle" font-family="sans-serif" font-size="32" font-weight="800" fill="#5e7a55">本</text>
+<text x="22" y="-6" text-anchor="middle" font-family="sans-serif" font-size="32" font-weight="800" fill="#5e7a55">月</text>
+<text x="-22" y="34" text-anchor="middle" font-family="sans-serif" font-size="32" font-weight="800" fill="#5e7a55">已</text>
+<text x="22" y="34" text-anchor="middle" font-family="sans-serif" font-size="32" font-weight="800" fill="#5e7a55">繳</text>
+</g>
+<text x="400" y="490" text-anchor="middle" font-family="sans-serif" font-size="26" font-weight="700" fill="#5e7a55">印章顏色 #5e7a55（原本的柔和綠）</text>
+<text x="400" y="530" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#6b7672">租客首頁「本月租金」卡片示意（程式產生，無真實姓名）</text>
+</svg>
