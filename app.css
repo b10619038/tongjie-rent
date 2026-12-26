@@ -10827,3 +10827,24 @@ html[data-theme="void"] .pay-done-badge .pay-done-txt small { color: #93cfa7; }
 
 .ig-nw { white-space: nowrap; }
 .ig-fallback { padding: 0 6px; }
+
+/* v2659 developer chat: 同步 LINE / 僅限 App switch (top-right of chat header) */
+.chat-head-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-width: 0; }
+.chat-head-row strong { flex: 1 1 auto; min-width: 0; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat-line-sync { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 4px 0 10px; border-radius: 999px; border: 1px solid var(--line, #d9d4c8); background: var(--chip, #f4f1ea); color: var(--ink, #17211f); font: inherit; font-size: 12px; font-weight: 700; line-height: 1; white-space: nowrap; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.chat-line-sync span { display: inline-block; }
+.chat-line-sync i { position: relative; display: inline-block; width: 34px; height: 20px; border-radius: 999px; background: #b9b4aa; transition: background .18s ease; }
+.chat-line-sync i::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: transform .18s ease; }
+.chat-line-sync.on { border-color: var(--teal, #62765b); }
+.chat-line-sync.on i { background: var(--teal, #62765b); }
+.chat-line-sync.on i::after { transform: translateX(14px); }
+.chat-line-sync.unbound { opacity: .55; cursor: default; }
+.chat-line-tip.off { color: #9a5b1f; font-weight: 600; }
+html[data-theme="snow"] .chat-line-sync { background: #f4f4f4; border-color: #dcdcdc; color: #111; }
+html[data-theme="snow"] .chat-line-sync i { background: #c4c4c4; }
+html[data-theme="snow"] .chat-line-sync.on i { background: #111; }
+html[data-theme="void"] .chat-line-sync { background: #2b2b2b; border-color: #5e5e5e; color: #f5f5f5; }
+html[data-theme="void"] .chat-line-sync i { background: #5a5a5a; }
+html[data-theme="void"] .chat-line-sync.on i { background: #e8e8e8; }
+html[data-theme="void"] .chat-line-sync.on i::after { background: #111; }
+html[data-theme="void"] .chat-line-tip.off { color: #e0a868; }

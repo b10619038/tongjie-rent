@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 820" width="800" height="820">
+<rect width="800" height="820" fill="#f7f5f0"/>
+<rect x="28" y="24" width="744" height="72" rx="16" fill="#1f3d2b"/>
+<text x="56" y="68" font-family="sans-serif" font-size="26" font-weight="700" fill="#ffffff">更新後：聊天視窗右上可切換「同步 LINE／僅限 App」</text>
+<rect x="60" y="130" width="680" height="300" rx="28" fill="#ffffff" stroke="#d9d4c8" stroke-width="2"/>
+<text x="90" y="182" font-family="sans-serif" font-size="26" font-weight="800" fill="#17211f">6822 陳○○</text>
+<rect x="540" y="154" width="170" height="40" rx="20" fill="#f4f1ea" stroke="#62765b" stroke-width="2"/><text x="556" y="180" font-family="sans-serif" font-size="18" font-weight="700" fill="#1f2c27">同步 LINE</text><rect x="652" y="161" width="48" height="26" rx="13" fill="#62765b"/><circle cx="687" cy="174" r="10" fill="#ffffff"/>
+<text x="400" y="230" text-anchor="middle" font-family="sans-serif" font-size="17" font-weight="400" fill="#0a8f3d">LINE 已綁定：訊息同時送到 App 和租客 LINE</text>
+<rect x="420" y="255" width="280" height="56" rx="18" fill="#62765b"/><text x="444" y="290" font-family="sans-serif" font-size="20" fill="#ffffff">管理員回覆內容（App）</text>
+<rect x="90" y="340" width="620" height="60" rx="14" fill="#e7f3ea" stroke="#b9d8c2" stroke-width="2"/><text x="112" y="377" font-family="sans-serif" font-size="20" font-weight="700" fill="#1f6b3a">租客官方 LINE：LINE 收到：管理員回覆內容</text>
+<rect x="60" y="470" width="680" height="300" rx="28" fill="#ffffff" stroke="#d9d4c8" stroke-width="2"/>
+<text x="90" y="522" font-family="sans-serif" font-size="26" font-weight="800" fill="#17211f">6822 陳○○</text>
+<rect x="540" y="494" width="170" height="40" rx="20" fill="#f4f1ea" stroke="#d9d4c8" stroke-width="2"/><text x="556" y="520" font-family="sans-serif" font-size="18" font-weight="700" fill="#1f2c27">僅限 App</text><rect x="652" y="501" width="48" height="26" rx="13" fill="#b9b4aa"/><circle cx="665" cy="514" r="10" fill="#ffffff"/>
+<text x="400" y="570" text-anchor="middle" font-family="sans-serif" font-size="17" font-weight="700" fill="#9a5b1f">僅限 App 對話：雙方透過 App 傳訊都不會同步到官方 LINE</text>
+<rect x="420" y="595" width="280" height="56" rx="18" fill="#62765b"/><text x="444" y="630" font-family="sans-serif" font-size="20" fill="#ffffff">管理員回覆內容（App）</text>
+<rect x="90" y="680" width="620" height="60" rx="14" fill="#f3efe8" stroke="#ddd5c8" stroke-width="2"/><text x="112" y="717" font-family="sans-serif" font-size="20" font-weight="700" fill="#6b5a48">租客官方 LINE：LINE 不會收到（只在公司 App 內收發）</text>
+</svg>

@@ -45,8 +45,8 @@ const ACCOUNT_BANKS = { "統潔": ["聯邦", "農會", "兆豐"], "信潔": ["�
 const BANK_PLACES = ["聯邦", "兆豐", "農會", "超商"];
 const PERSONAL_PEOPLE = ["趙文榮", "趙洪漳", "趙浩鈞", "趙文彬", "趙苡真", "趙海成、趙正賢", "趙貴美", "江秀霞", "黃思敏", "趙淑芬", "許喻涵"];
 const PERSONAL_ACCOUNTS = PERSONAL_PEOPLE.map(p => "個人戶·" + p);
-const APP_STAMP = "2026-12-26-13-30";
-const APP_EDIT_COUNT = 2658;
+const APP_STAMP = "2026-12-26-14-03";
+const APP_EDIT_COUNT = 2659;
 const APP_VERSION = APP_STAMP + "-" + String(APP_EDIT_COUNT);
 const FILE_VER = (function () {
   try {
@@ -697,6 +697,9 @@ const STUDIO_FEE_VER = "20260831-2120";
 // ---------------------------------------------------------------------------
 const CHANGELOG = [
   { ver: APP_VERSION, items: [
+    {"text":"開發者 App 聊天視窗右上角新增「同步 LINE／僅限 App」對話開關（僅開發者看得到，租客端不會出現）：(1) 預設為「同步 LINE」，行為與原本完全相同：開發者在 App 回覆會同時送到 App 與租客的官方 LINE，官方 LINE 不會顯示是哪一位管理員回覆，其他官方帳號管理員也看不到；(2) 切到「僅限 App」後，這個房間雙方透過 App 的對話都不會同步到官方 LINE：開發者送出的訊息不再推送到租客 LINE，推播通知也只送到租客的 App（不再帶 4 碼房號，避免通知服務順帶轉送到 LINE）；租客在 App 傳的訊息原本就只在 App 內並通知管理員，維持不變；(3) 開關依房間分別記住，重新整理或換裝置開啟都會保留設定；設定只在開發者點開關時才儲存，不會增加任何輪詢或重複寫入；(4) 標題下方的提示文字會跟著切換：開啟時維持原本的「LINE 已綁定…」說明，關閉時改顯示「僅限 App 對話：雙方透過 App 傳訊都不會同步到官方 LINE（只在公司 App 內收發與通知）」；租客尚未綁定 LINE 的房間，開關顯示為「僅限 App」並呈灰色不可切換。此筆更新紀錄僅開發者後台可見。","head":"開發者聊天視窗新增「同步 LINE／僅限 App」開關","before":"changelog/2026-12-26-chat-line-sync-before.svg","after":"changelog/2026-12-26-chat-line-sync-after.svg","aud":["開發者後台"]},
+  ] },
+  { ver: "2026-12-26-13-30-2658", items: [
     {"text":"修正房客私訊通知顯示已退租舊租客名字的問題：聊天對話串會保留第一次建立時記下的名字，房間換租客但沿用同一個租客編號時（例如 7221 舊租客退租後由新租客入住、6841 續約換名），對話串裡仍是舊名字，所以開發者手機跳出的「新訊息」通知與「開發者對話」列表會顯示已退租的舊租客。改為通知與對話列表一律依該房間目前的租客顯示房號與姓名；若對話串屬於已退租租客且房間目前沒有租客，只顯示房號、不再顯示舊名字。已逐一核對所有對話串：目前只有 7221、6841、7222 三個對話串的舊名字與現任租客不同，修正後都會顯示現任租客。LINE 綁定資料中 7221 已是現任租客，沒有舊租客殘留；雲端資料、worker 與通知發送對象都沒有更動。","head":"私訊通知改顯示房間現任租客名字","before":"changelog/2026-12-26-chat-notify-name-before.svg","after":"changelog/2026-12-26-chat-notify-name-after.svg","aud":["開發者後台"]},
   ] },
   { ver: "2026-12-25-19-20-2657", items: [
@@ -2715,7 +2718,7 @@ async function sendDevChat(tid, text, image) {
   try { await pushCloud(); } catch {}
   if (msg.image) putChatImageFile(msg.id, msg.image).catch(() => {});
   try { pingChatNotify(from, tid, th.roomNo, th.name, msg.text || "傳了一張照片", msg.id); } catch {}
-  if (from === "dev" && r && lineBindForRoom(r.no)) lineChatPush(r.no, msg);
+  if (from === "dev" && r && lineBindForRoom(r.no) && chatLineSyncOn(tid, r.no)) lineChatPush(r.no, msg);
 }
 // ---- Developer chat also goes to the tenant's LINE (Messaging API push, owner only).
 // Pushed messages do not appear in LINE Official Account Manager chat, so other OA admins can't see them.
@@ -2723,8 +2726,91 @@ const LINE_CHAT_API = LINE_HOOK + "/api/linechat";
 function lineChatHeaders() {
   return { "X-Tongjie-Key": SYNC_KEY, "X-Tongjie-Owner": encodeURIComponent((ui.adminCode || "") + "|" + normAdminName(ui.adminName)), "Content-Type": "application/json" };
 }
-function lineChatBarHtml(r) {
+// v2659: developer chat header switch 同步 LINE / 僅限 App (per room, default 同步 LINE).
+// Stored in localStorage "tj-chat-line-sync" and mirrored in state.chatNoLineSync (per key { off, at }, newest wins),
+// so it follows the developer across devices. Written ONLY when the developer taps the switch.
+const CHAT_LINE_SYNC_LS = "tj-chat-line-sync";
+function chatLineSyncKey(tid, roomNo) {
+  let no = String(roomNo || "");
+  if (!no) {
+    try {
+      const t = (state.tenants || []).find(x => x && x.id === tid);
+      const r = t && (state.rooms || []).find(x => x && x.id === t.roomId);
+      no = String((r && r.no) || "");
+      if (!no) { const th = chatStore().threads[String(tid || "")]; no = String((th && th.roomNo) || ""); }
+    } catch {}
+  }
+  return no ? "r" + no : "t" + String(tid || "");
+}
+function chatLineSyncReadLs() {
+  try { const v = JSON.parse(localStorage.getItem(CHAT_LINE_SYNC_LS) || "{}"); return v && typeof v === "object" && !Array.isArray(v) ? v : {}; } catch { return {}; }
+}
+function chatLineSyncMerge(a, b) {
+  const out = {};
+  [a, b].forEach(m => {
+    if (!m || typeof m !== "object") return;
+    Object.keys(m).forEach(k => {
+      const v = m[k];
+      if (!v || typeof v !== "object") return;
+      const at = Number(v.at) || 0;
+      if (!out[k] || at >= (Number(out[k].at) || 0)) out[k] = { off: !!v.off, at };
+    });
+  });
+  return out;
+}
+function chatLineSyncOn(tid, roomNo) {
+  try {
+    const all = chatLineSyncMerge(chatLineSyncReadLs(), state && state.chatNoLineSync);
+    const v = all[chatLineSyncKey(tid, roomNo)];
+    return !(v && v.off);
+  } catch { return true; }
+}
+function chatLineSyncSet(tid, roomNo, on) {
+  const key = chatLineSyncKey(tid, roomNo);
+  const all = chatLineSyncMerge(chatLineSyncReadLs(), state && state.chatNoLineSync);
+  all[key] = { off: !on, at: Date.now() };
+  try { localStorage.setItem(CHAT_LINE_SYNC_LS, JSON.stringify(all)); } catch {}
+  try { if (state) { state.chatNoLineSync = all; save(true); } } catch {}
+}
+// cloud pull replaces state with the remote copy: keep the newest setting per room from local + remote (no write triggered)
+function chatLineSyncKeepOnPull(mineLocal) {
+  try {
+    if (!state) return;
+    const merged = chatLineSyncMerge(chatLineSyncMerge(mineLocal, chatLineSyncReadLs()), state.chatNoLineSync);
+    if (Object.keys(merged).length) {
+      state.chatNoLineSync = merged;
+      try { localStorage.setItem(CHAT_LINE_SYNC_LS, JSON.stringify(merged)); } catch {}
+    }
+  } catch {}
+}
+function chatLineSyncToggleHtml(tid, r) {
   const bound = !!(r && lineBindForRoom(r.no));
+  const on = bound && chatLineSyncOn(tid, r && r.no);
+  const label = on ? "同步 LINE" : "僅限 App";
+  const dis = bound ? "" : " disabled aria-disabled=\"true\"";
+  const title = bound ? (on ? "目前：同步 LINE（點一下改為僅限 App）" : "目前：僅限 App（點一下改為同步 LINE）") : "租客尚未綁定 LINE，訊息只在 App";
+  return '<button type="button" class="chat-line-sync' + (on ? " on" : "") + (bound ? "" : " unbound") + '" id="chat-line-sync" role="switch" aria-checked="' + (on ? "true" : "false") + '" data-tid="' + escapeHtml(String(tid || "")) + '" data-room="' + escapeHtml(String((r && r.no) || "")) + '"' + dis + ' title="' + escapeHtml(title) + '"><span>' + label + '</span><i aria-hidden="true"></i></button>';
+}
+function bindChatLineSync() {
+  const btn = document.getElementById("chat-line-sync");
+  if (!btn || btn.disabled) return;
+  btn.onclick = e => {
+    e.preventDefault();
+    e.stopPropagation();
+    const tid = btn.getAttribute("data-tid") || ui.chatTid;
+    const roomNo = btn.getAttribute("data-room") || "";
+    const next = !chatLineSyncOn(tid, roomNo);
+    chatLineSyncSet(tid, roomNo, next);
+    ui.chatAnimUntil = 0;
+    drawChatBox();
+    try { toast(next ? "已改為同步 LINE" : "已改為僅限 App，不會同步到官方 LINE"); } catch {}
+  };
+}
+function lineChatBarHtml(r, tid) {
+  const bound = !!(r && lineBindForRoom(r.no));
+  if (bound && !chatLineSyncOn(tid, r.no)) {
+    return '<div class="chat-line-tip off">僅限 App 對話：雙方透過 App 傳訊都不會同步到官方 LINE（只在公司 App 內收發與通知）</div>';
+  }
   const tip = bound
     ? "LINE 已綁定：訊息同時送到 App 和租客 LINE，其他官方帳號管理員看不到（租客回覆仍會出現在官方 LINE 後台）"
     : "LINE 未綁定：訊息只送到 App";
@@ -3505,8 +3591,10 @@ function drawChatBox() {
   wrap.innerHTML = `<div class="chat-sheet${enter ? " chat-up" : ""}" role="dialog">
     <div class="chat-bar">
       <i class="chat-handle" aria-hidden="true"></i>
-      ${who ? `<strong>${escapeHtml(who)}</strong>` : ""}
-      ${isDeveloper() && ui.role === "admin" ? lineChatBarHtml(r) : ""}
+      ${isDeveloper() && ui.role === "admin"
+        ? `<div class="chat-head-row">${who ? `<strong>${escapeHtml(who)}</strong>` : "<strong></strong>"}${chatLineSyncToggleHtml(tid, r)}</div>`
+        : (who ? `<strong>${escapeHtml(who)}</strong>` : "")}
+      ${isDeveloper() && ui.role === "admin" ? lineChatBarHtml(r, tid) : ""}
     </div>
     <div class="chat-log" id="chat-log">${msgs}</div>
     <form class="chat-compose" id="chat-form">
@@ -3524,6 +3612,7 @@ function drawChatBox() {
   bindChatSwipe(wrap);
   bindChatRecall(tid);
   bindChatMedia(tid);
+  try { bindChatLineSync(); } catch {}
   const form = document.getElementById("chat-form");
   const inp = document.getElementById("chat-input");
   if (inp) inp.oninput = () => saveChatDraft();
@@ -3635,9 +3724,12 @@ function pingChatNotify(from, tid, roomNo, name, text, msgId) {
     return;
   }
   const targets = [];
-  if (roomNo) targets.push(String(roomNo));
+  // v2659: worker /api/push mirrors any 4-digit room target to the tenant's LINE, so 僅限 App sends only the tenant id
+  let lineOff = false;
+  try { lineOff = !chatLineSyncOn(tid, roomNo); } catch {}
+  if (roomNo && !lineOff) targets.push(String(roomNo));
   if (tid) targets.push(String(tid));
-  if (!targets.length) targets.push("tenants");
+  if (!targets.length && !lineOff) targets.push("tenants");
   targets.forEach(t => sendRemoteNotify(t, "新訊息", body, extra));
 }
 function startChatPoll() {
@@ -18262,6 +18354,7 @@ async function pullCloudNow() {
       historyCatOrder: state.historyCatOrder,
       historyCatOrderAt: state.historyCatOrderAt
     };
+    const mineChatLineSync = state.chatNoLineSync;
     const mineSnap = {
       tenants: state.tenants, rooms: state.rooms, repairs: state.repairs,
       announcements: state.announcements, notices: state.notices, checkouts: state.checkouts,
@@ -18436,6 +18529,7 @@ async function pullCloudNow() {
     const mineWaitGone = state.roomWaitGone;
     const mineWaitPing = state.roomWaitPing;
     state = normalize(data);
+    try { chatLineSyncKeepOnPull(mineChatLineSync); } catch {}
     const settledMine = settleRoomWaits(state.roomWaits, mineWaits, state.roomWaitGone, mineWaitGone);
     state.roomWaits = settledMine.roomWaits;
     state.roomWaitGone = settledMine.roomWaitGone;
