@@ -45,8 +45,8 @@ const ACCOUNT_BANKS = { "統潔": ["聯邦", "農會", "兆豐"], "信潔": ["�
 const BANK_PLACES = ["聯邦", "兆豐", "農會", "超商"];
 const PERSONAL_PEOPLE = ["趙文榮", "趙洪漳", "趙浩鈞", "趙文彬", "趙苡真", "趙海成、趙正賢", "趙貴美", "江秀霞", "黃思敏", "趙淑芬", "許喻涵"];
 const PERSONAL_ACCOUNTS = PERSONAL_PEOPLE.map(p => "個人戶·" + p);
-const APP_STAMP = "2026-12-30-23-06";
-const APP_EDIT_COUNT = 2662;
+const APP_STAMP = "2026-12-30-23-20";
+const APP_EDIT_COUNT = 2663;
 const APP_VERSION = APP_STAMP + "-" + String(APP_EDIT_COUNT);
 const FILE_VER = (function () {
   try {
@@ -697,6 +697,9 @@ const STUDIO_FEE_VER = "20260831-2120";
 // ---------------------------------------------------------------------------
 const CHANGELOG = [
   { ver: APP_VERSION, items: [
+    {"text":"管理員租客頁的「兆豐入帳待確認」面板可以收合：點標題列即可收合或展開，右側箭頭會顯示目前狀態。收合後仍顯示標題和待確認筆數。預設為展開，選擇只記在這台裝置上，重新繪製或重新開啟都會保持，不會寫入雲端。其餘功能與 worker 未更動。此筆更新紀錄僅開發者後台可見。","head":"「兆豐入帳待確認」面板可收合","before":"changelog/2026-12-30-mega-pending-collapse-before.svg","after":"changelog/2026-12-30-mega-pending-collapse-after.svg","aud":["開發者後台"]},
+  ] },
+  { ver: "2026-12-30-23-06-2662", items: [
     {"text":"修正兆豐自動對帳補帳時，若帳本已有同一房間、同一月份、同一金額的租金或預繳紀錄，仍會再新增一筆而造成重複的問題。自動補帳現在會先比對既有帳本：同房、同金額，且日期或備註屬於該租金月份的紀錄視為已入帳，不再新增；預繳則只把備註或標記寫明該預繳月份的紀錄視為已入帳，避免把當月租金誤當成次月預繳。已刪除的自動補帳編號仍依刪除名單略過。管理員手動改回未繳、且取消時間不早於該筆入帳時，不再把該月重新標成已繳或補回預繳。跨月後，上個月的已對帳入帳不會把新月份標成已繳。待確認卡片若銀行備註有姓名，會顯示該備註，只有帳號和姓名都沒有時才寫「無帳號資訊」。備註含現任租客、同住人或續約紀錄上的姓名，且只對到一位時，視為該租客；鐘與鍾視為同一字。金額等於該月租金且該月尚未繳時才自動標已繳並入帳；金額不符或該月已繳時，只把該租客附在紀錄上並預先選取，不自動入帳，也不另記預繳。其餘功能不變，worker 未重部。此筆更新紀錄僅開發者後台可見。","head":"兆豐自動補帳不再重複，並用備註姓名對帳","before":"changelog/2026-12-30-mega-heal-dup-before.svg","after":"changelog/2026-12-30-mega-heal-dup-after.svg","aud":["開發者後台"]},
   ] },
   { ver: "2026-12-30-22-45-2661", items: [
@@ -47347,6 +47350,33 @@ function megaRemarkName(x) {
   if (!/[\u4e00-\u9fffA-Za-z]/.test(raw)) return "";
   return raw;
 }
+const MEGA_PENDING_COLLAPSE_KEY = "tongjie-mega-pending-collapsed";
+let megaPendingCollapsedMem = null;
+function megaPendingCollapsed() {
+  if (megaPendingCollapsedMem !== null) return megaPendingCollapsedMem;
+  try { megaPendingCollapsedMem = localStorage.getItem(MEGA_PENDING_COLLAPSE_KEY) === "1"; }
+  catch { megaPendingCollapsedMem = false; }
+  return megaPendingCollapsedMem;
+}
+function bindMegaPendingToggle() {
+  const card = document.getElementById("mega-deposits-card");
+  const head = card && card.querySelector("[data-mega-pending-toggle]");
+  if (!head) return;
+  const toggle = () => {
+    megaPendingCollapsedMem = !megaPendingCollapsed();
+    const collapsed = megaPendingCollapsedMem;
+    try { localStorage.setItem(MEGA_PENDING_COLLAPSE_KEY, collapsed ? "1" : "0"); } catch {}
+    card.classList.toggle("is-collapsed", collapsed);
+    head.setAttribute("aria-expanded", collapsed ? "false" : "true");
+    const body = card.querySelector("#mega-deposits-body");
+    if (body) body.hidden = collapsed;
+  };
+  head.onclick = () => toggle();
+  head.onkeydown = e => {
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); }
+  };
+}
+
 function megaDepositsCardHtml() {
   if (!ui || ui.role !== "admin" || pushLookOnly()) return "";
   const all = Array.isArray(state.megaDeposits) ? state.megaDeposits : [];
@@ -47354,11 +47384,13 @@ function megaDepositsCardHtml() {
   const unmatched = megaUnmatchedList();
   const recent = all.filter(x => x && x.status !== "unmatched").slice().sort((a, b) => (Number(b.receivedAt) || 0) - (Number(a.receivedAt) || 0));
   const unmHtml = unmatched.length ? (
-    '<div class="card card-body mega-card" id="mega-deposits-card">' +
-      '<div class="mega-head">' +
+    '<div class="card card-body mega-card' + (megaPendingCollapsed() ? ' is-collapsed' : '') + '" id="mega-deposits-card">' +
+      '<div class="mega-head mega-pending-toggle" role="button" tabindex="0" data-mega-pending-toggle aria-controls="mega-deposits-body" aria-expanded="' + (megaPendingCollapsed() ? 'false' : 'true') + '">' +
         '<h2 class="dash-h" style="margin:0">兆豐入帳待確認（' + unmatched.length + ' 筆）</h2>' +
-        '<span class="small">金額或後五碼不符，未自動標已繳</span>' +
+        '<span class="mega-pending-chev" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></span>' +
       '</div>' +
+      '<div class="mega-pending-body" id="mega-deposits-body"' + (megaPendingCollapsed() ? ' hidden' : '') + '>' +
+      '<span class="small">金額或後五碼不符，未自動標已繳</span>' +
       unmatched.map(x => {
         const key = escapeHtml(String(x.id || x.noticeId || ""));
         const when = [x.txDate || "", (x.txTime || "").slice(0, 5)].filter(Boolean).join(" ");
@@ -47379,6 +47411,7 @@ function megaDepositsCardHtml() {
           '</div>' +
         '</div>';
       }).join("") +
+      '</div>' +
     '</div>'
   ) : "";
   const logHtml = recent.length ? (
@@ -47401,6 +47434,7 @@ function megaDepositsCardHtml() {
   return unmHtml + logHtml;
 }
 function bindMegaDeposits() {
+  bindMegaPendingToggle();
   bindMegaMemos();
   document.querySelectorAll("[data-mega-assign]").forEach(btn => {
     btn.onclick = () => {

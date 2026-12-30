@@ -10613,6 +10613,12 @@ html[data-theme="void"] .swipe-reveal { background: #06c755; }
 /* v2647: Mega Bank auto-reconcile card */
 .mega-card { display: grid; gap: 10px; border-left: 4px solid #b23b34; }
 .mega-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px; }
+.mega-pending-toggle { flex-wrap: nowrap; align-items: center; cursor: pointer; min-height: 36px; user-select: none; -webkit-tap-highlight-color: transparent; }
+.mega-pending-toggle:focus-visible { outline: 2px solid #5e7a55; outline-offset: 3px; border-radius: 6px; }
+.mega-pending-chev { display: inline-flex; flex: 0 0 auto; margin-left: auto; color: var(--ink); transition: transform .15s; }
+.mega-card.is-collapsed .mega-pending-chev { transform: rotate(-90deg); }
+.mega-pending-body { display: grid; gap: 10px; min-width: 0; }
+.mega-pending-body[hidden] { display: none; }
 .mega-row { display: grid; gap: 8px; padding-top: 10px; border-top: 1px solid var(--line, rgba(0,0,0,.08)); }
 .mega-meta { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px; font-size: 14px; }
 .mega-meta b { font-size: 16px; color: var(--ink); }
