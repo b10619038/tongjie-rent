@@ -200,6 +200,42 @@ export function normalizeDepositPayload(body) {
   };
 }
 
+
+function megaNormName(s) {
+  return String(s || "").normalize("NFKC").replace(/\s+/g, "").replace(/鐘/g, "鍾");
+}
+function megaRemarkText(dep) {
+  const bits = [dep && dep.remark, dep && dep.payerName, dep && dep.payerRaw].map(x => String(x || "").trim()).filter(Boolean);
+  return bits.join(" ");
+}
+function megaNameHits(state, dep) {
+  const remark = megaNormName(megaRemarkText(dep));
+  if (!remark || /^[0-9\-]+$/.test(remark)) return [];
+  const hits = [];
+  const seen = new Set();
+  const add = (t, room, label) => {
+    const n = megaNormName(label);
+    if (!n || n.length < 2 || !remark.includes(n)) return;
+    const no = String(room.no);
+    if (seen.has(no)) return;
+    seen.add(no);
+    hits.push({ t, room, no });
+  };
+  for (const { t, room } of activeStudioPairs(state)) {
+    const names = String(t.name || "").split(/[、,，/／]/).map(x => x.trim()).filter(Boolean);
+    names.push(String(t.name || ""));
+    if (t.renewName) names.push(String(t.renewName));
+    for (const nm of names) add(t, room, nm);
+    for (const rn of (Array.isArray(state.renewals) ? state.renewals : [])) {
+      if (!rn || String(rn.status || "") === "cancelled") continue;
+      if (String(rn.roomNo || "") !== String(room.no) && String(rn.tenantId || "") !== String(t.id)) continue;
+      add(t, room, rn.name);
+      for (const p of (Array.isArray(rn.people) ? rn.people : [])) add(t, room, p && (p.name || p));
+    }
+  }
+  return hits;
+}
+
 function activeStudioPairs(state) {
   const out = [];
   const rooms = Array.isArray(state && state.rooms) ? state.rooms : [];
@@ -342,11 +378,55 @@ export function reconcileMegaDeposit(state, rawDeposit, options) {
   } else if (dep.amount < MIN_RENT_AMOUNT) {
     entry = Object.assign({}, baseEntry, { status: "ignored_test", reason: "small_test_amount", candidates: [] });
   } else if (!dep.payerLast5) {
-    entry = Object.assign({}, baseEntry, {
-      status: "unmatched",
-      reason: "no_payer_last5",
-      candidates: amountCandidates(state, dep.amount, ym, txDate)
-    });
+    const named = megaNameHits(state, dep);
+    if (named.length === 1) {
+      const { room, t } = named[0];
+      const due = xferRentDue(t, room, ym);
+      const alreadyPaid = xferPaidYm(t, ym);
+      const whenStr = txDate + " " + (txTime ? txTime.slice(0, 5) : "00:00");
+      if (!alreadyPaid && due > 0 && amtRounded === due) {
+        entry = Object.assign({}, baseEntry, {
+          status: "matched",
+          reason: "remark_name_match",
+          roomNo: String(room.no),
+          tenantId: t.id,
+          tenantName: t.name || "",
+          forYm: ym,
+          remarkName: String(dep.payerRaw || "")
+        });
+        if (apply) {
+          if (!state.paidMarks || typeof state.paidMarks !== "object") state.paidMarks = {};
+          t.paid = true;
+          t.paidVia = "mega-auto";
+          t.paidAt = whenStr;
+          t.paidTouched = true;
+          t.paidYm = ym;
+          t.remitOn = txDate;
+          t.edited = true;
+          t.editedAt = now;
+          state.paidMarks[t.id] = { paid: true, paidAt: whenStr, paidVia: "mega-auto", paidYm: ym, editedAt: now, name: t.name || "" };
+          pushMegaBook(state, entry, room.no, t.name || "", "");
+          mutated = true;
+        }
+      } else {
+        entry = Object.assign({}, baseEntry, {
+          status: "unmatched",
+          reason: alreadyPaid ? "remark_name_already_paid" : "amount_mismatch",
+          expectedAmount: due,
+          roomNo: String(room.no),
+          tenantId: t.id,
+          tenantName: t.name || "",
+          remarkName: String(dep.payerRaw || ""),
+          candidates: [{ no: String(room.no), tenantId: t.id, name: t.name || "", expected: due, prepay: !!alreadyPaid }]
+        });
+      }
+    } else {
+      entry = Object.assign({}, baseEntry, {
+        status: "unmatched",
+        reason: named.length > 1 ? "multiple_remark_names" : "no_payer_last5",
+        candidates: named.length > 1 ? named.map(x => ({ no: x.no, tenantId: x.t.id, name: x.t.name || "" })) : amountCandidates(state, dep.amount, ym, txDate)
+      });
+    }
   } else {
     const pairs = activeStudioPairs(state).filter(p => bankTails(p.t).includes(dep.payerLast5));
     const primaryNos = [...new Set(pairs.map(p => payPrimaryRoom(p.room.no)))];

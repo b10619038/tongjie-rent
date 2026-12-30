@@ -45,8 +45,8 @@ const ACCOUNT_BANKS = { "統潔": ["聯邦", "農會", "兆豐"], "信潔": ["�
 const BANK_PLACES = ["聯邦", "兆豐", "農會", "超商"];
 const PERSONAL_PEOPLE = ["趙文榮", "趙洪漳", "趙浩鈞", "趙文彬", "趙苡真", "趙海成、趙正賢", "趙貴美", "江秀霞", "黃思敏", "趙淑芬", "許喻涵"];
 const PERSONAL_ACCOUNTS = PERSONAL_PEOPLE.map(p => "個人戶·" + p);
-const APP_STAMP = "2026-12-30-22-45";
-const APP_EDIT_COUNT = 2661;
+const APP_STAMP = "2026-12-30-23-06";
+const APP_EDIT_COUNT = 2662;
 const APP_VERSION = APP_STAMP + "-" + String(APP_EDIT_COUNT);
 const FILE_VER = (function () {
   try {
@@ -697,6 +697,9 @@ const STUDIO_FEE_VER = "20260831-2120";
 // ---------------------------------------------------------------------------
 const CHANGELOG = [
   { ver: APP_VERSION, items: [
+    {"text":"修正兆豐自動對帳補帳時，若帳本已有同一房間、同一月份、同一金額的租金或預繳紀錄，仍會再新增一筆而造成重複的問題。自動補帳現在會先比對既有帳本：同房、同金額，且日期或備註屬於該租金月份的紀錄視為已入帳，不再新增；預繳則只把備註或標記寫明該預繳月份的紀錄視為已入帳，避免把當月租金誤當成次月預繳。已刪除的自動補帳編號仍依刪除名單略過。管理員手動改回未繳、且取消時間不早於該筆入帳時，不再把該月重新標成已繳或補回預繳。跨月後，上個月的已對帳入帳不會把新月份標成已繳。待確認卡片若銀行備註有姓名，會顯示該備註，只有帳號和姓名都沒有時才寫「無帳號資訊」。備註含現任租客、同住人或續約紀錄上的姓名，且只對到一位時，視為該租客；鐘與鍾視為同一字。金額等於該月租金且該月尚未繳時才自動標已繳並入帳；金額不符或該月已繳時，只把該租客附在紀錄上並預先選取，不自動入帳，也不另記預繳。其餘功能不變，worker 未重部。此筆更新紀錄僅開發者後台可見。","head":"兆豐自動補帳不再重複，並用備註姓名對帳","before":"changelog/2026-12-30-mega-heal-dup-before.svg","after":"changelog/2026-12-30-mega-heal-dup-after.svg","aud":["開發者後台"]},
+  ] },
+  { ver: "2026-12-30-22-45-2661", items: [
     {"text":"修正兆豐銀行自動對帳入帳紀錄可能被其他管理員裝置舊資料蓋掉的問題：(1) 兆豐入帳紀錄改為獨立寫入 Cloudflare KV 專用鍵（megaDeposits:v1），一般 App 同步不會覆蓋，並納入每日自動備份；/api/mega-deposit 去重檢查同時比對獨立 KV 與雲端狀態，並支援讀取與管理員操作回寫；(2) 前端同步 pushCloud() 補上 megaDeposits 逐筆合併（含寫入前二次拉取與精簡備援上傳，並一併合併最新租客、已繳標記與帳本），不再把雲端新入帳整包蓋回舊清單；(3) 後台管理員在線時以低頻節流（至少間隔 30 秒，背景分頁不請求）向獨立 KV 同步兆豐明細，點選「指定房客並標已繳」「忽略（非租金）」或「紀錄備註」都會立即回寫獨立 KV 避免跳回待確認，並可自動修復遭舊裝置蓋掉的自動對帳已繳／預繳狀態。worker 未重部，其餘功能不變。此筆更新紀錄僅開發者後台可見。","head":"兆豐入帳紀錄獨立儲存與同步防覆蓋","before":"changelog/2026-12-30-mega-store-before.svg","after":"changelog/2026-12-30-mega-store-after.svg","aud":["開發者後台"]},
   ] },
   { ver: "2026-12-26-17-21-2660", items: [
@@ -47104,6 +47107,35 @@ function bindMegaMemos() {
 const MEGA_STORE_API = "/api/mega-deposit";
 const MEGA_STORE_MIN_MS = 30000;
 
+
+function megaHealHasEquivalentBook(st, dep) {
+  const no = String((dep && dep.roomNo) || "");
+  const amt = Math.round(Number(dep && dep.amount) || 0);
+  const ym = String((dep && dep.forYm) || "").slice(0, 7);
+  if (!no || !(amt > 0) || !/^\d{4}-\d{2}$/.test(ym)) return false;
+  const prepaid = dep.status === "matched_prepaid";
+  const monthNum = String(Number(ym.slice(5, 7)));
+  const roomRe = new RegExp("(^|\\D)" + no + "(\\D|$)");
+  return (st.books || []).some(b => {
+    if (!b || b.type === "out") return false;
+    if (Math.round(Number(b.amount) || 0) !== amt) return false;
+    const note = String(b.note || "");
+    const tag = String(b.importTag || "");
+    const blob = note + " " + tag;
+    if (String(b.roomNo || "") !== no && !roomRe.test(note)) return false;
+    if (/水費|電儲值|押金|電池/.test(blob)) return false;
+    if (prepaid) {
+      return blob.includes("預繳" + ym) || blob.includes("預繳 " + ym) || tag.includes("rent-prepaid-" + ym);
+    }
+    const pre = blob.match(/預繳\s*(\d{4}-\d{2})/);
+    if (pre && pre[1] !== ym) return false;
+    if (String(b.date || "").slice(0, 7) === ym) return true;
+    if (blob.includes(ym) || tag.includes(ym)) return true;
+    const monthRe = new RegExp("(^|[^0-9])" + monthNum + "月");
+    return monthRe.test(blob);
+  });
+}
+
 function healAutoMatchedFromMega(st) {
   if (!st || !Array.isArray(st.megaDeposits) || !st.megaDeposits.length) return false;
   const rooms = Array.isArray(st.rooms) ? st.rooms : [];
@@ -47136,7 +47168,8 @@ function healAutoMatchedFromMega(st) {
         const pm = st.paidMarks && st.paidMarks[gt.id];
         const pmAt = Number(pm && pm.editedAt) || 0;
         const tAt = Number(gt.editedAt) || 0;
-        if (depTs > tAt && depTs > pmAt && (!gt.paid || gt.paidYm !== dep.forYm)) {
+        const undoPaid = String(gt.payUndoYm || "").slice(0, 7) === String(dep.forYm || "").slice(0, 7) && Number(gt.payUndoAt) >= depTs;
+        if (!undoPaid && depTs > tAt && depTs > pmAt && (!gt.paid || gt.paidYm !== dep.forYm)) {
           gt.paid = true;
           gt.paidVia = "mega-auto";
           gt.paidAt = whenStr;
@@ -47155,7 +47188,8 @@ function healAutoMatchedFromMega(st) {
       for (const gt of targets) {
         const tAt = Number(gt.editedAt) || 0;
         const pre = Array.isArray(gt.prepaidYm) ? gt.prepaidYm : [];
-        if (depTs > tAt && !pre.includes(dep.forYm)) {
+        const undoPre = String(gt.payUndoYm || "").slice(0, 7) === String(dep.forYm || "").slice(0, 7) && Number(gt.payUndoAt) >= depTs;
+        if (!undoPre && depTs > tAt && !pre.includes(dep.forYm)) {
           if (!Array.isArray(gt.prepaidYm)) gt.prepaidYm = [];
           gt.prepaidYm.push(dep.forYm);
           if (!gt.prepaidOn || typeof gt.prepaidOn !== "object") gt.prepaidOn = {};
@@ -47169,7 +47203,7 @@ function healAutoMatchedFromMega(st) {
       }
     }
     const bkId = "bk-mega-" + (dep.noticeId || dep.id);
-    if (!gone.has(bkId) && Array.isArray(st.books) && !st.books.some(b => b && b.id === bkId) && dep.roomNo && Number(dep.amount) > 0) {
+    if (!gone.has(bkId) && Array.isArray(st.books) && !st.books.some(b => b && b.id === bkId) && !megaHealHasEquivalentBook(st, dep) && dep.roomNo && Number(dep.amount) > 0) {
       const suffix = dep.status === "matched_prepaid" ? " 預繳" + dep.forYm + "（兆豐自動對帳）" : "（兆豐自動對帳）";
       st.books.push({
         id: bkId,
@@ -47306,6 +47340,13 @@ function megaActiveTenantOptions(x) {
     (o.rent ? '（' + money(o.rent) + '）' : '') + '</option>'
   ).join("");
 }
+function megaRemarkName(x) {
+  const raw = String((x && (x.remark || x.payerName || x.payerRaw)) || "").normalize("NFKC").trim();
+  if (!raw) return "";
+  if (/^\d{3}\s*[-－—_]/.test(raw) || /^[\d\s-]+$/.test(raw)) return "";
+  if (!/[\u4e00-\u9fffA-Za-z]/.test(raw)) return "";
+  return raw;
+}
 function megaDepositsCardHtml() {
   if (!ui || ui.role !== "admin" || pushLookOnly()) return "";
   const all = Array.isArray(state.megaDeposits) ? state.megaDeposits : [];
@@ -47321,7 +47362,8 @@ function megaDepositsCardHtml() {
       unmatched.map(x => {
         const key = escapeHtml(String(x.id || x.noticeId || ""));
         const when = [x.txDate || "", (x.txTime || "").slice(0, 5)].filter(Boolean).join(" ");
-        const payerBits = [x.payerBankCode ? "銀行 " + x.payerBankCode : "", x.payerLast5 ? "末五碼 " + x.payerLast5 : ""].filter(Boolean).join(" · ") || "無帳號資訊";
+        const remarkName = megaRemarkName(x);
+        const payerBits = [x.payerBankCode ? "銀行 " + x.payerBankCode : "", x.payerLast5 ? "末五碼 " + x.payerLast5 : "", remarkName ? "備註 " + remarkName : ""].filter(Boolean).join(" · ") || "無帳號資訊";
         const hasLast5 = /^\d{5}$/.test(String(x.payerLast5 || ""));
         return '<div class="mega-row" data-mega-row="' + key + '">' +
           '<div class="mega-meta"><b>' + money(Math.round(Number(x.amount) || 0)) + '</b><span>' + escapeHtml(when) + ' · ' + escapeHtml(payerBits) + '</span></div>' +
