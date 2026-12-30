@@ -45,8 +45,8 @@ const ACCOUNT_BANKS = { "統潔": ["聯邦", "農會", "兆豐"], "信潔": ["�
 const BANK_PLACES = ["聯邦", "兆豐", "農會", "超商"];
 const PERSONAL_PEOPLE = ["趙文榮", "趙洪漳", "趙浩鈞", "趙文彬", "趙苡真", "趙海成、趙正賢", "趙貴美", "江秀霞", "黃思敏", "趙淑芬", "許喻涵"];
 const PERSONAL_ACCOUNTS = PERSONAL_PEOPLE.map(p => "個人戶·" + p);
-const APP_STAMP = "2026-12-26-17-21";
-const APP_EDIT_COUNT = 2660;
+const APP_STAMP = "2026-12-30-22-45";
+const APP_EDIT_COUNT = 2661;
 const APP_VERSION = APP_STAMP + "-" + String(APP_EDIT_COUNT);
 const FILE_VER = (function () {
   try {
@@ -697,6 +697,9 @@ const STUDIO_FEE_VER = "20260831-2120";
 // ---------------------------------------------------------------------------
 const CHANGELOG = [
   { ver: APP_VERSION, items: [
+    {"text":"修正兆豐銀行自動對帳入帳紀錄可能被其他管理員裝置舊資料蓋掉的問題：(1) 兆豐入帳紀錄改為獨立寫入 Cloudflare KV 專用鍵（megaDeposits:v1），一般 App 同步不會覆蓋，並納入每日自動備份；/api/mega-deposit 去重檢查同時比對獨立 KV 與雲端狀態，並支援讀取與管理員操作回寫；(2) 前端同步 pushCloud() 補上 megaDeposits 逐筆合併（含寫入前二次拉取與精簡備援上傳，並一併合併最新租客、已繳標記與帳本），不再把雲端新入帳整包蓋回舊清單；(3) 後台管理員在線時以低頻節流（至少間隔 30 秒，背景分頁不請求）向獨立 KV 同步兆豐明細，點選「指定房客並標已繳」「忽略（非租金）」或「紀錄備註」都會立即回寫獨立 KV 避免跳回待確認，並可自動修復遭舊裝置蓋掉的自動對帳已繳／預繳狀態。worker 未重部，其餘功能不變。此筆更新紀錄僅開發者後台可見。","head":"兆豐入帳紀錄獨立儲存與同步防覆蓋","before":"changelog/2026-12-30-mega-store-before.svg","after":"changelog/2026-12-30-mega-store-after.svg","aud":["開發者後台"]},
+  ] },
+  { ver: "2026-12-26-17-21-2660", items: [
     {"text":"租客首頁「本月租金」卡片右上角的「本月已繳」印章，顏色調回原本的柔和原木綠 #5e7a55：先前為了加強對比，印章曾被調深成 #46603e，看起來偏深；這次把印章的顏色、外框與內框線一起還原為 #5e7a55，印章底色也還原為原本較淡的 rgba(94, 122, 85, 0.08)、透明度回到 0.9。印章大小、位置與蓋章動畫不變；極黑主題原本的淺綠色印章維持不變。此筆更新紀錄僅開發者後台可見。","head":"「本月已繳」印章調回原本的柔和綠","before":"changelog/2026-12-26-rent-stamp-color-before.svg","after":"changelog/2026-12-26-rent-stamp-color-after.svg","aud":["開發者後台"]},
   ] },
   { ver: "2026-12-26-14-03-2659", items: [
@@ -17887,7 +17890,12 @@ function mergeMegaDeposits(a, b) {
     if (!prev) { map.set(k, Object.assign({}, x)); return; }
     const pAt = Math.max(Number(prev.resolvedAt) || 0, Number(prev.editedAt) || 0, Number(prev.receivedAt) || 0);
     const nAt = Math.max(Number(x.resolvedAt) || 0, Number(x.editedAt) || 0, Number(x.receivedAt) || 0);
-    map.set(k, nAt >= pAt ? Object.assign({}, prev, x) : Object.assign({}, x, prev));
+    const merged = nAt >= pAt ? Object.assign({}, prev, x) : Object.assign({}, x, prev);
+    const pMemoAt = Number(prev.memoEditedAt) || 0;
+    const nMemoAt = Number(x.memoEditedAt) || 0;
+    if (pMemoAt > nMemoAt) { merged.memo = prev.memo; merged.memoEditedAt = pMemoAt; }
+    else if (nMemoAt > pMemoAt) { merged.memo = x.memo; merged.memoEditedAt = nMemoAt; }
+    map.set(k, merged);
   });
   return [...map.values()]
     .sort((p, q) => (Number(p.receivedAt) || 0) - (Number(q.receivedAt) || 0))
@@ -18518,6 +18526,7 @@ async function pullCloudNow() {
       try { enforceSeatLimit(); } catch {}
       if (state.renew7032NeedPush || state.renewWaterBookNeedPush) flushSeededRenewal();
       ui.cloudOk = true;
+      try { pullMegaStore(false); } catch {}
       return data.updatedAt === state.updatedAt ? "same" : "local-newer";
     }
     const mine = state.presence;
@@ -18556,6 +18565,7 @@ async function pullCloudNow() {
     state.loginSeats = mergeLoginSeats(mineSeats, data.loginSeats);
     try { applyAuditMerge(state, mineAudit); } catch {}
     mergeSharedInto(state, mineSnap);
+    try { pullMegaStore(false); } catch {}
     if (applyRepairStatusBox(state.repairs)) { try { markCloudDirty(); pushCloud(); } catch {} }
     try { applyRoom7623(state); } catch {}
     const remoteRn = new Set((data.renewals || []).map(x => x && x.id).filter(Boolean));
@@ -19495,6 +19505,7 @@ async function pushCloud() {
     state.roomWaitGone = settledWaits.roomWaitGone;
     try { stampTenantWaits(state); } catch {}
     const payload = Object.assign({}, remote || {}, state, {
+      megaDeposits: mergeMegaDeposits(remote && remote.megaDeposits, state.megaDeposits),
       invoiceOverrides: mergeInvoiceOverrides(remote && remote.invoiceOverrides, state.invoiceOverrides),
       megaMemos: mergeMegaMemos(remote && remote.megaMemos, state.megaMemos),
       updatedAt: state.updatedAt,
@@ -19596,6 +19607,7 @@ async function pushCloud() {
     if (payload.rooms) state.rooms = payload.rooms;
     applyAvatars(state);
     persistAvatars(state);
+    if (payload.megaDeposits) state.megaDeposits = payload.megaDeposits;
     if (payload.paidMarks) state.paidMarks = payload.paidMarks;
     applyPaidMarks(payload);
     applyPaidMarks(state);
@@ -19682,6 +19694,24 @@ async function pushCloud() {
         const repairKeys = ["type", "note", "status", "appointAt", "appointPaused", "roomId", "photo", "media", "vendor", "vendorPhone", "cost", "facility"];
         payload.repairs = dropGone(mergeEntities(latest && latest.repairs, payload.repairs, repairKeys), unionGone(latest && latest.repairGone, payload.repairGone));
         payload.repairPins = mergeRepairPinMaps(latest && latest.repairPins, payload.repairPins);
+        if (latest && Array.isArray(latest.megaDeposits)) {
+          payload.megaDeposits = mergeMegaDeposits(latest.megaDeposits, payload.megaDeposits);
+          state.megaDeposits = payload.megaDeposits;
+        }
+        if (latest && Array.isArray(latest.tenants)) {
+          payload.tenants = mergeTenants(latest.tenants, payload.tenants, payload.goneTenants);
+          state.tenants = payload.tenants;
+        }
+        if (latest && latest.paidMarks) {
+          payload.paidMarks = mergePaidMarkMaps(latest.paidMarks, payload.paidMarks);
+          applyPaidMarks(payload);
+          state.paidMarks = payload.paidMarks;
+          applyPaidMarks(state);
+        }
+        if (latest && Array.isArray(latest.books)) {
+          payload.books = dropGone(unionById(latest.books, payload.books), payload.ledgerGone);
+          state.books = payload.books;
+        }
         if (auditMergeReady()) try {
           applyAuditMerge(state, latest);
           payload.auditLogs = state.auditLogs;
@@ -19715,6 +19745,7 @@ async function pushCloud() {
     if (res && res.status === 426) { try { showTooOld(); } catch {} throw new Error("client-too-old"); }
     if (!res.ok && remote) {
       const slim = Object.assign({}, remote, {
+        megaDeposits: payload.megaDeposits,
         invoiceOverrides: payload.invoiceOverrides,
         megaMemos: payload.megaMemos,
         updatedAt: Date.now(),
@@ -46965,7 +46996,7 @@ function setMegaMemo(key, text) {
   try { by = String((ui && (ui.adminName || ui.adminCode)) || ""); } catch {}
   state.megaMemos[key] = { text: t, editedAt: now, by };
   const dep = (state.megaDeposits || []).find(d => d && megaEntryKey(d) === key);
-  if (dep) { dep.memo = t; dep.memoEditedAt = now; }
+  if (dep) { dep.memo = t; dep.memoEditedAt = now; try { pushMegaStore([dep]); } catch {} }
   try { addAudit(t ? "兆豐金流紀錄備註" : "清除兆豐金流備註", (dep ? money(Math.round(Number(dep.amount) || 0)) + (dep.txDate ? " " + dep.txDate : "") : key) + (t ? "：" + t : "")); } catch {}
   try { markCloudDirty(); } catch {}
   save();
@@ -47068,6 +47099,157 @@ function bindMegaMemos() {
       openMegaMemoEditor(btn.dataset.megaMemo);
     };
   });
+}
+
+const MEGA_STORE_API = "/api/mega-deposit";
+const MEGA_STORE_MIN_MS = 30000;
+
+function healAutoMatchedFromMega(st) {
+  if (!st || !Array.isArray(st.megaDeposits) || !st.megaDeposits.length) return false;
+  const rooms = Array.isArray(st.rooms) ? st.rooms : [];
+  const tenants = Array.isArray(st.tenants) ? st.tenants : [];
+  const gone = new Set((Array.isArray(st.ledgerGone) ? st.ledgerGone : []).map(String));
+  const curYm = payYmNow();
+  let healed = false;
+  for (const dep of st.megaDeposits) {
+    if (!dep || (dep.status !== "matched" && dep.status !== "matched_prepaid")) continue;
+    const depTs = Number(dep.receivedAt) || Number(dep.editedAt) || 0;
+    if (!depTs || !dep.forYm) continue;
+    const groupNos = Array.isArray(dep.groupRooms) && dep.groupRooms.length
+      ? dep.groupRooms.map(String)
+      : (dep.roomNo ? [String(dep.roomNo)] : []);
+    const targets = [];
+    for (const gno of groupNos) {
+      const groom = rooms.find(r => r && String(r.no) === gno && !r.demo && r.kind !== "factory");
+      const gt = groom && tenants.find(x => x && x.roomId === groom.id && !x.former && !x.incoming && !x.demo && !x.prospect && !x.applyPending);
+      if (gt) targets.push(gt);
+    }
+    if (!targets.length && dep.tenantId) {
+      const gt = tenants.find(x => x && x.id === dep.tenantId && !x.former && !x.incoming && !x.demo);
+      if (gt) targets.push(gt);
+    }
+    if (!targets.length) continue;
+    const txDate = dep.txDate || (typeof todayYmd === "function" ? todayYmd() : "");
+    const whenStr = txDate + " " + ((dep.txTime || "").slice(0, 5) || "00:00");
+    if (dep.status === "matched" && dep.forYm === curYm) {
+      for (const gt of targets) {
+        const pm = st.paidMarks && st.paidMarks[gt.id];
+        const pmAt = Number(pm && pm.editedAt) || 0;
+        const tAt = Number(gt.editedAt) || 0;
+        if (depTs > tAt && depTs > pmAt && (!gt.paid || gt.paidYm !== dep.forYm)) {
+          gt.paid = true;
+          gt.paidVia = "mega-auto";
+          gt.paidAt = whenStr;
+          gt.paidTouched = true;
+          gt.paidYm = dep.forYm;
+          gt.remitOn = txDate;
+          gt.edited = true;
+          gt.editedAt = depTs;
+          if (!st.paidMarks || typeof st.paidMarks !== "object") st.paidMarks = {};
+          st.paidMarks[gt.id] = { paid: true, paidAt: whenStr, paidVia: "mega-auto", paidYm: dep.forYm, editedAt: depTs, name: gt.name || "" };
+          healed = true;
+        }
+      }
+    } else if (dep.status === "matched_prepaid") {
+      const invDate = dep.invoiceDate || (dep.forYm + "-01");
+      for (const gt of targets) {
+        const tAt = Number(gt.editedAt) || 0;
+        const pre = Array.isArray(gt.prepaidYm) ? gt.prepaidYm : [];
+        if (depTs > tAt && !pre.includes(dep.forYm)) {
+          if (!Array.isArray(gt.prepaidYm)) gt.prepaidYm = [];
+          gt.prepaidYm.push(dep.forYm);
+          if (!gt.prepaidOn || typeof gt.prepaidOn !== "object") gt.prepaidOn = {};
+          gt.prepaidOn[dep.forYm] = txDate;
+          if (!gt.prepaidCountOn || typeof gt.prepaidCountOn !== "object") gt.prepaidCountOn = {};
+          gt.prepaidCountOn[dep.forYm] = invDate;
+          gt.edited = true;
+          gt.editedAt = depTs;
+          healed = true;
+        }
+      }
+    }
+    const bkId = "bk-mega-" + (dep.noticeId || dep.id);
+    if (!gone.has(bkId) && Array.isArray(st.books) && !st.books.some(b => b && b.id === bkId) && dep.roomNo && Number(dep.amount) > 0) {
+      const suffix = dep.status === "matched_prepaid" ? " 預繳" + dep.forYm + "（兆豐自動對帳）" : "（兆豐自動對帳）";
+      st.books.push({
+        id: bkId,
+        type: "in",
+        date: txDate,
+        amount: Math.round(Number(dep.amount) || 0),
+        account: "統潔",
+        bank: "兆豐",
+        roomNo: String(dep.roomNo),
+        note: "牛10　" + dep.roomNo + " " + (dep.tenantName || "") + suffix,
+        source: "mega-auto",
+        noticeId: dep.noticeId || ""
+      });
+      healed = true;
+    }
+  }
+  return healed;
+}
+
+async function pullMegaStore(force) {
+  if (!ui || ui.role !== "admin" || pushLookOnly()) return false;
+  if (!force && typeof document !== "undefined" && document.visibilityState === "hidden") return false;
+  const now = Date.now();
+  if (!force && pullMegaStore.lastAt && now - pullMegaStore.lastAt < MEGA_STORE_MIN_MS) return false;
+  if (pullMegaStore.busy) return pullMegaStore.busy;
+  pullMegaStore.lastAt = now;
+  const run = (async () => {
+    try {
+      const res = await fetch(MEGA_STORE_API, {
+        headers: { "X-Tongjie-Key": SYNC_KEY },
+        cache: "no-store"
+      });
+      if (!res.ok) return false;
+      const data = await res.json();
+      if (!data || !data.ok || !Array.isArray(data.deposits)) return false;
+      const prevJson = JSON.stringify(state.megaDeposits || []);
+      state.megaDeposits = mergeMegaDeposits(state.megaDeposits, data.deposits);
+      applyMegaMemosToDeposits(state);
+      const healed = healAutoMatchedFromMega(state);
+      const changed = JSON.stringify(state.megaDeposits || []) !== prevJson || healed;
+      if (healed) {
+        try { markCloudDirty(); } catch {}
+        clearTimeout(pullMegaStore.healT);
+        pullMegaStore.healT = setTimeout(() => { try { pushCloud(); } catch {} }, 500);
+      }
+      if (changed) {
+        try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {}
+        if (!composingNow()) { ui.keepScroll = true; render(); }
+      }
+      return changed;
+    } catch {
+      return false;
+    } finally {
+      if (pullMegaStore.busy === run) pullMegaStore.busy = null;
+    }
+  })();
+  pullMegaStore.busy = run;
+  return run;
+}
+
+async function pushMegaStore(entries) {
+  if (!ui || ui.role !== "admin" || pushLookOnly()) return false;
+  const list = Array.isArray(entries) ? entries : (Array.isArray(state.megaDeposits) ? state.megaDeposits : []);
+  if (!list.length) return false;
+  try {
+    const res = await fetch(MEGA_STORE_API, {
+      method: "PUT",
+      headers: { "X-Tongjie-Key": SYNC_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify({ deposits: list })
+    });
+    if (!res.ok) return false;
+    const data = await res.json();
+    if (data && data.ok && Array.isArray(data.deposits)) {
+      state.megaDeposits = mergeMegaDeposits(state.megaDeposits, data.deposits);
+      applyMegaMemosToDeposits(state);
+    }
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 function megaUnmatchedList() {
@@ -47246,6 +47428,7 @@ function bindMegaDeposits() {
       dep.forYm = forYm;
       dep.resolvedAt = now;
       dep.editedAt = now;
+      try { pushMegaStore([dep]); } catch {}
       try { addAudit("兆豐對帳指定", room.no + " " + (t.name || "") + " " + money(Math.round(Number(dep.amount) || 0)) + (already ? "（預繳 " + forYm + "）" : "")); } catch {}
       markCloudDirty();
       save();
@@ -47262,6 +47445,7 @@ function bindMegaDeposits() {
       dep.status = "ignored";
       dep.resolvedAt = now;
       dep.editedAt = now;
+      try { pushMegaStore([dep]); } catch {}
       try { addAudit("忽略兆豐入帳", money(Math.round(Number(dep.amount) || 0)) + (dep.payerLast5 ? " 末五碼 " + dep.payerLast5 : "")); } catch {}
       markCloudDirty();
       save();

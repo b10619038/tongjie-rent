@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360">
+  <rect width="640" height="360" rx="16" fill="#F6F4EF"/>
+  <text x="32" y="42" font-family="sans-serif" font-size="18" font-weight="700" fill="#2F3B2E">更新前：兆豐入帳只存一份在 state，容易被舊裝置蓋掉</text>
+  <rect x="32" y="72" width="170" height="84" rx="12" fill="#FFFFFF" stroke="#C8CFC4" stroke-width="1.5"/>
+  <text x="117" y="106" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="700" fill="#2F3B2E">兆豐入帳自動對帳</text>
+  <text x="117" y="130" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#5A6658">寫入 state + 推播通知</text>
+  <path d="M206 114 L250 114" stroke="#5E7A55" stroke-width="2.5" fill="none"/>
+  <polygon points="250,108 262,114 250,120" fill="#5E7A55"/>
+  <rect x="266" y="64" width="150" height="100" rx="12" fill="#EEF3EC" stroke="#5E7A55" stroke-width="1.8"/>
+  <text x="341" y="98" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="700" fill="#2F3B2E">雲端 /api/state</text>
+  <text x="341" y="122" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#46603E">megaDeposits：2 筆</text>
+  <text x="341" y="144" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#6A7668">（所有裝置共用一份）</text>
+  <rect x="456" y="72" width="152" height="84" rx="12" fill="#FFF4F0" stroke="#C86D51" stroke-width="1.5"/>
+  <text x="532" y="104" text-anchor="middle" font-family="sans-serif" font-size="13" font-weight="700" fill="#9E3F24">管理員裝置寫回</text>
+  <text x="532" y="126" text-anchor="middle" font-family="sans-serif" font-size="11.5" fill="#9E3F24">讀到舊版未合併</text>
+  <text x="532" y="144" text-anchor="middle" font-family="sans-serif" font-size="11.5" fill="#9E3F24">整包覆蓋回 1 筆</text>
+  <path d="M454 114 L428 114" stroke="#C86D51" stroke-width="2.5" fill="none"/>
+  <polygon points="428,108 416,114 428,120" fill="#C86D51"/>
+  <rect x="32" y="200" width="576" height="128" rx="14" fill="#FFFFFF" stroke="#E0D8CE" stroke-width="1.5"/>
+  <text x="54" y="234" font-family="sans-serif" font-size="15" font-weight="700" fill="#9E3F24">結果：手機收到入帳待確認通知，但 App 明細不見了</text>
+  <rect x="54" y="252" width="532" height="54" rx="10" fill="#FAF8F4" stroke="#E2DCD2"/>
+  <text x="72" y="276" font-family="sans-serif" font-size="13" font-weight="600" fill="#3B443B">兆豐金流明細・自動對帳紀錄（1 筆）</text>
+  <text x="72" y="296" font-family="sans-serif" font-size="12" fill="#8C5240">新入帳的待確認紀錄已被舊裝置寫回蓋掉，畫面只剩舊紀錄</text>
+</svg>

@@ -19,17 +19,67 @@ import {
 const TARGET_ACCOUNT_TAIL = "04009039686";
 const MEGA_DEPOSITS_MAX = 300;
 const MIN_RENT_AMOUNT = 100;
+const MEGA_KV_KEY = "megaDeposits:v1";
 
 function megaCors(data, status) {
   return new Response(typeof data === "string" ? data : JSON.stringify(data), {
     status: status || 200,
     headers: {
       "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store",
       "Access-Control-Allow-Origin": "*",
       "Access-Control-Allow-Headers": "Content-Type, X-Mega-Token, X-Tongjie-Key",
-      "Access-Control-Allow-Methods": "POST,OPTIONS"
+      "Access-Control-Allow-Methods": "GET,POST,PUT,OPTIONS"
     }
   });
+}
+
+export function mergeMegaDepositsServer(a, b) {
+  const map = new Map();
+  [].concat(a || [], b || []).forEach(x => {
+    if (!x || typeof x !== "object") return;
+    const k = String(x.noticeId || x.id || "");
+    if (!k) return;
+    const prev = map.get(k);
+    if (!prev) { map.set(k, Object.assign({}, x)); return; }
+    const pAt = Math.max(Number(prev.resolvedAt) || 0, Number(prev.editedAt) || 0, Number(prev.receivedAt) || 0);
+    const nAt = Math.max(Number(x.resolvedAt) || 0, Number(x.editedAt) || 0, Number(x.receivedAt) || 0);
+    const merged = nAt >= pAt ? Object.assign({}, prev, x) : Object.assign({}, x, prev);
+    const pMemoAt = Number(prev.memoEditedAt) || 0;
+    const nMemoAt = Number(x.memoEditedAt) || 0;
+    if (pMemoAt > nMemoAt) {
+      merged.memo = prev.memo;
+      merged.memoEditedAt = pMemoAt;
+    } else if (nMemoAt > pMemoAt) {
+      merged.memo = x.memo;
+      merged.memoEditedAt = nMemoAt;
+    }
+    map.set(k, merged);
+  });
+  return [...map.values()]
+    .sort((p, q) => (Number(p.receivedAt) || 0) - (Number(q.receivedAt) || 0))
+    .slice(-MEGA_DEPOSITS_MAX);
+}
+
+async function readMegaStore(env) {
+  const kv = env && env.MEGA_KV;
+  if (!kv || typeof kv.get !== "function") return { hasKv: false, deposits: [], updatedAt: 0 };
+  try {
+    const raw = await kv.get(MEGA_KV_KEY, "json");
+    const deposits = Array.isArray(raw && raw.deposits) ? raw.deposits : (Array.isArray(raw) ? raw : []);
+    return { hasKv: true, deposits, updatedAt: Number(raw && raw.updatedAt) || 0 };
+  } catch {
+    return { hasKv: true, deposits: [], updatedAt: 0 };
+  }
+}
+
+async function writeMegaStore(env, deposits) {
+  const kv = env && env.MEGA_KV;
+  if (!kv || typeof kv.put !== "function") return { ok: false, noKv: true };
+  const list = mergeMegaDepositsServer([], deposits);
+  const updatedAt = Date.now();
+  await kv.put(MEGA_KV_KEY, JSON.stringify({ v: 1, updatedAt, deposits: list }));
+  return { ok: true, updatedAt, deposits: list };
 }
 
 function decodeHtmlEntities(s) {
@@ -456,8 +506,38 @@ function tokenAuthorized(request, env) {
 export async function onRequest(context) {
   const { request, env } = context;
   if (request.method === "OPTIONS") return megaCors({ ok: true }, 200);
-  if (request.method !== "POST") return megaCors({ ok: false, error: "method_not_allowed" }, 405);
   if (!tokenAuthorized(request, env)) return megaCors({ ok: false, error: "unauthorized" }, 401);
+
+  if (request.method === "GET") {
+    const store = await readMegaStore(env);
+    return megaCors({ ok: true, deposits: store.deposits, updatedAt: store.updatedAt, kv: store.hasKv }, 200);
+  }
+
+  if (request.method === "PUT") {
+    let body;
+    try {
+      body = await request.json();
+    } catch {
+      return megaCors({ ok: false, error: "invalid_json" }, 400);
+    }
+    const incoming = Array.isArray(body && body.deposits)
+      ? body.deposits
+      : (body && body.entry && typeof body.entry === "object" ? [body.entry] : null);
+    if (!incoming) return megaCors({ ok: false, error: "missing_deposits" }, 400);
+    const store = await readMegaStore(env);
+    const merged = mergeMegaDepositsServer(store.deposits, incoming);
+    if (store.hasKv) {
+      try {
+        const saved = await writeMegaStore(env, merged);
+        return megaCors({ ok: true, deposits: saved.deposits, updatedAt: saved.updatedAt, kv: true }, 200);
+      } catch {
+        return megaCors({ ok: false, error: "mega_kv_write_error" }, 502);
+      }
+    }
+    return megaCors({ ok: true, deposits: merged, updatedAt: Date.now(), kv: false }, 200);
+  }
+
+  if (request.method !== "POST") return megaCors({ ok: false, error: "method_not_allowed" }, 405);
 
   let body;
   try {
@@ -467,19 +547,25 @@ export async function onRequest(context) {
   }
 
   const dryRun = !!(body && body.dryRun);
+  const noPush = !!(body && body.noPush);
   const parsed = normalizeDepositPayload(body);
   if (!parsed.noticeId && !(parsed.amount > 0)) {
     return megaCors({ ok: false, error: "missing_deposit_fields" }, 400);
   }
 
   let state;
+  let store;
   try {
-    const res = await fetch(STATE_HOOK + "/api/state", {
-      headers: { "X-Tongjie-Key": STATE_KEY },
-      cache: "no-store"
-    });
-    if (!res.ok) return megaCors({ ok: false, error: "state_read_failed", code: res.status }, 502);
-    state = await res.json();
+    const [stRes, kvStore] = await Promise.all([
+      fetch(STATE_HOOK + "/api/state", {
+        headers: { "X-Tongjie-Key": STATE_KEY },
+        cache: "no-store"
+      }),
+      readMegaStore(env)
+    ]);
+    store = kvStore;
+    if (!stRes.ok) return megaCors({ ok: false, error: "state_read_failed", code: stRes.status }, 502);
+    state = await stRes.json();
   } catch {
     return megaCors({ ok: false, error: "state_read_error" }, 502);
   }
@@ -488,9 +574,23 @@ export async function onRequest(context) {
     return megaCors({ ok: false, error: "invalid_state" }, 502);
   }
 
+  // Consult durable KV store together with state.megaDeposits before idempotency check
+  state.megaDeposits = mergeMegaDepositsServer(store.deposits, state.megaDeposits);
+
   const result = reconcileMegaDeposit(state, parsed, { apply: !dryRun });
   if (dryRun || result.status === "duplicate" || !result.mutated) {
-    return megaCors(Object.assign({ dryRun }, result), 200);
+    return megaCors(Object.assign({ dryRun, kv: store.hasKv }, result), 200);
+  }
+
+  // Write durable KV store FIRST so a stale client overwriting /api/state cannot lose this deposit
+  const canonicalDeposits = mergeMegaDepositsServer(store.deposits, state.megaDeposits);
+  state.megaDeposits = canonicalDeposits;
+  if (store.hasKv) {
+    try {
+      await writeMegaStore(env, canonicalDeposits);
+    } catch {
+      return megaCors({ ok: false, error: "mega_kv_write_error" }, 502);
+    }
   }
 
   state.updatedAt = Date.now();
@@ -506,33 +606,35 @@ export async function onRequest(context) {
       headers: { "X-Tongjie-Key": STATE_KEY, "Content-Type": "application/json" },
       body: JSON.stringify(state)
     });
-    if (!put.ok) return megaCors({ ok: false, error: "state_write_failed", code: put.status }, 502);
+    if (!put.ok) return megaCors({ ok: false, error: "state_write_failed", code: put.status, kvSaved: store.hasKv }, 502);
   } catch {
-    return megaCors({ ok: false, error: "state_write_error" }, 502);
+    return megaCors({ ok: false, error: "state_write_error", kvSaved: store.hasKv }, 502);
   }
 
   // Push to admin App only (noLine: true -> never touches official LINE)
-  const e = result.entry;
-  const amtText = "NT$ " + Math.round(e.amount || 0).toLocaleString("zh-TW");
-  if (result.status === "matched") {
-    await xferAdminPush(
-      "兆豐自動對帳完成",
-      e.roomNo + " " + (e.tenantName || "") + " 已自動標已繳（" + amtText + "，末五碼 " + e.payerLast5 + "）",
-      "mega-" + (e.noticeId || e.id)
-    );
-  } else if (result.status === "matched_prepaid") {
-    await xferAdminPush(
-      "兆豐自動記預繳",
-      e.roomNo + " " + (e.tenantName || "") + " 已自動記為 " + e.forYm + " 預繳（" + amtText + "，實轉 " + e.txDate + "）",
-      "mega-" + (e.noticeId || e.id)
-    );
-  } else if (result.status === "unmatched") {
-    await xferAdminPush(
-      "兆豐入帳待確認",
-      "收到 " + amtText + (e.payerLast5 ? "（末五碼 " + e.payerLast5 + "）" : "") + "，請到租客頁確認入帳歸屬",
-      "mega-unm-" + (e.noticeId || e.id)
-    );
+  if (!noPush) {
+    const e = result.entry;
+    const amtText = "NT$ " + Math.round(e.amount || 0).toLocaleString("zh-TW");
+    if (result.status === "matched") {
+      await xferAdminPush(
+        "兆豐自動對帳完成",
+        e.roomNo + " " + (e.tenantName || "") + " 已自動標已繳（" + amtText + "，末五碼 " + e.payerLast5 + "）",
+        "mega-" + (e.noticeId || e.id)
+      );
+    } else if (result.status === "matched_prepaid") {
+      await xferAdminPush(
+        "兆豐自動記預繳",
+        e.roomNo + " " + (e.tenantName || "") + " 已自動記為 " + e.forYm + " 預繳（" + amtText + "，實轉 " + e.txDate + "）",
+        "mega-" + (e.noticeId || e.id)
+      );
+    } else if (result.status === "unmatched") {
+      await xferAdminPush(
+        "兆豐入帳待確認",
+        "收到 " + amtText + (e.payerLast5 ? "（末五碼 " + e.payerLast5 + "）" : "") + "，請到租客頁確認入帳歸屬",
+        "mega-unm-" + (e.noticeId || e.id)
+      );
+    }
   }
 
-  return megaCors(Object.assign({ dryRun: false }, result), 200);
+  return megaCors(Object.assign({ dryRun: false, noPush, kvSaved: store.hasKv }, result), 200);
 }
