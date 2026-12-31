@@ -45,8 +45,8 @@ const ACCOUNT_BANKS = { "統潔": ["聯邦", "農會", "兆豐"], "信潔": ["�
 const BANK_PLACES = ["聯邦", "兆豐", "農會", "超商"];
 const PERSONAL_PEOPLE = ["趙文榮", "趙洪漳", "趙浩鈞", "趙文彬", "趙苡真", "趙海成、趙正賢", "趙貴美", "江秀霞", "黃思敏", "趙淑芬", "許喻涵"];
 const PERSONAL_ACCOUNTS = PERSONAL_PEOPLE.map(p => "個人戶·" + p);
-const APP_STAMP = "2026-12-30-23-20";
-const APP_EDIT_COUNT = 2663;
+const APP_STAMP = "2026-12-31-16-17";
+const APP_EDIT_COUNT = 2664;
 const APP_VERSION = APP_STAMP + "-" + String(APP_EDIT_COUNT);
 const FILE_VER = (function () {
   try {
@@ -697,6 +697,9 @@ const STUDIO_FEE_VER = "20260831-2120";
 // ---------------------------------------------------------------------------
 const CHANGELOG = [
   { ver: APP_VERSION, items: [
+    {"title":"移除舊的繳費重設","head":"移除會重設房間繳費狀態的舊程式","text":"移除原本會固定改寫某一房間繳費紀錄的舊資料修正程式及其呼叫位置。之後開啟 App 或同步資料時，不會再把該房間較新的繳款改回入住時的月份與日期，較新的預繳紀錄會保留。已存在的押金與租金帳目維持不變。其餘功能與 worker 未更動。此筆更新紀錄僅開發者後台可見。","before":"changelog/2026-12-31-remove-7631-old-reset-before.svg","after":"changelog/2026-12-31-remove-7631-old-reset-after.svg","aud":["開發者後台"]},
+  ] },
+  { ver: "2026-12-30-23-20-2663", items: [
     {"text":"管理員租客頁的「兆豐入帳待確認」面板可以收合：點標題列即可收合或展開，右側箭頭會顯示目前狀態。收合後仍顯示標題和待確認筆數。預設為展開，選擇只記在這台裝置上，重新繪製或重新開啟都會保持，不會寫入雲端。其餘功能與 worker 未更動。此筆更新紀錄僅開發者後台可見。","head":"「兆豐入帳待確認」面板可收合","before":"changelog/2026-12-30-mega-pending-collapse-before.svg","after":"changelog/2026-12-30-mega-pending-collapse-after.svg","aud":["開發者後台"]},
   ] },
   { ver: "2026-12-30-23-06-2662", items: [
@@ -11605,73 +11608,6 @@ function ensureLedgerIn(data, row) {
   data.books.push(row);
   return true;
 }
-function apply7631Shen(data) {
-  if (!data || !Array.isArray(data.rooms) || !Array.isArray(data.tenants)) return;
-  const room = data.rooms.find(r => r && String(r.no) === "7631");
-  if (!room) return;
-  const old = data.tenants.find(x => x && (x.id === "t27" || sameTenantName(x.name, "蔡文銘")) && (x.roomId === room.id || x.id === "t27"));
-  if (old && (!old.former || !old.loginRevoked)) {
-    old.former = true;
-    old.incoming = false;
-    old.leftOn = old.leftOn || "2026-10-31";
-    old.sessionEnded = true;
-    old.loginRevoked = true;
-    old.renewChoice = "no";
-  }
-  let t = data.tenants.find(x => x && x.id === "tin7631");
-  if (!t) {
-    t = data.tenants.find(x => x && !x.former && !x.demo && x.roomId === room.id && sameTenantName(x.name, "沈怩采"));
-  }
-  const mark = { changed: false };
-  if (!t) {
-    t = { id: "tin7631", roomId: room.id, dueDay: 1 };
-    data.tenants.push(t);
-    mark.changed = true;
-  }
-  const start = "2026-11-01";
-  const end = "2027-10-31";
-  const note = "115/11/1 起租至 116/10/31。押金 18,000＋11月租金 9,000＝27,000，115/11/3 21:37 匯入統潔兆豐；水費年 1,800＋電儲值 1,000＝2,800 現金。無仲介。身分證 T225472921。女。民國90年6月19日生。出生地臺灣省屏東縣。父沈載進、母許文鳳。戶籍屏東縣里港鄉過江村6鄰過江路44號。105年4月9日屏縣初發。";
-  const fields = {
-    name: "沈怩采", roomId: room.id, former: false, incoming: false, placeholder: false,
-    demo: false, loginRevoked: false, sessionEnded: false, leftOn: "", renewChoice: "open",
-    idNo: "T225472921", address: "屏東縣里港鄉過江村6鄰過江路44號",
-    leaseStart: start, leaseEnd: end,
-    leases: [{ kind: "year", start, end, rent: 9000 }],
-    stubRent: 0, rent: 9000, deposit: 18000, waterYear: 1800, residents: 1, dueDay: 1,
-    payBank: "兆豐", paid: true, paidTouched: true, paidYm: "2026-11",
-    paidAt: "2026-11-03 21:37", paidVia: "remit", remitOn: "2026-11-03", note
-  };
-  Object.keys(fields).forEach(k => putRenewField(t, k, fields[k], mark));
-  if (room.tenantId !== t.id) { room.tenantId = t.id; mark.changed = true; }
-  if (room.status !== "rented") { room.status = "rented"; mark.changed = true; }
-  if (Number(room.rent) !== 9000) { room.rent = 9000; mark.changed = true; }
-  if (Number(room.deposit) !== 18000) { room.deposit = 18000; mark.changed = true; }
-  try { dropRentAutoBookOn(data, t); } catch {}
-  const books = [
-    { id: "bk-7631-shen-deposit", type: "in", date: "2026-11-03", amount: 18000, company: "統潔", bank: "兆豐", roomNo: "7631", note: "牛10　7631 沈怩采　押金", importTag: "movein7631", linkedTenantId: t.id },
-    { id: "bk-7631-shen-rent-202611", type: "in", date: "2026-11-03", amount: 9000, company: "統潔", bank: "兆豐", roomNo: "7631", note: "牛10　7631 沈怩采　11月租金", importTag: "movein7631", linkedTenantId: t.id },
-    { id: "bk-7631-shen-water", type: "in", date: "2026-11-03", amount: 1800, company: "現金(保險箱)", bank: "現金", roomNo: "7631", note: "水費收入　7631 沈怩采　現場現金", importTag: "movein7631", linkedTenantId: t.id },
-    { id: "bk-7631-shen-elec", type: "in", date: "2026-11-03", amount: 1000, company: "現金(保險箱)", bank: "現金", roomNo: "7631", note: "電儲值　7631 沈怩采　現場現金", importTag: "movein7631", linkedTenantId: t.id }
-  ];
-  books.forEach(row => { if (ensureLedgerIn(data, row)) mark.changed = true; });
-  (data.books || []).forEach(b => {
-    if (!b || String(b.importTag || "") !== "movein7631") return;
-    const note = String(b.note || "").replace(/沈妮采/g, "沈怩采");
-    if (note !== b.note) { b.note = note; mark.changed = true; }
-  });
-  if (!data.paidMarks) data.paidMarks = {};
-  const markPaid = data.paidMarks[t.id];
-  if (!markPaid || markPaid.paid !== true || markPaid.paidYm !== "2026-11" || markPaid.paidAt !== "2026-11-03 21:37") {
-    data.paidMarks[t.id] = { paid: true, paidAt: "2026-11-03 21:37", paidVia: "remit", paidYm: "2026-11", editedAt: Date.now(), name: "沈怩采" };
-    mark.changed = true;
-  }
-  if (!mark.changed) return;
-  t.edited = true;
-  t.editedAt = Date.now();
-  room.edited = true;
-  room.editedAt = t.editedAt;
-  try { markCloudDirty(); } catch {}
-}
 function apply7023AskRent(data) {
   if (!data || !Array.isArray(data.rooms)) return;
   const room = data.rooms.find(r => r && String(r.no) === "7023");
@@ -11703,7 +11639,6 @@ function applyBirthdaySeed(data) {
 function applyBackfillRenewals(data) {
   try { applyRenew6841Lai(data); } catch {}
   try { applyRenew7022Year(data); } catch {}
-  try { apply7631Shen(data); } catch {}
   try { applyBirthdaySeed(data); } catch {}
   try { apply7023AskRent(data); } catch {}
   try { sweepTakenRoomWaits(data); } catch {}
