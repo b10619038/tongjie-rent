@@ -45,8 +45,8 @@ const ACCOUNT_BANKS = { "統潔": ["聯邦", "農會", "兆豐"], "信潔": ["�
 const BANK_PLACES = ["聯邦", "兆豐", "農會", "超商"];
 const PERSONAL_PEOPLE = ["趙文榮", "趙洪漳", "趙浩鈞", "趙文彬", "趙苡真", "趙海成、趙正賢", "趙貴美", "江秀霞", "黃思敏", "趙淑芬", "許喻涵"];
 const PERSONAL_ACCOUNTS = PERSONAL_PEOPLE.map(p => "個人戶·" + p);
-const APP_STAMP = "2026-12-31-16-17";
-const APP_EDIT_COUNT = 2664;
+const APP_STAMP = "2026-12-31-16-50";
+const APP_EDIT_COUNT = 2665;
 const APP_VERSION = APP_STAMP + "-" + String(APP_EDIT_COUNT);
 const FILE_VER = (function () {
   try {
@@ -696,6 +696,9 @@ const STUDIO_FEE_VER = "20260831-2120";
 // Item form: "text"  or  { text, aud: [...], head, before, after, note: "無畫面變更" }
 // ---------------------------------------------------------------------------
 const CHANGELOG = [
+  { ver: APP_VERSION, items: [
+    {"title":"租金月份自動判斷與截圖等入帳","head":"租金提前、延後與截圖對帳規則","text":"新增五項繳費判斷：(1) 入帳先抵最早未繳的月份，上個月在換月時被記為欠繳才算未繳，本月與之前都已繳才記為下個月預繳；(2) 銀行備註或截圖摘要寫明月份（例如「12月租金」）時，以該月份為準；(3) 租客傳來的 LINE 轉帳截圖，以金額、交易日期時間（前後 5 分鐘）與末五碼對上唯一一筆兆豐入帳時，自動記到正確月份並記住末五碼，舊截圖保留原本交易日期，已在帳本的入帳不重複記帳；(4) 判斷不了的入帳留在「兆豐入帳待確認」，卡片顯示系統判斷的房號、月份與理由，可一鍵確認；(5) 轉入兆豐的截圖，以及只回覆「已繳費」而沒有截圖的回報，本身不再直接標成已繳，繳費頁改顯示「已收到轉帳截圖，等待銀行入帳確認」，對上兆豐入帳或管理員確認後才算已繳；截圖後 2 小時仍沒有相符入帳時，管理員租客頁顯示「截圖未見入帳」並列出金額、時間與末五碼。轉入農會或聯邦的截圖照原本方式立即標已繳（含預繳判斷、不重複記帳），也不會列入「截圖未見入帳」；轉入銀行先看截圖讀出的轉入帳號末碼，讀不出來時，若租客登記的繳費銀行為農會或聯邦就視為該銀行，否則比照兆豐等待入帳。管理員手動標已繳、改回未繳照舊，已經是已繳的月份不受影響。沒有新增輪詢，租客傳完截圖後繳費頁停止重複查詢 LINE。worker 未更動。此筆更新紀錄僅開發者後台可見。","before":"changelog/2026-12-31-pay-rules-before.svg","after":"changelog/2026-12-31-pay-rules-after.svg","aud":["開發者後台"]},
+  ] },
   { ver: APP_VERSION, items: [
     {"title":"移除舊的繳費重設","head":"移除會重設房間繳費狀態的舊程式","text":"移除原本會固定改寫某一房間繳費紀錄的舊資料修正程式及其呼叫位置。之後開啟 App 或同步資料時，不會再把該房間較新的繳款改回入住時的月份與日期，較新的預繳紀錄會保留。已存在的押金與租金帳目維持不變。其餘功能與 worker 未更動。此筆更新紀錄僅開發者後台可見。","before":"changelog/2026-12-31-remove-7631-old-reset-before.svg","after":"changelog/2026-12-31-remove-7631-old-reset-after.svg","aud":["開發者後台"]},
   ] },
@@ -5710,8 +5713,15 @@ function publicLineBinds(data) {
     if (p.early) payProofs[no].early = true;
     if (/^\d{4}-\d{2}-\d{2}$/.test(String(p.xferOn || ""))) payProofs[no].xferOn = String(p.xferOn);
     if (Number(p.amount) > 0) payProofs[no].amount = Number(p.amount);
+    // APP-101
+    if (/^\d{4}-\d{2}-\d{2}$/.test(String(p.slipOn || ""))) payProofs[no].slipOn = String(p.slipOn);
+    if (p.slipTime) payProofs[no].slipTime = String(p.slipTime).slice(0, 8);
+    if (/^\d{5}$/.test(String(p.fromTail || ""))) payProofs[no].fromTail = String(p.fromTail);
+    if (p.memoText) payProofs[no].memoText = String(p.memoText).slice(0, 40);
+    if (p.hasReceipt) payProofs[no].hasReceipt = true;
+    if (p.toTail) payProofs[no].toTail = String(p.toTail).slice(0, 20);
   });
-  const unmatched = data && Array.isArray(data.unmatched) ? data.unmatched.filter(u => u && u.ref).map(u => ({ ref: String(u.ref), at: Number(u.at) || 0, amount: Number(u.amount) || 0, fromTail: String(u.fromTail || ""), toTail: String(u.toTail || ""), toOk: u.toOk !== false, on: String(u.on || "") })) : null;
+  const unmatched = data && Array.isArray(data.unmatched) ? data.unmatched.filter(u => u && u.ref).map(u => ({ ref: String(u.ref), at: Number(u.at) || 0, amount: Number(u.amount) || 0, fromTail: String(u.fromTail || ""), toTail: String(u.toTail || ""), toOk: u.toOk !== false, on: String(u.on || ""), slipOn: String(u.slipOn || ""), slipTime: String(u.slipTime || ""), memoText: String(u.memoText || "") })) : null;
   return { byRoom, payProofs, payRooms, unmatched, workerVer: (data && data.workerVer) || "" };
 }
 // 2624: opts.light = one source per check (the same-origin /line-binds, which already merges the worker's binds; the worker itself only if that fails)
@@ -5762,6 +5772,7 @@ async function refreshLineBindsNow(opts) {
   }
   ui.lineBinds = out;
   if (state && state.lineBinds) ui.lineBinds = merge(ui.lineBinds, state.lineBinds);
+  try { if (applyScreenshotMegaMatches()) { if (!composingNow()) { ui.keepScroll = true; render(); } } } catch {}
   try { pullLineFaces(); } catch {}
 }
 // 2616: transfers the official LINE could not match to a room. The tenant only got 「已收到轉帳資料，謝謝您」; the admin picks the room here with one tap,
@@ -6026,8 +6037,11 @@ function linePayReady(t, r) {
 function tenantLineUnlocked(t, r) {
   if (!t) return false;
   if (t.paid) return true;
-  if (String(t.lineProofYm || "") === payYmNow()) return true;
-  if (linePayReady(t, r)) return true;
+  // APP-101 rule 5: a LINE report / screenshot no longer unlocks "mark paid" by itself, except a screenshot to 農會 / 聯邦 (old behaviour).
+  {
+    const p = linePayProofOf(r && r.no);
+    if (proofGoesToOtherBank(p, t, r) && (String(t.lineProofYm || "") === payYmNow() || linePayReady(t, r))) return true;
+  }
   if (isDemoTenant(t) && t.lineNotified) return true;
   return false;
 }
@@ -6051,7 +6065,8 @@ async function syncLinePayProof(opts) {
     if (r && t.paidVia === "line") rememberPayTold(t, r.no);
     return true;
   }
-  if (linePayReady(t, r) || String(t.lineProofYm || "") === payYmNow()) {
+  if (proofGoesToOtherBank(linePayProofOf(r && r.no), t, r) && (linePayReady(t, r) || String(t.lineProofYm || "") === payYmNow())) {
+    // APP-101 rule 5: disabled, a screenshot alone never marks paid
     // 2633: same rule for the tenant's own App: only note a LINE payment on a copy that has been read from the cloud
     if (!window.__cloudPulled) return false;
     if (noteLinePaidTenant(t, r)) {
@@ -6137,7 +6152,10 @@ function armLinePayProofPoll() {
       }
       n += 1;
       // paid or unlocked: nothing left to wait for
-      if (ok || unlocked || n >= 24) { stop(); return; }
+      // APP-101 rule 5: once the LINE report/screenshot is in, the tenant only waits for the bank; the normal cloud sync shows "paid" later, so stop polling LINE
+      let waitingBank = false;
+      try { const t = me(), r = myRoom(); const p = linePayProofOf(r && r.no); waitingBank = !!(t && p && (p.hasText || p.hasImage || p.hasReceipt)); } catch {}
+      if (ok || unlocked || waitingBank || n >= 24) { stop(); return; }
       ui.payProofTimer = setTimeout(tick, n < 8 ? 1500 : 4000);
     } catch { stop(); }
   };
@@ -8382,6 +8400,16 @@ function applyMonthlyUnpaid(data) {
     if (paidThisMonth(t)) return;
     const mark = data.paidMarks && data.paidMarks[t.id];
     if (mark && mark.paidYm === ym && mark.paid) return;
+    // APP-101: remember which month was left unpaid at the roll-over, so a late payment next month can settle it first
+    try {
+      const prevYm = typeof prevYmOf === "function" ? prevYmOf(ym) : "";
+      const prevPaid = !!prevYm && ((t.paid && String(t.paidYm || "").slice(0, 7) === prevYm) || (t.prepaidYm || []).some(y => String(y).slice(0, 7) === prevYm) || String(t.remitOn || "").slice(0, 7) === prevYm);
+      if (prevYm && !prevPaid && leaseCoversYm(t, room, prevYm)) {
+        if (!Array.isArray(t.arrearsYm)) t.arrearsYm = [];
+        if (!t.arrearsYm.includes(prevYm)) t.arrearsYm.push(prevYm);
+        t.arrearsYm = t.arrearsYm.slice(-6);
+      }
+    } catch {}
     t.paid = false;
     t.paidAt = "";
     t.paidVia = "";
@@ -36868,6 +36896,25 @@ function applyEarlyPayProof(no, p) {
   pushPhoneNotify("預繳回報", `${no} ${t.name || ""} 已預繳 ${Number(next.slice(5, 7))} 月租金（官方 LINE）`, "admin");
   return 1;
 }
+
+// APP-101: destination bank of a LINE transfer receipt (same rule as the LINE handler).
+const PROOF_DEST_TAIL_BANK = { "39686": "兆豐", "12150": "農會", "35909": "聯邦", "34775": "聯邦" };
+function proofDestBankOf(p, t, room) {
+  if (!p || !(p.hasReceipt || p.toTail)) return "";
+  const tail = String(p.toTail || "").replace(/\D+/g, "");
+  if (tail) {
+    const hit = Object.keys(PROOF_DEST_TAIL_BANK).find(k => tail.endsWith(k) || (tail.length >= 4 && k.endsWith(tail)));
+    return hit ? PROOF_DEST_TAIL_BANK[hit] : "other";
+  }
+  let saved = "";
+  try { saved = String(tenantPayBankKey(t, room) || ""); } catch { saved = String((t && t.payBank) || ""); }
+  return (saved === "農會" || saved === "聯邦") ? saved : "";
+}
+function proofGoesToOtherBank(p, t, room) {
+  const d = proofDestBankOf(p, t, room);
+  return d === "農會" || d === "聯邦";
+}
+const PROOF_ALONE_NEVER_PAYS = true;
 function applySeenPayProofs() {
   if (!state || ui.role === "tenant") return 0;
   // 2633: not before this session has read the cloud. Until then state can be the built-in seed copy (or an old local copy), where tenants
@@ -36878,8 +36925,14 @@ function applySeenPayProofs() {
   const ym = payYmNow();
   const nextYm = nextYmOf(ym);
   let n = 0;
+  // APP-101 rule 5: LINE reports / screenshots to 兆豐 or unknown destination never mark paid by themselves; 農會 / 聯邦 keep old behaviour.
   Object.keys(proofs).forEach(no => {
     const p = proofs[no];
+    {
+      const rm = (state.rooms || []).find(r => r && String(r.no) === String(no));
+      const tt = rm && (state.tenants || []).find(x => x && x.roomId === rm.id && !x.former && !x.incoming && !x.demo);
+      if (!proofGoesToOtherBank(p, tt, rm)) return;
+    }
     if (p && nextYm && String(p.ym) === nextYm && p.hasText && p.hasImage) { n += applyEarlyPayProof(no, p); return; }
     if (p && p.early && String(p.ym) === ym && p.xferOn && String(p.xferOn).slice(0, 7) < ym && p.hasText && p.hasImage) { n += applyEarlyPayProof(no, p); return; }
     if (!p || String(p.ym) !== ym || !p.hasText || !p.hasImage) return;
@@ -36979,6 +37032,7 @@ function payView() {
   const ready = !paid && (cashFirst || tenantLineUnlocked(t, r));
   const hasText = !!(proof && proof.hasText);
   const hasImage = !!(proof && proof.hasImage);
+  const shotWaiting = !paid && !cashFirst && !!(proof && (proof.hasImage || proof.hasReceipt || proof.hasText)) && !proofGoesToOtherBank(proof, t, r);
   const payMode = paid ? "done" : ready ? "mark" : "line";
   const payLabelText = paid
     ? "已回報本月已繳費"
@@ -36991,6 +37045,8 @@ function payView() {
           : "回報已繳費並附上截圖";
   const stepGuide = paid || cashFirst
     ? ""
+    : shotWaiting
+    ? `<div class="pay-steps slide-left pay-wait-bank" id="pay-report" role="status"><p><b>已收到轉帳截圖，等待銀行入帳確認</b><br>銀行確認入帳後，這裡會自動顯示本月已繳費，不需要再傳一次。</p></div>`
     : `<div class="pay-steps slide-left" id="pay-report"><p>${
         ready
           ? "官方 LINE 已收到本月繳費，正在更新狀態。"
@@ -47180,7 +47236,8 @@ async function pullMegaStore(force) {
       const prevJson = JSON.stringify(state.megaDeposits || []);
       state.megaDeposits = mergeMegaDeposits(state.megaDeposits, data.deposits);
       applyMegaMemosToDeposits(state);
-      const healed = healAutoMatchedFromMega(state);
+      let healed = healAutoMatchedFromMega(state);
+      try { if (applyScreenshotMegaMatches()) healed = true; } catch (e) {}
       const changed = JSON.stringify(state.megaDeposits || []) !== prevJson || healed;
       if (healed) {
         try { markCloudDirty(); } catch {}
@@ -47312,6 +47369,395 @@ function bindMegaPendingToggle() {
   };
 }
 
+
+// ===== APP-101 preview: payment month rules + LINE screenshot <-> Mega deposit matching =====
+function prRules() { return (typeof TongjiePayRules !== "undefined") ? TongjiePayRules : null; }
+function prCurYm() { return payYmNow(); }
+function prRoomOfTenant(t) { return t && (state.rooms || []).find(r => r && r.id === t.roomId); }
+function prTenantOfRoom(no) {
+  const room = (state.rooms || []).find(r => r && String(r.no) === String(no) && !r.demo && r.kind !== "factory");
+  const t = room && (state.tenants || []).find(x => x && x.roomId === room.id && !x.former && !x.incoming && !x.demo && !x.prospect && !x.applyPending);
+  return t ? { t, room } : null;
+}
+function prRentOf(t, room, ym) {
+  try { const v = Number(studioContractRent(t, room)) || 0; if (v) return v; } catch {}
+  return Number((t && t.rent) || (room && room.rent)) || 0;
+}
+function prBookCoversYm(t, room, ym) {
+  const no = String((room && room.no) || "");
+  if (!no) return false;
+  const roomRe = new RegExp("(^|\\D)" + no + "(\\D|$)");
+  const monthNum = String(Number(ym.slice(5, 7)));
+  return (state.books || []).some(b => {
+    if (!b || b.type === "out") return false;
+    const blob = String(b.note || "") + " " + String(b.importTag || "");
+    const linked = !!(b.linkedTenantId && t && b.linkedTenantId === t.id);
+    if (!linked && String(b.roomNo || "") !== no && !roomRe.test(String(b.note || ""))) return false;
+    if (/水費|電儲值|電池/.test(blob)) return false;
+    if (/押金/.test(blob) && !/租金|房租/.test(blob)) return false;
+    const tag = String(b.importTag || "");
+    const pre = blob.match(/預繳\s*(\d{4}-\d{2})/);
+    if (pre) return pre[1] === ym;
+    if (tag.indexOf("rent-prepaid-") === 0) return tag.slice(13, 20) === ym;
+    if (tag.indexOf("rent-auto-") === 0) return tag.slice(10, 17) === ym;
+    if (blob.includes(ym)) return true;
+    if (String(b.date || "").slice(0, 7) !== ym) return false;
+    const m = blob.match(/(^|[^0-9])(\d{1,2})\s*月/);
+    if (m && m[2] !== monthNum) return false;
+    return true;
+  });
+}
+function prMonthPaid(t, room, ym) {
+  if (!t) return false;
+  const cur = prCurYm();
+  if ((t.prepaidYm || []).some(y => String(y).slice(0, 7) === ym)) return true;
+  if (ym === cur) return !!paidThisMonth(t);
+  if (t.paid && String(t.paidYm || "").slice(0, 7) === ym) return true;
+  if (prBookCoversYm(t, room, ym)) return true;
+  // APP-101: earlier months count as unpaid only when explicitly marked as arrears (a missing ledger row is not proof)
+  if (ym > cur) return false;
+  return !(Array.isArray(t.arrearsYm) && t.arrearsYm.map(x => String(x).slice(0, 7)).includes(ym));
+}
+function prLeaseCovers(t, room, ym) {
+  try { if (typeof leaseCoversYm === "function") return !!leaseCoversYm(t, room, ym); } catch {}
+  return true;
+}
+function prDepositMemoText(x) {
+  let memo = "";
+  try { memo = typeof megaMemoText === "function" ? megaMemoText(x) : String((x && x.memo) || ""); } catch {}
+  return [x && x.remark, memo, x && x.payerName, x && x.payerRaw, x && x.shotMemo].map(v => String(v || "")).join(" ");
+}
+function prDecide(t, room, amount, txDate, memoText) {
+  const R = prRules();
+  const cur = prCurYm();
+  if (!R) return { ym: cur, kind: "current", ok: false, reason: "", why: "規則未載入" };
+  return R.decideTargetMonth({
+    curYm: cur,
+    txYm: String(txDate || "").slice(0, 7),
+    memoYm: memoText ? R.parseMemoMonth(memoText, txDate) : "",
+    amount,
+    rentOf: ym => prRentOf(t, room, ym),
+    paidOf: ym => prMonthPaid(t, room, ym),
+    leaseCovers: ym => prLeaseCovers(t, room, ym),
+    lookback: 1
+  });
+}
+function prYmLabel(ym) { return /^\d{4}-\d{2}$/.test(String(ym || "")) ? Number(String(ym).slice(5, 7)) + "月" : ""; }
+// Which tenant a pending deposit probably belongs to.
+function prGuessTenant(x) {
+  const last5 = String((x && x.payerLast5) || "");
+  const active = [];
+  (state.rooms || []).forEach(room => {
+    if (!room || room.demo || room.kind === "factory" || !/^(68|70|72|76)\d{2}$/.test(String(room.no || ""))) return;
+    const t = (state.tenants || []).find(p => p && p.roomId === room.id && !p.former && !p.incoming && !p.demo && !p.prospect && !p.applyPending);
+    if (t) active.push({ t, room });
+  });
+  if (/^\d{5}$/.test(last5)) {
+    const hits = active.filter(p => String(p.t.bankLast5 || "").split(/[^0-9]+/).includes(last5));
+    const nos = [...new Set(hits.map(p => String(p.room.no)))];
+    if (nos.length === 1) return { t: hits[0].t, room: hits[0].room, by: "末五碼相符", sure: true };
+    if (nos.length > 1) return null;
+  }
+  if (x && x.shotRoom) {
+    const pr = prTenantOfRoom(x.shotRoom);
+    if (pr) return { t: pr.t, room: pr.room, by: "LINE 截圖來自這間", sure: true };
+  }
+  const cands = Array.isArray(x && x.candidates) ? x.candidates : [];
+  const raw = [x && x.remark, x && x.payerName, x && x.payerRaw].map(v => String(v || "")).join(" ").normalize("NFKC").replace(/\s+/g, "");
+  if (raw && /[\u4e00-\u9fffA-Za-z]/.test(raw)) {
+    const hits = active.filter(p => String(p.t.name || "").split(/[、,，/／]/).concat([p.t.renewName || ""]).map(n => String(n || "").trim()).filter(n => n.length >= 2).some(n => raw.includes(n)));
+    if (hits.length === 1) return { t: hits[0].t, room: hits[0].room, by: "備註姓名相符", sure: true };
+  }
+  if (x && x.guessTenantId) {
+    const t = (state.tenants || []).find(q => q && q.id === x.guessTenantId);
+    const room = prRoomOfTenant(t);
+    if (t && room) return { t, room, by: x.guessBy === "remark_name" ? "備註姓名相符" : "末五碼相符", sure: true };
+  }
+  if (cands.length === 1 && cands[0] && cands[0].tenantId) {
+    const t = (state.tenants || []).find(q => q && q.id === cands[0].tenantId);
+    const room = prRoomOfTenant(t);
+    if (t && room) return { t, room, by: "只有這間的租金是這個金額", sure: false };
+  }
+  return null;
+}
+function prGuessForDeposit(x) {
+  const g = prGuessTenant(x);
+  if (!g) return null;
+  const txDate = x.txDate || todayYmd();
+  const dec = prDecide(g.t, g.room, Math.round(Number(x.amount) || 0), txDate, prDepositMemoText(x));
+  return { t: g.t, room: g.room, by: g.by, sure: g.sure, ym: dec.ym, kind: dec.kind, ok: dec.ok, why: dec.why || "", reason: g.by + "・" + dec.reason };
+}
+function prGuessHtml(x) {
+  const g = prGuessForDeposit(x);
+  if (!g) return '<div class="small mega-guess" data-mega-guess="none">系統判斷：無法確定是哪一間，請手動選擇</div>';
+  const key = escapeHtml(String(x.id || x.noticeId || ""));
+  const canTap = g.sure && g.ok;
+  return '<div class="mega-guess" data-mega-guess="' + escapeHtml(String(g.room.no)) + '" style="margin:6px 0;padding:8px 10px;border-radius:10px;background:rgba(94,122,85,.08)">' +
+    '<div><b>系統判斷：</b>' + escapeHtml(String(g.room.no)) + ' ' + escapeHtml(g.t.name || "") + '　記 <b>' + escapeHtml(prYmLabel(g.ym)) + '</b>' + (g.kind === "prepay" ? "預繳" : (g.kind === "late" ? "（補繳）" : "")) + '</div>' +
+    '<div class="small">理由：' + escapeHtml(g.reason) + (g.ok ? "" : "・" + escapeHtml(g.why)) + (g.sure ? "" : "・僅供參考") + '</div>' +
+    (canTap ? '<button type="button" class="btn-navy" data-mega-confirm="' + key + '" data-mega-confirm-tid="' + escapeHtml(g.t.id) + '" data-mega-confirm-ym="' + escapeHtml(g.ym) + '" style="margin-top:6px">一鍵確認 ' + escapeHtml(String(g.room.no)) + ' ' + escapeHtml(prYmLabel(g.ym)) + '</button>' : '') +
+  '</div>';
+}
+function prBookedAlready(dep, roomNo, ym) {
+  const bkId = "bk-mega-" + (dep.noticeId || dep.id);
+  if ((state.books || []).some(b => b && b.id === bkId)) return true;
+  try { if (megaHealHasEquivalentBook(state, Object.assign({}, dep, { roomNo, forYm: ym, status: ym > prCurYm() || ym < prCurYm() ? "matched_prepaid" : "matched" }))) return true; } catch {}
+  return false;
+}
+// Book a deposit for tenant t, month ym. Returns "booked" | "linked" (already in ledger) | "undo" (admin unmarked).
+function prBookDeposit(dep, t, room, ym, via, extraNote) {
+  const cur = prCurYm();
+  const now = Date.now();
+  const txDate = dep.txDate || todayYmd();
+  const whenStr = txDate + " " + ((dep.txTime || "").slice(0, 5) || "00:00");
+  const depTs = Number(dep.receivedAt) || now;
+  if (String(t.payUndoYm || "").slice(0, 7) === ym && Number(t.payUndoAt) >= Math.min(depTs, now)) return "undo";
+  const already = prMonthPaid(t, room, ym);
+  let res = "booked";
+  if (already) res = "linked";
+  else if (ym === cur) {
+    t.paid = true; t.paidVia = via; t.paidAt = whenStr; t.paidTouched = true; t.paidYm = ym; t.remitOn = txDate;
+    t.edited = true; t.editedAt = now;
+    if (!state.paidMarks) state.paidMarks = {};
+    state.paidMarks[t.id] = { paid: true, paidAt: whenStr, paidVia: via, paidYm: ym, editedAt: now, name: t.name || "" };
+  } else {
+    if (!Array.isArray(t.prepaidYm)) t.prepaidYm = [];
+    if (!t.prepaidYm.includes(ym)) t.prepaidYm.push(ym);
+    if (!t.prepaidOn || typeof t.prepaidOn !== "object") t.prepaidOn = {};
+    if (!t.prepaidOn[ym]) t.prepaidOn[ym] = txDate;
+    if (ym > cur) {
+      if (!t.prepaidCountOn || typeof t.prepaidCountOn !== "object") t.prepaidCountOn = {};
+      if (!t.prepaidCountOn[ym]) t.prepaidCountOn[ym] = ym + "-01";
+    }
+    t.edited = true; t.editedAt = now;
+  }
+  if (!Array.isArray(state.books)) state.books = [];
+  const gone = new Set((state.ledgerGone || []).map(String));
+  const bkId = "bk-mega-" + (dep.noticeId || dep.id);
+  if (!gone.has(bkId) && !prBookedAlready(dep, room.no, ym)) {
+    const suffix = ym !== cur ? " " + (ym < cur ? "補繳" : "預繳") + ym : "";
+    state.books.push({ id: bkId, type: "in", date: txDate, amount: Math.round(Number(dep.amount) || 0), account: "統潔", bank: "兆豐", roomNo: String(room.no),
+      note: "牛10　" + room.no + " " + (t.name || "") + suffix + (extraNote || "（兆豐對帳指定）"), source: "mega-auto", noticeId: dep.noticeId || "" });
+  } else if (res === "booked" && prBookedAlready(dep, room.no, ym)) {
+    // ledger already had this money (e.g. imported statement row) -> don't add again
+  }
+  return res;
+}
+function prRememberLast5(t, tail) {
+  if (!t || !/^\d{5}$/.test(String(tail || ""))) return false;
+  const merged = mergeLast5(t.bankLast5, tail);
+  if (merged === String(t.bankLast5 || "").trim()) return false;
+  t.bankLast5 = merged; t.edited = true; t.editedAt = Date.now();
+  return true;
+}
+function prShots() {
+  const lb = ui && ui.lineBinds;
+  const out = [];
+  if (!lb) return out;
+  const proofs = lb.payProofs || {};
+  Object.keys(proofs).forEach(no => {
+    const p = proofs[no];
+    if (!p || !(Number(p.amount) > 0)) return;
+    if (!p.hasImage && !p.hasReceipt) return;
+    const date = p.slipOn || p.xferOn || "";
+    if (!date) return;
+    out.push({ key: "proof:" + no + ":" + date + ":" + p.amount, roomNo: String(no), amount: Number(p.amount), date, time: p.slipTime || "", fromTail: p.fromTail || "", memo: p.memoText || "", at: Number(p.at) || 0 });
+  });
+  (Array.isArray(lb.unmatched) ? lb.unmatched : []).forEach(u => {
+    if (!u || !(Number(u.amount) > 0)) return;
+    const date = u.slipOn || "";
+    if (!date) return;
+    out.push({ key: "unm:" + u.ref, roomNo: "", amount: Number(u.amount), date, time: u.slipTime || "", fromTail: u.fromTail || "", memo: u.memoText || "", at: Number(u.at) || 0, ref: u.ref });
+  });
+  return out;
+}
+function prRoomOfDeposit(d) {
+  if (d.roomNo) return String(d.roomNo);
+  const g = prGuessTenant(d);
+  return g && g.sure ? String(g.room.no) : "";
+}
+// Rule 3: match LINE screenshots to Mega deposits. Runs on the admin device after Mega deposits / LINE proofs are loaded.
+function applyScreenshotMegaMatches() {
+  const R = prRules();
+  if (!R || !ui || ui.role !== "admin" || pushLookOnly()) return 0;
+  if (!window.__cloudPulled) return 0;
+  const deps = Array.isArray(state.megaDeposits) ? state.megaDeposits : [];
+  if (!deps.length) return 0;
+  let n = 0;
+  const touched = [];
+  for (const shot of prShots()) {
+    const m = R.matchScreenshotToDeposit(shot, deps.filter(d => d && !d.shotKey), { windowMin: 5, roomOfDeposit: prRoomOfDeposit });
+    if (!m.dep) {
+      if (m.count > 1) {
+        // ambiguous: annotate the candidate deposits so the pending card explains why
+        deps.filter(d => d && d.status === "unmatched" && Math.round(Number(d.amount) || 0) === Math.round(shot.amount) && d.txDate === shot.date).forEach(d => { d.shotAmbiguous = m.why; });
+      }
+      continue;
+    }
+    const dep = m.dep;
+    let roomNo = shot.roomNo || prRoomOfDeposit(dep);
+    if (shot.roomNo && dep.roomNo && String(dep.roomNo) !== shot.roomNo && dep.status !== "unmatched") continue;
+    if (!roomNo) {
+      if (dep.status === "unmatched" && /^\d{5}$/.test(String(shot.fromTail || "")) && !dep.payerLast5) { dep.payerLast5 = shot.fromTail; dep.shotRoom = ""; }
+      continue;
+    }
+    const pr = prTenantOfRoom(roomNo);
+    if (!pr) continue;
+    const { t, room } = pr;
+    if (shot.memo && !dep.shotMemo) dep.shotMemo = shot.memo;
+    const tail = shot.fromTail || dep.payerLast5 || "";
+    if (dep.status !== "unmatched") {
+      // already booked by Mega auto-match or admin: only remember the account, never book twice
+      if (String(dep.roomNo || "") === String(room.no) || !dep.roomNo) {
+        if (prRememberLast5(t, tail)) n++;
+        dep.shotKey = shot.key;
+      }
+      continue;
+    }
+    const dec = prDecide(t, room, Math.round(Number(dep.amount) || 0), dep.txDate, prDepositMemoText(dep));
+    dep.shotKey = shot.key;
+    dep.shotRoom = String(room.no);
+    if (!dec.ok) {
+      dep.guessRoom = String(room.no); dep.guessTenantId = t.id; dep.guessYm = dec.ym; dep.guessKind = dec.kind;
+      dep.shotNote = "LINE 截圖對上這筆入帳（" + m.how + "），但" + (dec.why || "月份需確認");
+      touched.push(dep);
+      n++;
+      continue;
+    }
+    const res = prBookDeposit(dep, t, room, dec.ym, "mega-shot", "（LINE 截圖對上兆豐入帳）");
+    if (res === "undo") { dep.shotNote = "管理員已改回未繳，未自動入帳"; touched.push(dep); continue; }
+    prRememberLast5(t, tail);
+    const now = Date.now();
+    dep.status = dec.ym === prCurYm() ? "matched" : "matched_prepaid";
+    dep.roomNo = String(room.no); dep.tenantId = t.id; dep.tenantName = t.name || "";
+    dep.forYm = dec.ym; dep.resolvedAt = now; dep.editedAt = now;
+    dep.monthReason = "LINE 截圖對上兆豐入帳（" + m.how + "）・" + dec.reason + (res === "linked" ? "・帳上已有這筆，未重複記帳" : "");
+    try { addAudit("截圖對上兆豐入帳", room.no + " " + (t.name || "") + " " + money(Math.round(Number(dep.amount) || 0)) + " 記 " + dec.ym + (res === "linked" ? "（帳上已有，未重複記帳）" : "")); } catch {}
+    touched.push(dep);
+    n++;
+  }
+  if (n) {
+    try { pushMegaStore(touched); } catch {}
+    try { markCloudDirty(); } catch {}
+    save();
+  }
+  return n;
+}
+function bindMegaGuessConfirm() {
+  document.querySelectorAll("[data-mega-confirm]").forEach(btn => {
+    btn.onclick = () => {
+      const key = btn.dataset.megaConfirm;
+      const dep = (state.megaDeposits || []).find(x => x && String(x.id || x.noticeId || "") === key);
+      if (!dep || dep.status !== "unmatched") return;
+      const t = (state.tenants || []).find(x => x && x.id === btn.dataset.megaConfirmTid);
+      const room = prRoomOfTenant(t);
+      const ym = btn.dataset.megaConfirmYm;
+      if (!t || !room || !/^\d{4}-\d{2}$/.test(String(ym || ""))) { toast("找不到該房客資料"); return; }
+      const res = prBookDeposit(dep, t, room, ym, "mega-auto", "（兆豐對帳指定）");
+      if (res === "undo") { toast("這間這個月已被改回未繳，請手動確認"); return; }
+      const remCb = document.querySelector('[data-mega-rem="' + CSS.escape(key) + '"]');
+      if ((!remCb || remCb.checked)) prRememberLast5(t, dep.payerLast5);
+      const now = Date.now();
+      dep.status = "manual_matched"; dep.roomNo = String(room.no); dep.tenantId = t.id; dep.tenantName = t.name || "";
+      dep.forYm = ym; dep.resolvedAt = now; dep.editedAt = now;
+      try { pushMegaStore([dep]); } catch {}
+      try { addAudit("兆豐對帳一鍵確認", room.no + " " + (t.name || "") + " " + money(Math.round(Number(dep.amount) || 0)) + " 記 " + ym); } catch {}
+      markCloudDirty(); save();
+      toast("已確認 " + room.no + " 記 " + prYmLabel(ym));
+      render();
+    };
+  });
+}
+
+
+// ===== APP-101 rule 5: screenshots wait for a bank deposit; admin sees 「截圖未見入帳」 after 2 hours =====
+const SHOT_NODEP_MS = 2 * 3600 * 1000;
+function shotNoDepositList(now) {
+  now = Number(now) || Date.now();
+  const lb = ui && ui.lineBinds;
+  if (!lb) return [];
+  const deps = Array.isArray(state.megaDeposits) ? state.megaDeposits : [];
+  const out = [];
+  const check = (roomNo, p, amount, tail, slipOn, slipTime, at) => {
+    if (!(Number(amount) > 0)) return;
+    const pr = roomNo ? prTenantOfRoom(roomNo) : null;
+    if (roomNo && !pr) return;
+    if (pr && paidThisMonth(pr.t)) return; // already paid (bank or admin) -> nothing to flag
+    let base = Number(at) || 0;
+    if (slipOn && /^\d{4}-\d{2}-\d{2}$/.test(slipOn)) {
+      const ms = Date.parse(slipOn + "T" + (/^\d{1,2}:\d{2}/.test(String(slipTime || "")) ? String(slipTime).slice(0, 8) : "12:00:00") + "+08:00");
+      if (Number.isFinite(ms)) base = ms;
+    }
+    if (!base || now - base < SHOT_NODEP_MS) return;
+    const day = slipOn || new Date(base + 8 * 3600 * 1000).toISOString().slice(0, 10);
+    const amt = Math.round(Number(amount) || 0);
+    const t5 = /^\d{5}$/.test(String(tail || "")) ? String(tail) : "";
+    const found = deps.some(d => {
+      if (!d || d.status === "ignored" || d.status === "ignored_test") return false;
+      if (Math.round(Number(d.amount) || 0) !== amt) return false;
+      if (String(d.txDate || "") !== day) return false;
+      if (t5 && /^\d{5}$/.test(String(d.payerLast5 || "")) && d.payerLast5 !== t5) return false;
+      return true;
+    });
+    if (found) return;
+    out.push({ roomNo: roomNo || "", name: pr ? (pr.t.name || "") : "", tenantId: pr ? pr.t.id : "", amount: amt, day, time: String(slipTime || "").slice(0, 5), last5: t5, at: base });
+  };
+  const proofs = lb.payProofs || {};
+  Object.keys(proofs).forEach(no => {
+    const p = proofs[no];
+    if (!p || !(p.hasImage || p.hasReceipt)) return;
+    {
+      const rm = (state.rooms || []).find(r => r && String(r.no) === String(no));
+      const tt = rm && (state.tenants || []).find(x => x && x.roomId === rm.id && !x.former && !x.incoming && !x.demo);
+      if (proofGoesToOtherBank(p, tt, rm)) return; // 農會 / 聯邦 screenshots are marked paid the old way, never flagged
+    }
+    check(String(no), p, p.amount, p.fromTail, p.slipOn || p.xferOn || "", p.slipTime || "", p.receiptAt || p.at);
+  });
+  (Array.isArray(lb.unmatched) ? lb.unmatched : []).forEach(u => {
+    if (!u) return;
+    check("", u, u.amount, u.fromTail, u.slipOn || "", u.slipTime || "", u.at);
+  });
+  return out.sort((a, b) => b.at - a.at);
+}
+function shotNoDepositCardHtml() {
+  if (!ui || ui.role !== "admin" || pushLookOnly()) return "";
+  let list = [];
+  try { list = shotNoDepositList(Date.now()); } catch { list = []; }
+  if (!list.length) return "";
+  return '<div class="card card-body mega-card" id="shot-nodep-card">' +
+    '<h2 class="dash-h" style="margin:0 0 4px">截圖未見入帳（' + list.length + ' 筆）</h2>' +
+    '<span class="small">租客傳了轉帳截圖，但 2 小時內兆豐沒有相符的入帳，請確認是否真的有轉帳</span>' +
+    list.map(x => '<div class="mega-row" data-shot-nodep="' + escapeHtml(x.roomNo || "unbound") + '">' +
+      '<div class="mega-meta"><b>' + money(x.amount) + '</b><span>' + escapeHtml([x.day, x.time].filter(Boolean).join(" ")) + ' · ' + (x.last5 ? "末五碼 " + escapeHtml(x.last5) : "無末五碼") + '</span></div>' +
+      '<div class="small">' + (x.roomNo ? escapeHtml(x.roomNo + " " + x.name) : "LINE 轉帳尚未指定房號") + ' · 截圖未見入帳</div>' +
+      (x.tenantId ? '<div class="mega-actions"><button type="button" class="btn-navy" data-shot-nodep-paid="' + escapeHtml(x.tenantId) + '">確認已收款，標為已繳</button></div>' : '') +
+    '</div>').join("") +
+  '</div>';
+}
+function bindShotNoDeposit() {
+  document.querySelectorAll("[data-shot-nodep-paid]").forEach(btn => {
+    btn.onclick = () => {
+      const t = (state.tenants || []).find(x => x && x.id === btn.dataset.shotNodepPaid);
+      const room = prRoomOfTenant(t);
+      if (!t || !room) return;
+      if (paidThisMonth(t)) { toast("這間本月已是已繳"); return; }
+      const ym = payYmNow();
+      const now = Date.now();
+      t.paid = true; t.paidVia = "admin"; t.paidAt = nowStamp(); t.paidTouched = true; t.paidYm = ym; t.remitOn = todayYmd();
+      if (t.payUndoYm === ym) { t.payUndoYm = ""; t.payUndoAt = 0; }
+      t.edited = true; t.editedAt = now;
+      if (!state.paidMarks) state.paidMarks = {};
+      state.paidMarks[t.id] = { paid: true, paidAt: t.paidAt, paidVia: "admin", paidYm: ym, editedAt: now, name: t.name || "" };
+      try { upsertRentAutoBookOn(state, t); } catch {}
+      try { mirrorPaidFromTenant(state, t); } catch {}
+      try { addAudit("確認收款標已繳", room.no + " " + (t.name || "") + "（截圖未見入帳）"); } catch {}
+      markCloudDirty(); save();
+      toast("已標記 " + room.no + " 本月已繳");
+      render();
+    };
+  });
+}
+
 function megaDepositsCardHtml() {
   if (!ui || ui.role !== "admin" || pushLookOnly()) return "";
   const all = Array.isArray(state.megaDeposits) ? state.megaDeposits : [];
@@ -47335,6 +47781,7 @@ function megaDepositsCardHtml() {
         return '<div class="mega-row" data-mega-row="' + key + '">' +
           '<div class="mega-meta"><b>' + money(Math.round(Number(x.amount) || 0)) + '</b><span>' + escapeHtml(when) + ' · ' + escapeHtml(payerBits) + '</span></div>' +
           '<div class="small mega-reason">' + escapeHtml(megaReasonText(x)) + '</div>' +
+          prGuessHtml(x) + (x.shotNote ? '<div class="small">' + escapeHtml(x.shotNote) + '</div>' : '') + (x.shotAmbiguous ? '<div class="small">LINE 截圖：' + escapeHtml(x.shotAmbiguous) + '，請確認</div>' : '') +
           megaMemoHtml(x) +
           '<div class="mega-controls">' +
             '<select class="mega-select" data-mega-tenant="' + key + '">' + megaActiveTenantOptions(x) + '</select>' +
@@ -47360,6 +47807,7 @@ function megaDepositsCardHtml() {
           return '<div class="mega-log-item" data-mega-log="' + escapeHtml(megaEntryKey(x)) + '">' +
             '<span>' + (out ? '<span class="mega-dir-out">出帳</span> ' : '') + escapeHtml(when) + ' · <b>' + escapeHtml(who) + '</b> · ' + money(Math.round(Number(x.amount) || 0)) + '</span>' +
             '<span class="small">' + escapeHtml(out && x.status !== "unmatched" && !x.roomNo ? "出帳" : megaStatusLabel(x.status)) + (x.forYm ? '（' + escapeHtml(x.forYm) + '）' : '') + '</span>' +
+            (x.monthReason ? '<span class="small mega-month-reason">' + escapeHtml(x.monthReason) + '</span>' : '') +
             megaMemoHtml(x) +
           '</div>';
         }).join("") +
@@ -47369,8 +47817,10 @@ function megaDepositsCardHtml() {
   return unmHtml + logHtml;
 }
 function bindMegaDeposits() {
+  bindShotNoDeposit();
   bindMegaPendingToggle();
   bindMegaMemos();
+  bindMegaGuessConfirm();
   document.querySelectorAll("[data-mega-assign]").forEach(btn => {
     btn.onclick = () => {
       const key = btn.dataset.megaAssign;
@@ -47387,6 +47837,20 @@ function bindMegaDeposits() {
       const txDate = dep.txDate || (typeof todayYmd === "function" ? todayYmd() : new Date().toISOString().slice(0, 10));
       const ym = txDate.slice(0, 7);
       const whenStr = txDate + " " + ((dep.txTime || "").slice(0, 5) || "00:00");
+      // APP-101: month by memo / earliest unpaid month / next-month prepay
+      const decA = prDecide(t, room, Math.round(Number(dep.amount) || 0), txDate, prDepositMemoText(dep));
+      if (decA.ok && decA.ym !== payYmNow()) {
+        const resA = prBookDeposit(dep, t, room, decA.ym, "mega-auto", "（兆豐對帳指定）");
+        if (remCb && remCb.checked && dep.payerLast5 && typeof rememberBankTail === "function") rememberBankTail(t, dep.payerLast5);
+        dep.status = "manual_matched"; dep.roomNo = String(room.no); dep.tenantId = t.id; dep.tenantName = t.name || "";
+        dep.forYm = decA.ym; dep.resolvedAt = now; dep.editedAt = now;
+        try { pushMegaStore([dep]); } catch {}
+        try { addAudit("兆豐對帳指定", room.no + " " + (t.name || "") + " " + money(Math.round(Number(dep.amount) || 0)) + "（記 " + decA.ym + "）"); } catch {}
+        markCloudDirty(); save();
+        toast(resA === "undo" ? "這間這個月已被改回未繳，請確認" : "已記為 " + room.no + " " + decA.ym + (decA.ym < payYmNow() ? " 補繳" : " 預繳"));
+        render();
+        return;
+      }
       const already = !!paidThisMonth(t);
       let forYm = ym;
       if (!already) {
@@ -47483,6 +47947,7 @@ function adminTenants() {
         <span class="k">設算息發票</span>
       </button>
     </div>
+    ${shotNoDepositCardHtml()}
     ${megaDepositsCardHtml()}
     <div class="card card-body tenant-search">
       <input id="tenant-search" type="search" enterkeyhint="search" placeholder="${tenantSearchPlaceholder(kind)}" value="${escapeHtml(ui.tenantQ || "")}" autocomplete="off" />

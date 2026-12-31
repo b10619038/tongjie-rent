@@ -15,6 +15,8 @@ import {
   xferAdminPush,
   taipeiYmdNow
 } from "../_pay.js";
+import "../../pay-rules.js";
+const PayRules = globalThis.TongjiePayRules;
 
 const TARGET_ACCOUNT_TAIL = "04009039686";
 const MEGA_DEPOSITS_MAX = 300;
@@ -196,7 +198,8 @@ export function normalizeDepositPayload(body) {
     amount: Number.isFinite(rawAmt) ? rawAmt : 0,
     payerRaw: payer.payerRaw,
     payerBankCode,
-    payerLast5: /^\d{5}$/.test(payerLast5) ? payerLast5 : ""
+    payerLast5: /^\d{5}$/.test(payerLast5) ? payerLast5 : "",
+    remark: String(b.remark || b.memo || "").trim().slice(0, 200)
   };
 }
 
@@ -234,6 +237,97 @@ function megaNameHits(state, dep) {
     }
   }
   return hits;
+}
+
+
+// APP-101: rent month a deposit covers, from the rules module.
+function megaMemoYmOf(dep, txDate) {
+  const txt = [dep && dep.remark, dep && dep.memo, dep && dep.payerName, dep && dep.payerRaw].map(x => String(x || "")).join(" ");
+  return PayRules.parseMemoMonth(txt, txDate);
+}
+function megaBookCoversYm(state, roomNo, ym) {
+  const no = String(roomNo || "");
+  if (!no) return false;
+  const roomRe = new RegExp("(^|\\D)" + no + "(\\D|$)");
+  const monthNum = String(Number(ym.slice(5, 7)));
+  return (state.books || []).some(b => {
+    if (!b || b.type === "out") return false;
+    const note = String(b.note || "");
+    const tag = String(b.importTag || "");
+    const blob = note + " " + tag;
+    if (String(b.roomNo || "") !== no && !roomRe.test(note)) return false;
+    if (/水費|電儲值|電池/.test(blob)) return false;
+    if (/押金/.test(blob) && !/租金|房租/.test(blob)) return false;
+    const pre = blob.match(/預繳\s*(\d{4}-\d{2})/);
+    if (pre) return pre[1] === ym;
+    if (tag.indexOf("rent-prepaid-") === 0) return tag.slice(13, 20) === ym;
+    if (tag.indexOf("rent-auto-") === 0) return tag.slice(10, 17) === ym;
+    if (blob.includes(ym)) return true;
+    if (String(b.date || "").slice(0, 7) !== ym) return false;
+    const m = blob.match(/(^|[^0-9])(\d{1,2})\s*月/);
+    if (m && m[2] !== monthNum) return false;
+    return true;
+  });
+}
+function megaMonthPaid(state, t, room, ym, curYm) {
+  if (!t) return false;
+  if ((t.prepaidYm || []).some(y => String(y).slice(0, 7) === ym)) return true;
+  if (ym === curYm) return !!xferPaidYm(t, ym);
+  if (t.paid && String(t.paidYm || "").slice(0, 7) === ym) return true;
+  if (megaBookCoversYm(state, room && room.no, ym)) return true;
+  // APP-101: a missing ledger row is not proof of arrears. Only an explicit arrears mark makes an earlier month "unpaid".
+  if (ym > curYm) return false;
+  return !(Array.isArray(t.arrearsYm) && t.arrearsYm.map(x => String(x).slice(0, 7)).includes(ym));
+}
+function megaLeaseCovers(t, ym) {
+  const start = String((t && t.leaseStart) || "").slice(0, 7);
+  const end = String((t && t.leaseEnd) || "").slice(0, 7);
+  if (start && start > ym) return false;
+  if (end && end < ym) return false;
+  return true;
+}
+function megaDecideMonth(state, t, room, amount, txDate, dep, curYm) {
+  curYm = curYm || payYmNow();
+  return PayRules.decideTargetMonth({
+    curYm,
+    txYm: String(txDate || "").slice(0, 7),
+    memoYm: dep ? megaMemoYmOf(dep, txDate) : "",
+    amount,
+    rentOf: ym => xferRentDue(t, room, ym),
+    paidOf: ym => megaMonthPaid(state, t, room, ym, curYm),
+    leaseCovers: ym => megaLeaseCovers(t, ym),
+    lookback: 1
+  });
+}
+function megaMarkMonth(state, targets, ym, curYm, txDate, whenStr, now, via) {
+  for (const t of targets) {
+    if (!t) continue;
+    if (ym === curYm) {
+      t.paid = true; t.paidVia = via; t.paidAt = whenStr; t.paidTouched = true; t.paidYm = ym; t.remitOn = txDate;
+      t.edited = true; t.editedAt = now;
+      if (!state.paidMarks || typeof state.paidMarks !== "object") state.paidMarks = {};
+      state.paidMarks[t.id] = { paid: true, paidAt: whenStr, paidVia: via, paidYm: ym, editedAt: now, name: t.name || "" };
+      continue;
+    }
+    if (!Array.isArray(t.prepaidYm)) t.prepaidYm = [];
+    if (!t.prepaidYm.includes(ym)) t.prepaidYm.push(ym);
+    if (!t.prepaidOn || typeof t.prepaidOn !== "object") t.prepaidOn = {};
+    t.prepaidOn[ym] = txDate;
+    if (ym > curYm) {
+      if (!t.prepaidCountOn || typeof t.prepaidCountOn !== "object") t.prepaidCountOn = {};
+      t.prepaidCountOn[ym] = ym + "-01";
+    }
+    t.edited = true; t.editedAt = now;
+  }
+}
+function megaGroupTenants(state, roomNo) {
+  const out = [];
+  for (const gno of payGroupOf(roomNo)) {
+    const groom = (state.rooms || []).find(r => r && String(r.no) === String(gno) && !r.demo && r.kind !== "factory");
+    const gt = groom && (state.tenants || []).find(x => x && x.roomId === groom.id && !x.former && !x.incoming && !x.demo && !x.prospect && !x.applyPending);
+    if (gt) out.push(gt);
+  }
+  return out;
 }
 
 function activeStudioPairs(state) {
@@ -363,6 +457,7 @@ export function reconcileMegaDeposit(state, rawDeposit, options) {
     payerRaw: dep.payerRaw,
     payerBankCode: dep.payerBankCode,
     payerLast5: dep.payerLast5,
+    remark: dep.remark || "",
     receivedAt: now,
     editedAt: now
   };
@@ -377,184 +472,87 @@ export function reconcileMegaDeposit(state, rawDeposit, options) {
     entry = Object.assign({}, baseEntry, { status: "unmatched", reason: "wrong_account", candidates: [] });
   } else if (dep.amount < MIN_RENT_AMOUNT) {
     entry = Object.assign({}, baseEntry, { status: "ignored_test", reason: "small_test_amount", candidates: [] });
-  } else if (!dep.payerLast5) {
-    const named = megaNameHits(state, dep);
-    if (named.length === 1) {
-      const { room, t } = named[0];
-      const due = xferRentDue(t, room, ym);
-      const alreadyPaid = xferPaidYm(t, ym);
-      const whenStr = txDate + " " + (txTime ? txTime.slice(0, 5) : "00:00");
-      if (!alreadyPaid && due > 0 && amtRounded === due) {
-        entry = Object.assign({}, baseEntry, {
-          status: "matched",
-          reason: "remark_name_match",
-          roomNo: String(room.no),
-          tenantId: t.id,
-          tenantName: t.name || "",
-          forYm: ym,
-          remarkName: String(dep.payerRaw || "")
-        });
-        if (apply) {
-          if (!state.paidMarks || typeof state.paidMarks !== "object") state.paidMarks = {};
-          t.paid = true;
-          t.paidVia = "mega-auto";
-          t.paidAt = whenStr;
-          t.paidTouched = true;
-          t.paidYm = ym;
-          t.remitOn = txDate;
-          t.edited = true;
-          t.editedAt = now;
-          state.paidMarks[t.id] = { paid: true, paidAt: whenStr, paidVia: "mega-auto", paidYm: ym, editedAt: now, name: t.name || "" };
-          pushMegaBook(state, entry, room.no, t.name || "", "");
-          mutated = true;
-        }
-      } else {
-        entry = Object.assign({}, baseEntry, {
-          status: "unmatched",
-          reason: alreadyPaid ? "remark_name_already_paid" : "amount_mismatch",
-          expectedAmount: due,
-          roomNo: String(room.no),
-          tenantId: t.id,
-          tenantName: t.name || "",
-          remarkName: String(dep.payerRaw || ""),
-          candidates: [{ no: String(room.no), tenantId: t.id, name: t.name || "", expected: due, prepay: !!alreadyPaid }]
+  } else {
+    // APP-101: identify the tenant (registered last5, else a unique name in the remark), then decide the rent month
+    // by rule 2 (month written in the memo/remark) and rule 1 (earliest unpaid month first, else next-month prepay).
+    const curYm = payYmNow();
+    const whenStr = txDate + " " + (txTime ? txTime.slice(0, 5) : "00:00");
+    let room = null, t = null, byName = false, ambiguous = null;
+    if (dep.payerLast5) {
+      const pairs = activeStudioPairs(state).filter(p => bankTails(p.t).includes(dep.payerLast5));
+      const primaryNos = [...new Set(pairs.map(p => payPrimaryRoom(p.room.no)))];
+      if (primaryNos.length === 1) {
+        const prim = primaryPairFor(state, primaryNos[0]) || pairs[0];
+        room = prim.room; t = prim.t;
+      } else if (primaryNos.length > 1) {
+        ambiguous = Object.assign({}, baseEntry, {
+          status: "unmatched", reason: "multiple_last5_matches",
+          candidates: primaryNos.map(no => { const pr = primaryPairFor(state, no); return pr ? { no, tenantId: pr.t.id, name: pr.t.name || "", expected: xferRentDue(pr.t, pr.room, ym) } : { no, name: "" }; })
         });
       }
-    } else {
-      entry = Object.assign({}, baseEntry, {
-        status: "unmatched",
-        reason: named.length > 1 ? "multiple_remark_names" : "no_payer_last5",
-        candidates: named.length > 1 ? named.map(x => ({ no: x.no, tenantId: x.t.id, name: x.t.name || "" })) : amountCandidates(state, dep.amount, ym, txDate)
-      });
     }
-  } else {
-    const pairs = activeStudioPairs(state).filter(p => bankTails(p.t).includes(dep.payerLast5));
-    const primaryNos = [...new Set(pairs.map(p => payPrimaryRoom(p.room.no)))];
-
-    if (primaryNos.length === 0) {
+    if (!t && !ambiguous) {
+      const named = megaNameHits(state, dep);
+      if (named.length === 1) { room = named[0].room; t = named[0].t; byName = true; }
+      else if (named.length > 1) {
+        ambiguous = Object.assign({}, baseEntry, { status: "unmatched", reason: "multiple_remark_names", candidates: named.map(x => ({ no: x.no, tenantId: x.t.id, name: x.t.name || "" })) });
+      }
+    }
+    if (ambiguous) {
+      entry = ambiguous;
+    } else if (!t) {
       entry = Object.assign({}, baseEntry, {
         status: "unmatched",
-        reason: "no_last5_match",
+        reason: dep.payerLast5 ? "no_last5_match" : "no_payer_last5",
         candidates: amountCandidates(state, dep.amount, ym, txDate)
       });
-    } else if (primaryNos.length > 1) {
-      const cands = primaryNos.map(no => {
-        const pr = primaryPairFor(state, no);
-        return pr ? { no, tenantId: pr.t.id, name: pr.t.name || "", expected: xferRentDue(pr.t, pr.room, ym) } : { no, name: "" };
-      });
-      entry = Object.assign({}, baseEntry, {
-        status: "unmatched",
-        reason: "multiple_last5_matches",
-        candidates: cands
-      });
     } else {
-      const pno = primaryNos[0];
-      const prim = primaryPairFor(state, pno) || pairs[0];
-      const { room, t } = prim;
-      const alreadyPaid = xferPaidYm(t, ym);
-      const whenStr = txDate + " " + (txTime ? txTime.slice(0, 5) : "00:00");
-
-      if (!alreadyPaid) {
-        const due = xferRentDue(t, room, ym);
-        if (due > 0 && amtRounded === due) {
-          groupRooms = payGroupOf(room.no);
-          entry = Object.assign({}, baseEntry, {
-            status: "matched",
-            reason: "exact_match",
-            roomNo: String(room.no),
-            tenantId: t.id,
-            tenantName: t.name || "",
-            forYm: ym,
-            groupRooms
-          });
-          if (apply) {
-            if (!state.paidMarks || typeof state.paidMarks !== "object") state.paidMarks = {};
-            for (const gno of groupRooms) {
-              const groom = (state.rooms || []).find(r => r && String(r.no) === String(gno) && !r.demo && r.kind !== "factory");
-              const gt = groom && (state.tenants || []).find(x => x && x.roomId === groom.id && !x.former && !x.incoming && !x.demo && !x.prospect && !x.applyPending);
-              if (!gt) continue;
-              gt.paid = true;
-              gt.paidVia = "mega-auto";
-              gt.paidAt = whenStr;
-              gt.paidTouched = true;
-              gt.paidYm = ym;
-              gt.remitOn = txDate;
-              gt.edited = true;
-              gt.editedAt = now;
-              state.paidMarks[gt.id] = {
-                paid: true,
-                paidAt: whenStr,
-                paidVia: "mega-auto",
-                paidYm: ym,
-                editedAt: now,
-                name: gt.name || ""
-              };
-            }
-            pushMegaBook(state, entry, room.no, t.name || "", "");
-            pushMegaAudit(state, now, whenStr, "自動標已繳", room.no + " " + (t.name || "") + " NT$" + amtRounded + "（後五碼 " + dep.payerLast5 + "）");
-            mutated = true;
-          }
-        } else {
-          entry = Object.assign({}, baseEntry, {
-            status: "unmatched",
-            reason: "amount_mismatch",
-            expectedAmount: due,
-            candidates: [{ no: String(room.no), tenantId: t.id, name: t.name || "", expected: due }]
-          });
-        }
+      const dec = megaDecideMonth(state, t, room, amtRounded, txDate, dep, curYm);
+      const who = byName ? "remark_name" : "last5";
+      const cand = { no: String(room.no), tenantId: t.id, name: t.name || "", expected: xferRentDue(t, room, dec.ym), prepay: dec.kind === "prepay" };
+      const guess = { guessRoom: String(room.no), guessTenantId: t.id, guessYm: dec.ym, guessKind: dec.kind, guessReason: (byName ? "備註姓名相符" : "末五碼相符") + "・" + dec.reason, guessBy: who };
+      if (!dec.ok) {
+        entry = Object.assign({}, baseEntry, guess, {
+          status: "unmatched",
+          reason: dec.kind === "memo" ? "memo_month_conflict" : (byName && xferPaidYm(t, curYm) && dec.kind === "prepay" ? "remark_name_already_paid" : "month_rule_hold"),
+          holdWhy: dec.why || "",
+          expectedAmount: cand.expected,
+          roomNo: String(room.no), tenantId: t.id, tenantName: t.name || "",
+          candidates: [cand]
+        });
+        if (byName) entry.remarkName = String(dep.payerRaw || "");
+      } else if (byName && dec.kind === "prepay" && dec.ym > curYm && !megaMemoYmOf(dep, txDate)) {
+        // v2662 behaviour kept: a name-only match never auto-books a prepayment; the admin confirms.
+        entry = Object.assign({}, baseEntry, guess, {
+          status: "unmatched", reason: "remark_name_already_paid",
+          expectedAmount: cand.expected, roomNo: String(room.no), tenantId: t.id, tenantName: t.name || "",
+          remarkName: String(dep.payerRaw || ""), candidates: [cand]
+        });
+      } else if (!byName && dec.ym >= curYm && sameDayRecorded(t, txDate) && dec.kind !== "memo") {
+        entry = Object.assign({}, baseEntry, guess, {
+          status: "unmatched", reason: "possible_duplicate_same_day",
+          candidates: [cand]
+        });
       } else {
-        // Current month already paid -> check prepayment rule (2026-11-30)
-        const nextYm = earlyPayFor(state, room.no, dep.amount, txDate);
-        if (sameDayRecorded(t, txDate)) {
-          entry = Object.assign({}, baseEntry, {
-            status: "unmatched",
-            reason: "possible_duplicate_same_day",
-            candidates: [{ no: String(room.no), tenantId: t.id, name: t.name || "", expected: xferRentDue(t, room, nextYmStr(ym)), prepay: true }]
-          });
-        } else if (nextYm) {
-          const invoiceDate = nextYm + "-01";
-          groupRooms = payGroupOf(room.no);
-          entry = Object.assign({}, baseEntry, {
-            status: "matched_prepaid",
-            reason: "exact_prepaid_match",
-            roomNo: String(room.no),
-            tenantId: t.id,
-            tenantName: t.name || "",
-            forYm: nextYm,
-            invoiceDate,
-            groupRooms
-          });
-          if (apply) {
-            for (const gno of groupRooms) {
-              const groom = (state.rooms || []).find(r => r && String(r.no) === String(gno) && !r.demo && r.kind !== "factory");
-              const gt = groom && (state.tenants || []).find(x => x && x.roomId === groom.id && !x.former && !x.incoming && !x.demo && !x.prospect && !x.applyPending);
-              if (!gt) continue;
-              if (!Array.isArray(gt.prepaidYm)) gt.prepaidYm = [];
-              if (!gt.prepaidYm.includes(nextYm)) gt.prepaidYm.push(nextYm);
-              if (!gt.prepaidOn || typeof gt.prepaidOn !== "object") gt.prepaidOn = {};
-              gt.prepaidOn[nextYm] = txDate;
-              if (!gt.prepaidCountOn || typeof gt.prepaidCountOn !== "object") gt.prepaidCountOn = {};
-              gt.prepaidCountOn[nextYm] = invoiceDate;
-              gt.edited = true;
-              gt.editedAt = now;
-            }
-            pushMegaBook(state, entry, room.no, t.name || "", nextYm);
-            pushMegaAudit(state, now, whenStr, "自動記預繳", room.no + " " + (t.name || "") + " 預繳 " + nextYm + " NT$" + amtRounded + "（實轉 " + txDate + "，發票日 " + invoiceDate + "）");
-            mutated = true;
-          }
-        } else {
-          const nextDue = xferRentDue(t, room, nextYmStr(ym));
-          entry = Object.assign({}, baseEntry, {
-            status: "unmatched",
-            reason: "already_paid_amount_mismatch",
-            expectedAmount: nextDue,
-            candidates: [{ no: String(room.no), tenantId: t.id, name: t.name || "", expected: nextDue, prepay: true }]
-          });
+        const prepaid = dec.ym !== curYm;
+        groupRooms = payGroupOf(room.no);
+        entry = Object.assign({}, baseEntry, {
+          status: prepaid ? "matched_prepaid" : "matched",
+          reason: dec.kind === "memo" ? "memo_month_" + who : (dec.kind === "late" ? "late_month_" + who : (prepaid ? "exact_prepaid_match" : (byName ? "remark_name_match" : "exact_match"))),
+          roomNo: String(room.no), tenantId: t.id, tenantName: t.name || "",
+          forYm: dec.ym, groupRooms, monthReason: guess.guessReason
+        });
+        if (prepaid && dec.ym > curYm) entry.invoiceDate = dec.ym + "-01";
+        if (byName) entry.remarkName = String(dep.payerRaw || "");
+        if (apply) {
+          megaMarkMonth(state, megaGroupTenants(state, room.no), dec.ym, curYm, txDate, whenStr, now, "mega-auto");
+          pushMegaBook(state, entry, room.no, t.name || "", prepaid ? dec.ym : "");
+          pushMegaAudit(state, now, whenStr, prepaid ? "自動記" + Number(dec.ym.slice(5, 7)) + "月" : "自動標已繳", room.no + " " + (t.name || "") + " NT$" + amtRounded + "（" + guess.guessReason + "）");
+          mutated = true;
         }
       }
     }
   }
-
   if (apply) {
     if (!Array.isArray(state.megaDeposits)) state.megaDeposits = [];
     state.megaDeposits.push(entry);

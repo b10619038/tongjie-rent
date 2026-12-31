@@ -45,6 +45,15 @@ export function publicBinds(data) {
     // a proof the admin voided (voidAt >= its last update) is not shown to the App; a newer message from the tenant makes it live again
     if (Number(p.voidAt) > 0 && Number(p.voidAt) >= (Number(p.at) || 0)) return;
     payProofs[no] = { ym: p.ym || "", hasText: !!p.hasText, hasImage: !!p.hasImage, at: Number(p.at) || 0, early: !!p.early, xferOn: /^\d{4}-\d{2}-\d{2}$/.test(String(p.xferOn || "")) ? String(p.xferOn) : "", amount: Number(p.receipt && p.receipt.amount) || 0 };
+    // APP-101
+    if (/^\d{4}-\d{2}-\d{2}$/.test(String(p.slipOn || ""))) payProofs[no].slipOn = String(p.slipOn);
+    if (p.slipTime) payProofs[no].slipTime = String(p.slipTime).slice(0, 8);
+    const tt = String((p.receipt && p.receipt.toTail) || "");
+    if (tt) payProofs[no].toTail = tt.slice(0, 20);
+    const ft = String(p.fromTail || (p.receipt && p.receipt.fromTail) || "");
+    if (/^\d{5}$/.test(ft)) payProofs[no].fromTail = ft;
+    if (p.memoText) payProofs[no].memoText = String(p.memoText).slice(0, 40);
+    if (p.receipt) payProofs[no].hasReceipt = true;
   });
   return { byRoom, payProofs, payRooms, unmatched: unmatchedXfers(data) };
 }
@@ -73,7 +82,10 @@ function unmatchedXfers(data) {
     out.push({
       ref: lineRef(uid), at, amount: Math.round(Number(x.amount) || 0),
       toTail: String(x.toTail || ""), fromTail: String(x.fromTail || ""), toOk: x.toOk !== false,
-      on: xferAtMs(x) ? taipeiYmdOf(xferAtMs(x)) : (at ? taipeiYmdOf(at) : "")
+      on: xferAtMs(x) ? taipeiYmdOf(xferAtMs(x)) : (at ? taipeiYmdOf(at) : ""),
+      slipOn: Number(x.when) ? taipeiYmdOf(Number(x.when)) : "",
+      slipTime: Number(x.when) ? xferClockOf(Number(x.when)) : "",
+      memoText: String(x.memoMonth || "").slice(0, 40)
     });
   });
   return out.sort((a, b) => b.at - a.at);
@@ -501,6 +513,15 @@ export async function saveBinds(data) {
       if (!room || room.kind === "factory" || room.demo) return;
       const t = (state.tenants || []).find(x => x && x.roomId === room.id && !x.former && !x.incoming && !x.demo);
       if (!t) return;
+      // APP-101 rule 5: a screenshot to 兆豐 (or with an unknown destination) never marks a month paid by itself; it waits for a
+      // matching Mega deposit (App rule 3) or an admin confirm. A screenshot to 農會 / 聯邦 keeps the old behaviour below.
+      // A text-only 「已繳費」 without a transfer receipt never marks paid.
+      const dest = proofDestBank(p, t, room);
+      if (dest !== "農會" && dest !== "聯邦") {
+        p.toldYm = ym;
+        toldDirty = true;
+        return;
+      }
       const already = (t.paid && String(t.paidYm || "").slice(0, 7) === ym) || t.payToldYm === ym || (t.payUndoYm === ym && Number(t.payUndoAt) >= (Number(p.at) || 0));
       p.toldYm = ym;
       toldDirty = true;
@@ -905,7 +926,8 @@ function xferWhenMs(s) {
   if (!m) return 0;
   const p2 = v => String(v).padStart(2, "0");
   const ms = Date.parse(m[1] + "-" + p2(m[2]) + "-" + p2(m[3]) + "T" + p2(m[4]) + ":" + m[5] + ":" + p2(m[6] || 0) + "+08:00");
-  if (!ms || ms > Date.now() + 10 * 60 * 1000 || Date.now() - ms > 3 * 864e5) return 0;
+  // APP-101: keep the slip's own date even when it is older than 3 days (was dropped before); only reject future dates and slips older than ~13 months
+  if (!ms || ms > Date.now() + 10 * 60 * 1000 || Date.now() - ms > 400 * 864e5) return 0;
   return ms;
 }
 // when the money really moved: the slip's own time when we could read it, otherwise when the message arrived
@@ -956,7 +978,18 @@ export function parseTransferText(text, opt) {
     ? !!(success && amount && (companyHit || /^\d{5}$/.test(fromTail)))
     : (amount && (success || companyHit)) || (companyHit && success) || (success && !!said);
   if (!ok) return null;
-  return { when: xferWhenMs(s), amount, toTail, fromTail, companyHit, toOk: !toTail || xferCompanyTail(toTail) };
+  return { when: xferWhenMs(s), amount, toTail, fromTail, companyHit, toOk: !toTail || xferCompanyTail(toTail), memoMonth: xferMemoMonthText(s) };
+}
+// APP-101: the memo / 備註 / 摘要 / 附言 text on a slip, kept short so the App can read a written rent month (「12月租金」).
+function xferMemoMonthText(s) {
+  const m = String(s || "").match(/(?:摘要|備註|附言|留言|註記|memo|交易備註)\s*[:：]?\s*([^\n]{1,40})/i);
+  if (m) return m[1].trim();
+  const m2 = String(s || "").match(/[^\n]{0,8}(?:1[0-2]|0?[1-9])\s*月份?\s*(?:房租|租金)[^\n]{0,8}/);
+  return m2 ? m2[0].trim() : "";
+}
+function xferClockOf(ms) {
+  if (!ms) return "";
+  return new Date(Number(ms) + 8 * 3600 * 1000).toISOString().slice(11, 19);
 }
 // 2627: what is in a photo the tenant sent. A contract, ID card or any other photo must never be answered as a payment or recorded as a
 // payment screenshot (7623's contract photo was: the old code counted ANY image that followed a 「已繳費」 text).
@@ -1156,6 +1189,21 @@ function addBankTailToTenant(t, tail) {
   t.editedAt = Date.now();
   return true;
 }
+
+// APP-101: destination bank of a LINE transfer receipt. OCR account tail first (兆豐 39686, 農會 12150, 聯邦 35909 / 34775);
+// when the receipt has no readable destination, fall back to the tenant's registered pay bank only if that is 農會 / 聯邦.
+const DEST_TAIL_BANK = { "39686": "兆豐", "12150": "農會", "35909": "聯邦", "34775": "聯邦" };
+function proofDestBank(p, t, room) {
+  if (!p || !p.receipt) return "";
+  const tail = String(p.receipt.toTail || "").replace(/\D+/g, "");
+  if (tail) {
+    const hit = Object.keys(DEST_TAIL_BANK).find(k => tail.endsWith(k) || (tail.length >= 4 && k.endsWith(tail)));
+    return hit ? DEST_TAIL_BANK[hit] : "other";
+  }
+  const saved = String((t && t.payBank) || "");
+  if (saved === "農會" || saved === "聯邦") return saved;
+  return "";
+}
 function noteXferProof(data, room, x, forYm) {
   const p = notePayProof(data, room, "text", forYm, !!forYm);
   if (!p) return null;
@@ -1165,6 +1213,11 @@ function noteXferProof(data, room, x, forYm) {
   p.receipt = { amount: x.amount || 0, toTail: x.toTail || "", fromTail: x.fromTail || "", toOk: x.toOk !== false };
   if (!same || !p.receiptAt) p.receiptAt = xat || Date.now();
   if (p.early && !p.xferOn) p.xferOn = taipeiYmdOf(Number(x.when) || p.receiptAt);
+  // APP-101: remember the slip's own transaction date/time, payer tail and memo for matching against Mega deposits
+  if (Number(x.when)) { p.slipOn = taipeiYmdOf(Number(x.when)); p.slipTime = xferClockOf(Number(x.when)); }
+  else if (x.when === 0 && !same) { delete p.slipOn; delete p.slipTime; }
+  if (/^\d{5}$/.test(String(x.fromTail || ""))) p.fromTail = String(x.fromTail);
+  if (x.memoMonth) p.memoText = String(x.memoMonth).slice(0, 40);
   queueBankTail(data, room, x);
   return p;
 }
@@ -1545,7 +1598,7 @@ async function handleLineEventsOnce(request, env) {
       } else if (userId) {
         const prev = data.flags[userId] || {};
         data.flags[userId] = Object.assign({}, prev, { at: Date.now(), reason: prev.reason || "xfer",
-          xfer: { ym: payYmNow(), amount: xfer.amount || 0, toTail: xfer.toTail || "", fromTail: xfer.fromTail || "", toOk: xfer.toOk !== false, at: Date.now(), when: Number(xfer.when) || 0 } });
+          xfer: { ym: payYmNow(), amount: xfer.amount || 0, toTail: xfer.toTail || "", fromTail: xfer.fromTail || "", toOk: xfer.toOk !== false, at: Date.now(), when: Number(xfer.when) || 0, memoMonth: String(xfer.memoMonth || "") } });
         dirty = true;
         if (replyToken) await reply(replyToken, XFER_ASK);
         await xferAdminPush("LINE轉帳待對帳", "未綁定的 LINE 傳來轉帳資料：" + xferDesc(xfer) + "。請在後台首頁指定是哪一間。", "line-xfer-" + lineRef(userId));
