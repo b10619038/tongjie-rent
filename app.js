@@ -45,8 +45,8 @@ const ACCOUNT_BANKS = { "統潔": ["聯邦", "農會", "兆豐"], "信潔": ["�
 const BANK_PLACES = ["聯邦", "兆豐", "農會", "超商"];
 const PERSONAL_PEOPLE = ["趙文榮", "趙洪漳", "趙浩鈞", "趙文彬", "趙苡真", "趙海成、趙正賢", "趙貴美", "江秀霞", "黃思敏", "趙淑芬", "許喻涵"];
 const PERSONAL_ACCOUNTS = PERSONAL_PEOPLE.map(p => "個人戶·" + p);
-const APP_STAMP = "2026-12-31-16-50";
-const APP_EDIT_COUNT = 2665;
+const APP_STAMP = "2027-01-01-16-32";
+const APP_EDIT_COUNT = 2666;
 const APP_VERSION = APP_STAMP + "-" + String(APP_EDIT_COUNT);
 const FILE_VER = (function () {
   try {
@@ -697,9 +697,12 @@ const STUDIO_FEE_VER = "20260831-2120";
 // ---------------------------------------------------------------------------
 const CHANGELOG = [
   { ver: APP_VERSION, items: [
+    {"title": "移除房間卡裝飾", "head": "租客端「我的房間」移除右上角節慶圖案", "text": "移除租客端首頁「我的房間」右上角的裝飾圖案，包含元旦、跨年、春節、元宵、清明、端午、七夕、中秋、重陽、萬聖節、聖誕、母親節與父親節共 13 種，所有主題皆同。卡片其他排版維持原樣，生日布置保留，設定頁的對應開關改為只控制生日布置。此筆更新紀錄僅開發者後台可見。", "before": "changelog/2027-01-01-room-decor-before.svg", "after": "changelog/2027-01-01-room-decor-after.svg", "aud": ["開發者後台"]},
+  ] },
+  { ver: "2026-12-31-16-50-2665", items: [
     {"title":"租金月份自動判斷與截圖等入帳","head":"租金提前、延後與截圖對帳規則","text":"新增五項繳費判斷：(1) 入帳先抵最早未繳的月份，上個月在換月時被記為欠繳才算未繳，本月與之前都已繳才記為下個月預繳；(2) 銀行備註或截圖摘要寫明月份（例如「12月租金」）時，以該月份為準；(3) 租客傳來的 LINE 轉帳截圖，以金額、交易日期時間（前後 5 分鐘）與末五碼對上唯一一筆兆豐入帳時，自動記到正確月份並記住末五碼，舊截圖保留原本交易日期，已在帳本的入帳不重複記帳；(4) 判斷不了的入帳留在「兆豐入帳待確認」，卡片顯示系統判斷的房號、月份與理由，可一鍵確認；(5) 轉入兆豐的截圖，以及只回覆「已繳費」而沒有截圖的回報，本身不再直接標成已繳，繳費頁改顯示「已收到轉帳截圖，等待銀行入帳確認」，對上兆豐入帳或管理員確認後才算已繳；截圖後 2 小時仍沒有相符入帳時，管理員租客頁顯示「截圖未見入帳」並列出金額、時間與末五碼。轉入農會或聯邦的截圖照原本方式立即標已繳（含預繳判斷、不重複記帳），也不會列入「截圖未見入帳」；轉入銀行先看截圖讀出的轉入帳號末碼，讀不出來時，若租客登記的繳費銀行為農會或聯邦就視為該銀行，否則比照兆豐等待入帳。管理員手動標已繳、改回未繳照舊，已經是已繳的月份不受影響。沒有新增輪詢，租客傳完截圖後繳費頁停止重複查詢 LINE。worker 未更動。此筆更新紀錄僅開發者後台可見。","before":"changelog/2026-12-31-pay-rules-before.svg","after":"changelog/2026-12-31-pay-rules-after.svg","aud":["開發者後台"]},
   ] },
-  { ver: APP_VERSION, items: [
+  { ver: "2026-12-31-16-17-2664", items: [
     {"title":"移除舊的繳費重設","head":"移除會重設房間繳費狀態的舊程式","text":"移除原本會固定改寫某一房間繳費紀錄的舊資料修正程式及其呼叫位置。之後開啟 App 或同步資料時，不會再把該房間較新的繳款改回入住時的月份與日期，較新的預繳紀錄會保留。已存在的押金與租金帳目維持不變。其餘功能與 worker 未更動。此筆更新紀錄僅開發者後台可見。","before":"changelog/2026-12-31-remove-7631-old-reset-before.svg","after":"changelog/2026-12-31-remove-7631-old-reset-after.svg","aud":["開發者後台"]},
   ] },
   { ver: "2026-12-30-23-20-2663", items: [
@@ -21376,44 +21379,6 @@ function setNavArtMode(mode) {
   const next = mode === "text" ? "text" : mode === "icon" ? "icon" : "both";
   try { localStorage.setItem("tongjie_nav_art", next); } catch {}
 }
-const FEST_CNY = ["2026-02-17", "2027-02-06", "2028-01-26", "2029-02-13", "2030-02-03"];
-const FEST_LANTERN = ["2026-03-03", "2027-02-20", "2028-02-09", "2029-02-27", "2030-02-17"];
-const FEST_DRAGON = ["2026-06-19", "2027-06-09", "2028-05-28", "2029-06-16", "2030-06-05"];
-const FEST_QIXI = ["2026-08-19", "2027-08-08", "2028-08-26", "2029-08-16", "2030-08-05"];
-const FEST_MOON = ["2026-09-25", "2027-09-15", "2028-10-03", "2029-09-22", "2030-09-12"];
-const FEST_YANG = ["2026-10-18", "2027-10-08", "2028-10-26", "2029-10-16", "2030-10-05"];
-function festAround(days, before, after) {
-  const today = todayYmd();
-  return (days || []).some(d => {
-    const a = addDaysYmd(d, -before);
-    const b = addDaysYmd(d, after);
-    return !!(a && b && today >= a && today <= b);
-  });
-}
-function mothersDayYmd(year) {
-  const first = new Date(Date.UTC(year, 4, 1));
-  const add = (7 - first.getUTCDay()) % 7;
-  const day = 1 + add + 7;
-  return year + "-05-" + String(day).padStart(2, "0");
-}
-function roomFestKind() {
-  const today = todayYmd();
-  const md = today.slice(5);
-  if (festAround(FEST_MOON, 1, 1)) return "moon";
-  if (festAround(FEST_CNY, 1, 6)) return "cny";
-  if (festAround(FEST_LANTERN, 0, 1)) return "lantern";
-  if (festAround(FEST_DRAGON, 0, 1)) return "dragon";
-  if (festAround(FEST_QIXI, 0, 0)) return "qixi";
-  if (festAround(FEST_YANG, 0, 0)) return "yang";
-  if (md === "01-01") return "newyear";
-  if (md >= "12-24" && md <= "12-26") return "xmas";
-  if (md === "12-31") return "eve";
-  if (md >= "10-30" && md <= "10-31") return "halloween";
-  if (md === "04-04" || md === "04-05") return "qingming";
-  if (md === "08-08") return "dad";
-  if (today === mothersDayYmd(Number(today.slice(0, 4)))) return "mom";
-  return "";
-}
 function isoBirthday(y, m, d) {
   const yy = Number(y), mm = Number(m), dd = Number(d);
   if (!yy || mm < 1 || mm > 12 || dd < 1 || dd > 31) return "";
@@ -21714,28 +21679,6 @@ function syncBirthdayHello() {
   else img.addEventListener("load", run, { once: true });
   setTimeout(finish, 2800);
 }
-function roomFestHtml() {
-  if (!festPrefOn()) return "";
-  const kind = roomFestKind();
-  const art = {
-    moon: `<svg class="a" viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" fill="#ffe58a"/><circle cx="13" cy="16" r="2.6" fill="#f0cc62"/><circle cx="24" cy="24" r="3.2" fill="#f0cc62"/><circle cx="18" cy="26" r="1.5" fill="#fff6cf"/></svg><svg class="b" viewBox="0 0 48 48"><ellipse cx="31" cy="34" rx="11" ry="7" fill="#fff"/><circle cx="39" cy="25" r="7" fill="#fff"/><ellipse cx="36" cy="11" rx="2.3" ry="8" fill="#fff"/><ellipse cx="42" cy="11" rx="2.3" ry="8" fill="#fff"/><ellipse cx="36" cy="12" rx="1.1" ry="5" fill="#f7c1cf"/><ellipse cx="42" cy="12" rx="1.1" ry="5" fill="#f7c1cf"/><circle cx="41" cy="24.4" r="1" fill="#333"/><circle cx="43.2" cy="27.2" r="1.2" fill="#f7c1cf"/><ellipse cx="15" cy="36" rx="6.2" ry="3.2" fill="#e0b56a"/><ellipse cx="15" cy="36" rx="3.2" ry="1.5" fill="#f6e2b4"/><g class="pestle"><path d="M18 18l3 12" stroke="#8a5a22" stroke-width="2" stroke-linecap="round"/><ellipse cx="21.2" cy="31" rx="2.4" ry="1.5" fill="#6e471c"/></g></svg><svg class="c" viewBox="0 0 56 30"><path class="smoke" d="M12 8c1.4 1.6 1.4 2.8 0 4.4M26 6c1.4 1.6 1.4 2.8 0 4.4M40 8c1.4 1.6 1.4 2.8 0 4.4" fill="none" stroke="#e07a3d" stroke-width="1.5" stroke-linecap="round"/><path d="M4 20h48" stroke="#8a5a22" stroke-width="2" stroke-linecap="round"/><circle cx="16" cy="20" r="4.2" fill="#d25b4a"/><circle cx="28" cy="20" r="4.2" fill="#c9842a"/><circle cx="40" cy="20" r="4.2" fill="#d25b4a"/></svg><svg class="d" viewBox="0 0 28 28"><circle cx="14" cy="14" r="11" fill="#e7b15a"/><circle cx="14" cy="14" r="6" fill="none" stroke="#c9842a" stroke-width="1.3"/><path d="M14 9.2v9.6M9.2 14h9.6" stroke="#c9842a" stroke-width="1.1"/></svg><svg class="e" viewBox="0 0 24 24"><g fill="#f6d56a"><circle cx="12" cy="5" r="2.2"/><circle cx="18" cy="8" r="2.2"/><circle cx="18" cy="16" r="2.2"/><circle cx="12" cy="19" r="2.2"/><circle cx="6" cy="16" r="2.2"/><circle cx="6" cy="8" r="2.2"/></g><circle cx="12" cy="12" r="3" fill="#f2c14e"/></svg><svg class="f" viewBox="0 0 16 16"><path d="M8 1l1.2 4.2H14L10.4 8l1.3 4.2L8 10.2 4.3 12.2 5.6 8 2 5.2h4.8z" fill="#f2c14e"/></svg><svg class="g" viewBox="0 0 12 12"><path d="M6 .6 7 4h3.4L7.8 6.2l.8 3.2L6 7.6 3.4 9.4l.8-3.2L1.6 4H5z" fill="#fff6c8"/></svg>`,
-    cny: `<svg class="a" viewBox="0 0 32 36"><path d="M10 6h12v16a6 6 0 0 1-12 0z" fill="#d4534a"/><path d="M16 4v4M12 6h8" stroke="#f2c14e" stroke-width="1.4"/><path d="M16 28v5" stroke="#f2c14e" stroke-width="1.4"/></svg><svg class="b" viewBox="0 0 32 32"><circle cx="16" cy="16" r="12" fill="#d4534a"/><text x="16" y="21" text-anchor="middle" font-size="14" fill="#f6e27a" font-family="serif">福</text></svg><svg class="c" viewBox="0 0 28 32"><rect x="10" y="6" width="8" height="16" rx="2" fill="#c45b4a"/><path d="M14 22v6M11 26h6" stroke="#f2c14e" stroke-width="1.4" stroke-linecap="round"/></svg>`,
-    lantern: `<svg class="a" viewBox="0 0 32 36"><path d="M9 8h14v14a7 7 0 0 1-14 0z" fill="#e26a3c"/><path d="M16 4v4M11 8h10M16 26v6" stroke="#f2c14e" stroke-width="1.4"/></svg><svg class="b" viewBox="0 0 32 36"><path d="M10 9h12v12a6 6 0 0 1-12 0z" fill="#d4534a"/><path d="M16 5v4M12 9h8" stroke="#f6e27a" stroke-width="1.3"/></svg>`,
-    dragon: `<svg class="a" viewBox="0 0 32 32"><path d="M16 5 27 24H5z" fill="#7d9a62"/><path d="M16 10v10" stroke="#f4e2b0" stroke-width="1.4"/></svg><svg class="b" viewBox="0 0 36 24"><path d="M4 14h20l6-4v8H8z" fill="#3d6ea8"/><path d="M8 14V8h4" stroke="#f4e2b0" stroke-width="1.3"/></svg>`,
-    qixi: `<svg class="a" viewBox="0 0 32 32"><path d="M16 26s-8-5.2-8-11a4.4 4.4 0 0 1 8-2 4.4 4.4 0 0 1 8 2c0 5.8-8 11-8 11z" fill="#d46a8a"/></svg><svg class="b" viewBox="0 0 32 32"><path d="M16 4l2 6h6l-5 4 2 6-5-4-5 4 2-6-5-4h6z" fill="#f2c14e"/></svg>`,
-    yang: `<svg class="a" viewBox="0 0 32 32"><circle cx="16" cy="16" r="5" fill="#f2c14e"/><g stroke="#c9842a" stroke-width="1.4"><path d="M16 4v5M16 23v5M4 16h5M23 16h5M7 7l3.5 3.5M21.5 21.5 25 25M25 7l-3.5 3.5M7 25l3.5-3.5"/></g></svg>`,
-    newyear: `<svg class="a" viewBox="0 0 32 32"><path d="M16 3l2 7h7l-5.5 4.2 2 7L16 18l-5.5 3.2 2-7L7 10h7z" fill="#f2c14e"/></svg><svg class="b" viewBox="0 0 32 32"><circle cx="16" cy="16" r="3" fill="#d4534a"/><path d="M16 6v4M16 22v4M6 16h4M22 16h4" stroke="#f2c14e" stroke-width="1.6" stroke-linecap="round"/></svg>`,
-    xmas: `<svg class="a" viewBox="0 0 32 36"><path d="M16 3 26 16h-6l6 10H6l6-10H6z" fill="#3f6b45"/><rect x="13" y="26" width="6" height="6" fill="#8a5a22"/><circle cx="16" cy="12" r="1.3" fill="#f2c14e"/></svg><svg class="b" viewBox="0 0 28 28"><rect x="5" y="8" width="18" height="14" rx="2" fill="#d4534a"/><path d="M5 14h18M14 8v14" stroke="#f2c14e" stroke-width="1.6"/></svg><svg class="c" viewBox="0 0 28 28"><path d="M14 3v22M6 8l16 12M22 8 6 20" stroke="#9ec4e8" stroke-width="1.3" stroke-linecap="round"/></svg>`,
-    eve: `<svg class="a" viewBox="0 0 32 32"><path d="M16 16 18 6l2 8 8-2-6 6 4 8-8-4-6 6 2-8-8-2 8-2z" fill="#f2c14e"/></svg><svg class="b" viewBox="0 0 32 32"><circle cx="10" cy="18" r="2" fill="#d4534a"/><circle cx="20" cy="12" r="2" fill="#3d6ea8"/><circle cx="22" cy="22" r="1.6" fill="#7d9a62"/></svg>`,
-    halloween: `<svg class="a" viewBox="0 0 32 32"><circle cx="16" cy="17" r="10" fill="#e07a3d"/><path d="M11 16l2 2-2 2M21 16l-2 2 2 2M12 22h8" stroke="#3a2a1a" stroke-width="1.3" stroke-linecap="round"/><path d="M16 5v3" stroke="#3f6b45" stroke-width="1.6"/></svg><svg class="b" viewBox="0 0 32 20"><path d="M2 12c4-8 8 0 12-8 4 8 8 0 16 0v4C26 8 22 16 16 8 10 16 6 8 2 16z" fill="#3a3a3a"/></svg>`,
-    qingming: `<svg class="a" viewBox="0 0 32 32"><path d="M16 28c0-8 8-10 8-16a8 8 0 0 0-16 0c0 6 8 8 8 16z" fill="#7d9a62"/></svg><svg class="b" viewBox="0 0 32 32"><path d="M8 24c4-10 12-10 16 0" fill="none" stroke="#8a5a22" stroke-width="1.4"/><circle cx="12" cy="14" r="3" fill="#d46a8a"/><circle cx="20" cy="12" r="2.4" fill="#f2c14e"/></svg>`,
-    mom: `<svg class="a" viewBox="0 0 32 32"><circle cx="16" cy="14" r="6" fill="#d46a8a"/><path d="M16 20v8" stroke="#3f6b45" stroke-width="1.4"/><path d="M16 26s-6-2-4-6" fill="#7d9a62"/></svg><svg class="b" viewBox="0 0 32 32"><path d="M16 26s-8-5-8-11a4.2 4.2 0 0 1 8-2 4.2 4.2 0 0 1 8 2c0 6-8 11-8 11z" fill="#e7a0b4"/></svg>`,
-    dad: `<svg class="a" viewBox="0 0 32 32"><path d="M12 6h8l-1 8H13z" fill="#3d6ea8"/><path d="M14 14h4v12h-4z" fill="#3d6ea8"/><path d="M10 8h12" stroke="#f2c14e" stroke-width="1.4"/></svg><svg class="b" viewBox="0 0 32 28"><path d="M8 10h12v12H8z" fill="#ececec" stroke="#8a5a22"/><path d="M8 12c4 4 8 4 12 0" fill="none" stroke="#c9842a" stroke-width="1.3"/></svg>`
-  }[kind];
-  if (!art) return "";
-  return `<div class="fest fest-${kind}" aria-hidden="true">${art}</div>`;
-}
-
 function ensureSkyLive() {
   if (skyLive) return skyLive;
   skyLive = document.createElement("div");
@@ -36681,7 +36624,6 @@ function homeView() {
       ${prospectNote}
       <div class="hero-card room-hero${festPrefOn() && tenantBirthdayOn(t, r) ? " is-bday" : ""}">
         ${roomBirthdayHtml(t, r)}
-        ${roomFestHtml()}
         <div class="room-head">
           <div class="label">我的房間</div>
           <div class="room-name">${r.no}　${roomPublicTitle(r)}</div>
@@ -54072,12 +54014,12 @@ function tenantSettings() {
         <p class="small">問候區後面的晴天、飄雲與落雨。關掉後畫面較單純，這台手機會記住。</p>
       </div>
       <div class="card card-body">
-        <div class="label">我的房間節慶布置</div>
+        <div class="label">我的房間生日布置</div>
         <div class="pref-switch">
-          <span>${festPrefOn() ? "節日會出現小布置" : "已關閉"}</span>
+          <span>${festPrefOn() ? "生日當天會出現小布置" : "已關閉"}</span>
           <button type="button" class="pref-knob${festPrefOn() ? " on" : ""}" id="fest-toggle" aria-pressed="${festPrefOn() ? "true" : "false"}"></button>
         </div>
-        <p class="small">元旦、春節、元宵、清明、端午、七夕、中秋、重陽、萬聖節、聖誕、跨年，還有母親節、父親節、生日。到了那幾天，我的房間圖卡會加上節慶布置。這台手機會記住。</p>
+        <p class="small">生日當天，我的房間圖卡會加上生日布置。這台手機會記住。</p>
       </div>
       <div class="card card-body">
         <div class="label">日期倒數與印章特效</div>
@@ -54144,8 +54086,8 @@ function bindLookSettings() {
       e.stopPropagation();
       const next = !festPrefOn();
       setFestPref(next);
-      slidePref(festBtn, next, next ? "節日會出現小布置" : "已關閉");
-      toast(next ? "已打開節慶布置" : "已關閉節慶布置");
+      slidePref(festBtn, next, next ? "生日當天會出現小布置" : "已關閉");
+      toast(next ? "已打開生日布置" : "已關閉生日布置");
     };
   }
   const countBtn = document.getElementById("count-fx-toggle");
