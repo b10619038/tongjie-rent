@@ -45,8 +45,8 @@ const ACCOUNT_BANKS = { "統潔": ["聯邦", "農會", "兆豐"], "信潔": ["�
 const BANK_PLACES = ["聯邦", "兆豐", "農會", "超商"];
 const PERSONAL_PEOPLE = ["趙文榮", "趙洪漳", "趙浩鈞", "趙文彬", "趙苡真", "趙海成、趙正賢", "趙貴美", "江秀霞", "黃思敏", "趙淑芬", "許喻涵"];
 const PERSONAL_ACCOUNTS = PERSONAL_PEOPLE.map(p => "個人戶·" + p);
-const APP_STAMP = "2027-01-01-16-32";
-const APP_EDIT_COUNT = 2666;
+const APP_STAMP = "2027-01-01-16-50";
+const APP_EDIT_COUNT = 2667;
 const APP_VERSION = APP_STAMP + "-" + String(APP_EDIT_COUNT);
 const FILE_VER = (function () {
   try {
@@ -697,6 +697,10 @@ const STUDIO_FEE_VER = "20260831-2120";
 // ---------------------------------------------------------------------------
 const CHANGELOG = [
   { ver: APP_VERSION, items: [
+    {"title": "恢復待指定轉帳卡", "head": "管理員租客頁恢復「LINE 轉帳待指定房號」", "text": "管理員租客頁的「兆豐入帳待確認」上方恢復「LINE 轉帳待指定房號」，可收合並記住選擇，沒有待處理資料時隱藏。轉出末五碼相符的房間標 ★ 並排在前面，指定前仍會先確認。沿用原本的同步，不新增請求。此筆更新紀錄僅開發者後台可見。", "before": "changelog/2027-01-01-line-xfer-card-before.svg", "after": "changelog/2027-01-01-line-xfer-card-after.svg", "aud": ["開發者後台"]},
+    {"title": "調整金流明細順序", "head": "兆豐金流明細改為左邊顯示原因、右邊顯示狀態", "text": "管理員租客頁「兆豐金流明細 · 自動對帳紀錄」每筆資料的第二行，改成左邊顯示對帳原因、右邊顯示狀態，包含入帳、預繳、手動指定、忽略及出帳等所有紀錄。此筆更新紀錄僅開發者後台可見。", "before": "changelog/2027-01-01-mega-log-order-before.svg", "after": "changelog/2027-01-01-mega-log-order-after.svg", "aud": ["開發者後台"]},
+  ] },
+  { ver: "2027-01-01-16-32-2666", items: [
     {"title": "移除房間卡裝飾", "head": "租客端「我的房間」移除右上角節慶圖案", "text": "移除租客端首頁「我的房間」右上角的裝飾圖案，包含元旦、跨年、春節、元宵、清明、端午、七夕、中秋、重陽、萬聖節、聖誕、母親節與父親節共 13 種，所有主題皆同。卡片其他排版維持原樣，生日布置保留，設定頁的對應開關改為只控制生日布置。此筆更新紀錄僅開發者後台可見。", "before": "changelog/2027-01-01-room-decor-before.svg", "after": "changelog/2027-01-01-room-decor-after.svg", "aud": ["開發者後台"]},
   ] },
   { ver: "2026-12-31-16-50-2665", items: [
@@ -5775,6 +5779,7 @@ async function refreshLineBindsNow(opts) {
   }
   ui.lineBinds = out;
   if (state && state.lineBinds) ui.lineBinds = merge(ui.lineBinds, state.lineBinds);
+  try { syncXferCard(); } catch {}
   try { if (applyScreenshotMegaMatches()) { if (!composingNow()) { ui.keepScroll = true; render(); } } } catch {}
   try { pullLineFaces(); } catch {}
 }
@@ -5879,28 +5884,102 @@ function xferCandidates(u) {
     const { t } = xferRoomTenant(room.no);
     if (!t) return;
     const rent = Number(studioContractRent(t, room)) || 0;
-    if (!rent || rent !== u.amount) return;
+    const tail = String(u.fromTail || "").trim();
+    const tails = [t.bankLast5, t.remitLast5, t.megaLast5, t.last5].flatMap(v => String(v || "").normalize("NFKC").split(/[^0-9]+/));
+    const star = /^[0-9]{5}$/.test(tail) && tails.includes(tail);
+    if (!star && (!rent || rent !== u.amount)) return;
     if (lineBindForRoom(room.no)) return;
     const info = xferBindInfo(u, room.no);
-    out.push({ no: String(room.no), name: info.name, early: info.early, paid: info.paid, dup: info.dup, unpaid: !info.paid });
+    out.push({ no: String(room.no), name: info.name, early: info.early, paid: info.paid, dup: info.dup, unpaid: !info.paid, star });
   });
-  return out.sort((a, b) => (b.dup - a.dup) || (b.unpaid - a.unpaid) || a.no.localeCompare(b.no)).slice(0, 8);
+  return out.sort((a, b) => (b.star - a.star) || (b.dup - a.dup) || (b.unpaid - a.unpaid) || a.no.localeCompare(b.no)).slice(0, 8);
+}
+const XFER_COLLAPSE_KEY = "tongjie-line-xfer-collapsed";
+let xferCollapsedMem = null;
+function xferCollapsed() {
+  if (xferCollapsedMem !== null) return xferCollapsedMem;
+  try { xferCollapsedMem = localStorage.getItem(XFER_COLLAPSE_KEY) === "1"; }
+  catch { xferCollapsedMem = false; }
+  return xferCollapsedMem;
+}
+function xferPendingCardList() {
+  const deps = (Array.isArray(state.megaDeposits) ? state.megaDeposits : []).filter(d =>
+    d && ["matched", "matched_prepaid", "manual_matched", "matched_manual", "manual"].includes(String(d.status || "")) && (d.roomNo || d.tenantId));
+  const used = new Set(), seen = new Set();
+  const sec = v => { const p = String(v).split(":").map(Number); return (p[0] || 0) * 3600 + (p[1] || 0) * 60 + (p[2] || 0); };
+  return lineUnmatchedList().filter(u => {
+    if (!u || !u.ref || !(Number(u.amount) > 0) || u.resolved || u.resolvedAt || u.dismissed || u.voidAt) return false;
+    if (u.status && !["pending", "unmatched"].includes(String(u.status))) return false;
+    const key = String(u.ref);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    const day = String(u.slipOn || u.on || ""), tail = String(u.fromTail || "");
+    const found = deps.findIndex((d, i) => {
+      if (used.has(i)) return false;
+      if (d.lineXferRef && String(d.lineXferRef) === key) return true;
+      if (!day || !/^[0-9]{5}$/.test(tail) || String(d.payerLast5 || "") !== tail) return false;
+      if (String(d.txDate || "") !== day || Math.round(Number(d.amount) || 0) !== Math.round(Number(u.amount) || 0)) return false;
+      if (u.slipTime && d.txTime && Math.abs(sec(u.slipTime) - sec(d.txTime)) > 300) return false;
+      return true;
+    });
+    if (found >= 0) { used.add(found); return false; }
+    return true;
+  });
 }
 function lineUnmatchedHtml() {
   if (!ui || ui.role !== "admin" || pushLookOnly()) return "";
-  const list = lineUnmatchedList();
+  const list = xferPendingCardList();
   if (!list.length) return "";
   const rows = list.map(u => {
-    const hhmm = u.at ? new Date(u.at + 8 * 3600 * 1000).toISOString().slice(11, 16) : "";
+    const hhmm = u.slipTime ? String(u.slipTime).slice(0, 5) : u.at ? new Date(u.at + 8 * 3600 * 1000).toISOString().slice(11, 16) : "";
     const cands = xferCandidates(u);
-    const btns = cands.map(c => `<button type="button" class="ghost" data-xfer-bind="${escapeHtml(u.ref)}" data-xfer-room="${escapeHtml(c.no)}" style="margin:4px 6px 0 0">${escapeHtml(c.no)} ${escapeHtml(c.name)}${c.dup ? "（已有同日紀錄）" : c.early ? "（本月已繳→預繳）" : c.paid ? "（本月已繳）" : ""}</button>`).join("");
+    const btns = cands.map(c => `<button type="button" class="ghost ${c.star ? "xfer-star" : ""}" data-xfer-bind="${escapeHtml(u.ref)}" data-xfer-room="${escapeHtml(c.no)}" style="margin:4px 6px 0 0">${c.star ? "★ " : ""}${escapeHtml(c.no)} ${escapeHtml(c.name)}${c.dup ? "（已有同日紀錄）" : c.early ? "（本月已繳→預繳）" : c.paid ? "（本月已繳）" : ""}</button>`).join("");
     return `<div class="xfer-unmatched" style="padding:8px 0;border-top:1px solid var(--line,#0001)">
-      <div><b>${Number(u.amount).toLocaleString("zh-TW")} 元</b>　${escapeHtml(u.on)} ${escapeHtml(hhmm)}${u.fromTail ? "　轉出末碼 " + escapeHtml(u.fromTail) : ""}${u.toOk === false ? "　<span class=\"badge\">轉入不是公司帳戶</span>" : ""}</div>
-      <div>${btns}<button type="button" class="ghost" data-xfer-other="${escapeHtml(u.ref)}" style="margin:4px 6px 0 0">其他房號…</button><button type="button" class="ghost" data-xfer-dismiss="${escapeHtml(u.ref)}" style="margin:4px 0 0 0">不是租客</button></div>
+      <div class="xfer-summary"><b>${Number(u.amount).toLocaleString("zh-TW")} 元</b><span>${escapeHtml(u.on)} ${escapeHtml(hhmm)}</span>${u.fromTail ? "<span>轉出末碼 " + escapeHtml(u.fromTail) + "</span>" : ""}${u.toOk === false ? "<span class=\"badge\">轉入不是公司帳戶</span>" : ""}</div>
+      <div class="xfer-actions">${btns}<button type="button" class="ghost" data-xfer-other="${escapeHtml(u.ref)}" style="margin:4px 6px 0 0">其他房號…</button><button type="button" class="ghost" data-xfer-dismiss="${escapeHtml(u.ref)}" style="margin:4px 0 0 0">不是租客</button></div>
     </div>`;
   }).join("");
-  return `<div class="card card-body" id="xfer-unmatched-card" style="margin:0 0 12px"><h2 class="dash-h" style="margin:0 0 4px">LINE 轉帳待指定房號</h2><div class="muted" style="font-size:13px">這些轉帳官方 LINE 認不出是哪一間，對方只收到「已收到轉帳資料，謝謝您」。點房號就會綁定這個 LINE 並記下這筆。</div>${rows}</div>`;
+  const collapsed = xferCollapsed();
+  return '<div class="card card-body mega-card' + (collapsed ? ' is-collapsed' : '') + '" id="xfer-unmatched-card">' +
+    '<div class="mega-head mega-pending-toggle" role="button" tabindex="0" data-xfer-toggle aria-controls="xfer-unmatched-body" aria-expanded="' + (collapsed ? 'false' : 'true') + '">' +
+    '<h2 class="dash-h" style="margin:0">LINE 轉帳待指定房號（' + list.length + ' 筆）</h2>' +
+    '<span class="mega-pending-chev" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></span></div>' +
+    '<div class="mega-pending-body" id="xfer-unmatched-body"' + (collapsed ? ' hidden' : '') + '>' +
+    '<div class="small">★ 表示轉出末五碼相符。點房號會綁定這個 LINE；轉到兆豐的仍要等銀行入帳或管理員確認。</div>' + rows + '</div></div>';
 }
+function toggleXferCard() {
+  xferCollapsedMem = !xferCollapsed();
+  try { localStorage.setItem(XFER_COLLAPSE_KEY, xferCollapsedMem ? "1" : "0"); } catch {}
+  const card = document.getElementById("xfer-unmatched-card");
+  if (!card) return;
+  card.classList.toggle("is-collapsed", xferCollapsedMem);
+  card.querySelector("[data-xfer-toggle]").setAttribute("aria-expanded", xferCollapsedMem ? "false" : "true");
+  card.querySelector("#xfer-unmatched-body").hidden = xferCollapsedMem;
+}
+function syncXferCard() {
+  if (!ui || ui.role !== "admin" || ui.page !== "tenants") return;
+  const slot = document.getElementById("xfer-unmatched-slot");
+  if (!slot) return;
+  const tmp = document.createElement("div");
+  tmp.innerHTML = lineUnmatchedHtml();
+  if (tmp.innerHTML !== slot.innerHTML) {
+    const focused = document.activeElement && slot.contains(document.activeElement) && document.activeElement.hasAttribute("data-xfer-toggle");
+    slot.innerHTML = tmp.innerHTML;
+    if (focused) { const head = slot.querySelector("[data-xfer-toggle]"); if (head) head.focus({ preventScroll: true }); }
+  }
+}
+document.addEventListener("click", e => {
+  const head = e.target && e.target.closest && e.target.closest("[data-xfer-toggle]");
+  if (!head) return;
+  e.preventDefault(); e.stopPropagation();
+  toggleXferCard();
+}, true);
+document.addEventListener("keydown", e => {
+  const head = e.target && e.target.closest && e.target.closest("[data-xfer-toggle]");
+  if (!head || (e.key !== "Enter" && e.key !== " ")) return;
+  e.preventDefault();
+  toggleXferCard();
+}, true);
 // Banners for a pending LINE item (tag line-bind-<room> / line-xfer-<ref>) go away by themselves once the item is resolved.
 async function closeResolvedLineNotes() {
   try {
@@ -5947,6 +6026,7 @@ async function bindUnmatchedXfer(ref, no) {
       try { pushCloud(); } catch {}
     }
     if (ui.lineBinds && Array.isArray(ui.lineBinds.unmatched)) ui.lineBinds.unmatched = ui.lineBinds.unmatched.filter(x => x.ref !== ref);
+      try { syncXferCard(); } catch {}
     try { await refreshLineBinds(); } catch {}
     try { applySeenPayProofs(); } catch {}
     toast("已綁定 " + no + " 並記下這筆轉帳" + (out.early ? "（預繳）" : ""));
@@ -5956,6 +6036,7 @@ async function bindUnmatchedXfer(ref, no) {
 async function dismissUnmatchedXfer(ref) {
   const out = await postLineBindAction({ action: "dismissXfer", ref });
   if (ui.lineBinds && Array.isArray(ui.lineBinds.unmatched)) ui.lineBinds.unmatched = ui.lineBinds.unmatched.filter(x => x.ref !== ref);
+  try { syncXferCard(); } catch {}
   try { await refreshLineBinds(); } catch {}
   toast(out && out.ok ? "已移除這筆" : "這筆已處理過了");
 }
@@ -36746,6 +36827,7 @@ function startAdminPayWatch() {
       try { applySeenPayProofs(); } catch {}
       try { closeResolvedLineNotes(); } catch {}
       try {
+        try { syncXferCard(); } catch {}
         const sig = lineUnmatchedList().map(u => u.ref).join(",");
         if (sig !== ui.xferSig) {
           const had = ui.xferSig !== undefined;
@@ -47748,8 +47830,7 @@ function megaDepositsCardHtml() {
           const out = megaIsOutflow(x);
           return '<div class="mega-log-item" data-mega-log="' + escapeHtml(megaEntryKey(x)) + '">' +
             '<span>' + (out ? '<span class="mega-dir-out">出帳</span> ' : '') + escapeHtml(when) + ' · <b>' + escapeHtml(who) + '</b> · ' + money(Math.round(Number(x.amount) || 0)) + '</span>' +
-            '<span class="small">' + escapeHtml(out && x.status !== "unmatched" && !x.roomNo ? "出帳" : megaStatusLabel(x.status)) + (x.forYm ? '（' + escapeHtml(x.forYm) + '）' : '') + '</span>' +
-            (x.monthReason ? '<span class="small mega-month-reason">' + escapeHtml(x.monthReason) + '</span>' : '') +
+            '<span class="mega-log-second">' + (x.monthReason ? '<span class="small mega-month-reason">' + escapeHtml(x.monthReason) + '</span>' : '') + '<span class="small mega-log-status">' + escapeHtml(out && x.status !== "unmatched" && !x.roomNo ? "出帳" : megaStatusLabel(x.status)) + (x.forYm ? '（' + escapeHtml(x.forYm) + '）' : '') + '</span>' + '</span>' +
             megaMemoHtml(x) +
           '</div>';
         }).join("") +
@@ -47890,6 +47971,7 @@ function adminTenants() {
       </button>
     </div>
     ${shotNoDepositCardHtml()}
+    <div id="xfer-unmatched-slot" style="display:contents">${lineUnmatchedHtml()}</div>
     ${megaDepositsCardHtml()}
     <div class="card card-body tenant-search">
       <input id="tenant-search" type="search" enterkeyhint="search" placeholder="${tenantSearchPlaceholder(kind)}" value="${escapeHtml(ui.tenantQ || "")}" autocomplete="off" />

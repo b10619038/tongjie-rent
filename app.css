@@ -10797,3 +10797,13 @@ html[data-theme="void"] .chat-line-sync i { background: #5a5a5a; }
 html[data-theme="void"] .chat-line-sync.on i { background: #e8e8e8; }
 html[data-theme="void"] .chat-line-sync.on i::after { background: #111; }
 html[data-theme="void"] .chat-line-tip.off { color: #e0a868; }
+
+#xfer-unmatched-card { margin: 0; }
+#xfer-unmatched-card .xfer-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+#xfer-unmatched-card .xfer-actions button { width: 100%; margin: 0 !important; padding: 8px 6px; min-height: 40px; font-size: 14px; line-height: 1.35; white-space: normal; overflow-wrap: anywhere; }
+#xfer-unmatched-card .xfer-summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
+#xfer-unmatched-card .xfer-summary > span { white-space: nowrap; }
+#xfer-unmatched-card .xfer-star { border-color: #5e7a55; font-weight: 700; }
+.mega-log-second { display: flex; flex: 0 0 100%; justify-content: space-between; align-items: baseline; gap: 8px; min-width: 0; }
+.mega-log-second .mega-month-reason { text-align: left; overflow-wrap: anywhere; }
+.mega-log-second .mega-log-status { margin-left: auto; text-align: right; overflow-wrap: anywhere; }
